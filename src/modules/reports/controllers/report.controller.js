@@ -1,0 +1,29 @@
+import asyncHandler from '../../../common/utils/asyncHandler.js';
+import { sendSuccess } from '../../../common/utils/apiResponse.js';
+
+import {
+  getDashboardSummary,
+  getClassWiseCollection,
+  getSessionWiseCollection,
+  getDefaulters
+} from '../services/report.service.js';
+
+export const getDashboardSummaryHandler = asyncHandler(async (req, res) => {
+  const result = await getDashboardSummary(req.query);
+  return sendSuccess(res, result, 'Dashboard summary fetched successfully');
+});
+
+export const getClassWiseCollectionHandler = asyncHandler(async (req, res) => {
+  const result = await getClassWiseCollection(req.query);
+  return sendSuccess(res, result, 'Class-wise collection fetched successfully');
+});
+
+export const getSessionWiseCollectionHandler = asyncHandler(async (req, res) => {
+  const result = await getSessionWiseCollection(req.query);
+  return sendSuccess(res, result, 'Session-wise collection fetched successfully');
+});
+
+export const getDefaultersHandler = asyncHandler(async (req, res) => {
+  const result = await getDefaulters(req.query);
+  return sendSuccess(res, result, 'Defaulter report fetched successfully');
+});

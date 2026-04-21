@@ -1,0 +1,19 @@
+import { query } from 'express-validator';
+import { assignmentStatuses } from '../../../common/constants/enum.constants.js';
+
+export const reportFilterValidator = [
+  query('academicSessionId').optional().isMongoId().withMessage('invalid academicSessionId'),
+  query('classId').optional().isMongoId().withMessage('invalid classId'),
+  query('studentId').optional().isMongoId().withMessage('invalid studentId'),
+  query('fromDate').optional().isISO8601().withMessage('fromDate must be valid ISO date'),
+  query('toDate').optional().isISO8601().withMessage('toDate must be valid ISO date'),
+  query('status').optional().isIn(Object.values(assignmentStatuses)).withMessage('invalid status'),
+  query('period')
+    .optional()
+    .isIn(['today', 'thisMonth', 'custom'])
+    .withMessage('period must be today, thisMonth or custom'),
+  query('chartView')
+    .optional()
+    .isIn(['monthly', 'weekly'])
+    .withMessage('chartView must be monthly or weekly')
+];
