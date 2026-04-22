@@ -56,7 +56,7 @@ export async function getAcademicSessions(query) {
 
   const isCurrent = parseBoolean(query.isCurrent);
   if (typeof isCurrent === 'boolean') {
-    filter.isCurrent = isCurrent;
+    filter.isActive = isActive;
   }
 
   if (query.status) {
