@@ -16,6 +16,11 @@ const feeComponentSchema = new Schema(
       uppercase: true,
       maxlength: 40
     },
+    defaultAmount: {
+      type: Number,
+      required: true,
+      min: 0
+    },
     name: {
       type: String,
       required: true,

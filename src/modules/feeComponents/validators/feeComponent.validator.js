@@ -19,6 +19,9 @@ export const createFeeComponentValidator = [
     .notEmpty().withMessage('category is required')
     .isIn(Object.values(feeComponentCategories)).withMessage('invalid category'),
 
+    body('defaultAmount')
+    .notEmpty().withMessage('defaultAmount is required')
+    .isFloat({ min: 0 }).withMessage('defaultAmount must be a non-negative number'),
   body('recurrenceType')
     .notEmpty().withMessage('recurrenceType is required')
     .isIn(Object.values(recurrenceTypes)).withMessage('invalid recurrenceType'),

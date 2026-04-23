@@ -83,6 +83,56 @@ const feeStructureSchema = new Schema(
       trim: true,
       default: ''
     },
+    sections: [
+      {
+        _id: {
+          type: Schema.Types.ObjectId,
+          default: () => new mongoose.Types.ObjectId()
+        },
+        name: {
+          type: String,
+          required: true,
+          trim: true,
+          maxlength: 100
+        },
+        displayOrder: {
+          type: Number,
+          default: 0
+        },
+        components: [
+          {
+            _id: {
+              type: Schema.Types.ObjectId,
+              default: () => new mongoose.Types.ObjectId()
+            },
+            feeComponentId: {
+              type: Schema.Types.ObjectId,
+              ref: 'FeeComponent',
+              required: true
+            },
+            componentName: {
+              type: String,
+              required: true,
+              trim: true,
+              maxlength: 120
+            },
+            amount: {
+              type: Number,
+              required: true,
+              min: 0
+            },
+            displayOrder: {
+              type: Number,
+              default: 0
+            },
+            isOptional: {
+              type: Boolean,
+              default: false
+            }
+          }
+        ]
+      }
+    ],
     createdBy: {
       type: Schema.Types.ObjectId,
       ref: 'User',

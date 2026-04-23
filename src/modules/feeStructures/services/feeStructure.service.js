@@ -19,10 +19,7 @@ import {
   getFeeStructureById as getFeeStructureByIdRecord,
   getFeeStructureByCode,
   getFeeStructures as getFeeStructureRecords,
-  updateFeeStructureById,
-  createFeeStructureComponents,
-  getFeeStructureComponents,
-  deleteFeeStructureComponents
+  updateFeeStructureById
 } from '../repositories/feeStructure.repository.js';
 
 async function validateApplicability(payload) {
@@ -79,31 +76,46 @@ async function validateRelations(payload) {
   }
 }
 
-async function buildStructureComponents(components, feeStructureId) {
-  const builtComponents = [];
+async function buildSectionsWithComponents(sectionsData) {
+  const sections = [];
 
-  for (const [index, item] of components.entries()) {
-    const feeComponent = await getFeeComponentById(item.feeComponentId);
+  for (const [sectionIndex, section] of sectionsData.entries()) {
+    const builtComponents = [];
 
-    if (!feeComponent || !feeComponent.isActive) {
-      throw new AppError(`Fee component not found or inactive at item ${index + 1}`, StatusCodes.BAD_REQUEST);
+    for (const [componentIndex, item] of section.components.entries()) {
+      const feeComponent = await getFeeComponentById(item.feeComponentId);
+
+      if (!feeComponent || !feeComponent.isActive) {
+        throw new AppError(
+          `Fee component not found or inactive in section ${section.name} at item ${componentIndex + 1}`,
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      builtComponents.push({
+        feeComponentId: feeComponent._id,
+        componentName: feeComponent.name,
+        amount: Number(item.amount),
+        displayOrder: typeof item.displayOrder === 'number' ? item.displayOrder : componentIndex,
+        isOptional: typeof item.isOptional === 'boolean' ? item.isOptional : feeComponent.isOptional
+      });
     }
 
-    builtComponents.push({
-      feeStructureId,
-      feeComponentId: feeComponent._id,
-      componentName: feeComponent.name,
-      amount: Number(item.amount),
-      displayOrder: typeof item.displayOrder === 'number' ? item.displayOrder : index,
-      isOptional: typeof item.isOptional === 'boolean' ? item.isOptional : feeComponent.isOptional
+    sections.push({
+      name: section.name,
+      displayOrder: typeof section.displayOrder === 'number' ? section.displayOrder : sectionIndex,
+      components: builtComponents
     });
   }
 
-  return builtComponents;
+  return sections;
 }
 
-function calculateTotalAmount(components) {
-  return components.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+function calculateTotalAmount(sections) {
+  return sections.reduce((total, section) => {
+    const sectionTotal = section.components.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    return total + sectionTotal;
+  }, 0);
 }
 
 export async function createFeeStructure(payload, authUser) {
@@ -117,51 +129,30 @@ export async function createFeeStructure(payload, authUser) {
   await validateApplicability(payload);
   await validateRelations(payload);
 
-  const session = await mongoose.startSession();
+  const sections = await buildSectionsWithComponents(payload.sections);
+  const totalAmount = calculateTotalAmount(sections);
 
-  try {
-    session.startTransaction();
+  const feeStructure = await createFeeStructureRecord(
+    {
+      name: payload.name.trim(),
+      code: normalizedCode,
+      academicSessionId: payload.academicSessionId,
+      applicabilityType: payload.applicabilityType,
+      classId: payload.classId || null,
+      studentId: payload.studentId || null,
+      frequency: payload.frequency,
+      installmentAllowed: payload.installmentAllowed ?? false,
+      installmentCount: payload.installmentAllowed ? payload.installmentCount || 1 : 1,
+      dueDate: payload.dueDate || null,
+      totalAmount,
+      status: payload.status || feeStructureStatuses.DRAFT,
+      notes: payload.notes?.trim() || '',
+      sections,
+      createdBy: authUser.userId
+    }
+  );
 
-    const feeStructure = await createFeeStructureRecord(
-      {
-        name: payload.name.trim(),
-        code: normalizedCode,
-        academicSessionId: payload.academicSessionId,
-        applicabilityType: payload.applicabilityType,
-        classId: payload.classId || null,
-        studentId: payload.studentId || null,
-        frequency: payload.frequency,
-        installmentAllowed: payload.installmentAllowed ?? false,
-        installmentCount: payload.installmentAllowed ? payload.installmentCount || 1 : 1,
-        dueDate: payload.dueDate || null,
-        totalAmount: 0,
-        status: payload.status || feeStructureStatuses.DRAFT,
-        notes: payload.notes?.trim() || '',
-        createdBy: authUser.userId
-      },
-      { session }
-    );
-
-    const builtComponents = await buildStructureComponents(payload.components, feeStructure._id);
-    const totalAmount = calculateTotalAmount(builtComponents);
-
-    await createFeeStructureComponents(builtComponents, { session });
-
-    const updatedFeeStructure = await updateFeeStructureById(
-      feeStructure._id,
-      { totalAmount },
-      { session }
-    );
-
-    await session.commitTransaction();
-
-    return updatedFeeStructure;
-  } catch (error) {
-    await session.abortTransaction();
-    throw error;
-  } finally {
-    await session.endSession();
-  }
+  return feeStructure;
 }
 
 export async function getFeeStructures(query) {
@@ -231,12 +222,7 @@ export async function getFeeStructureById(feeStructureId) {
     throw new AppError('Fee structure not found', StatusCodes.NOT_FOUND);
   }
 
-  const components = await getFeeStructureComponents(feeStructureId);
-
-  return {
-    ...feeStructure.toObject(),
-    components
-  };
+  return feeStructure;
 }
 
 export async function updateFeeStructure(feeStructureId, payload) {
@@ -270,51 +256,33 @@ export async function updateFeeStructure(feeStructureId, payload) {
   await validateApplicability(mergedPayload);
   await validateRelations(mergedPayload);
 
-  const session = await mongoose.startSession();
+  const updatePayload = {
+    ...(payload.name !== undefined && { name: payload.name.trim() }),
+    ...(payload.code !== undefined && { code: payload.code }),
+    ...(payload.academicSessionId !== undefined && { academicSessionId: payload.academicSessionId }),
+    ...(payload.applicabilityType !== undefined && { applicabilityType: payload.applicabilityType }),
+    ...(payload.classId !== undefined && { classId: payload.classId || null }),
+    ...(payload.studentId !== undefined && { studentId: payload.studentId || null }),
+    ...(payload.frequency !== undefined && { frequency: payload.frequency }),
+    ...(payload.installmentAllowed !== undefined && { installmentAllowed: payload.installmentAllowed }),
+    ...(payload.installmentCount !== undefined && { installmentCount: payload.installmentCount }),
+    ...(payload.dueDate !== undefined && { dueDate: payload.dueDate || null }),
+    ...(payload.status !== undefined && { status: payload.status }),
+    ...(payload.notes !== undefined && { notes: payload.notes?.trim() || '' })
+  };
 
-  try {
-    session.startTransaction();
+  let totalAmount = existingFeeStructure.totalAmount;
 
-    const updatePayload = {
-      ...(payload.name !== undefined && { name: payload.name.trim() }),
-      ...(payload.code !== undefined && { code: payload.code }),
-      ...(payload.academicSessionId !== undefined && { academicSessionId: payload.academicSessionId }),
-      ...(payload.applicabilityType !== undefined && { applicabilityType: payload.applicabilityType }),
-      ...(payload.classId !== undefined && { classId: payload.classId || null }),
-      ...(payload.studentId !== undefined && { studentId: payload.studentId || null }),
-      ...(payload.frequency !== undefined && { frequency: payload.frequency }),
-      ...(payload.installmentAllowed !== undefined && { installmentAllowed: payload.installmentAllowed }),
-      ...(payload.installmentCount !== undefined && { installmentCount: payload.installmentCount }),
-      ...(payload.dueDate !== undefined && { dueDate: payload.dueDate || null }),
-      ...(payload.status !== undefined && { status: payload.status }),
-      ...(payload.notes !== undefined && { notes: payload.notes?.trim() || '' })
-    };
-
-    let totalAmount = existingFeeStructure.totalAmount;
-
-    if (payload.components?.length) {
-      await deleteFeeStructureComponents(feeStructureId, { session });
-
-      const builtComponents = await buildStructureComponents(payload.components, feeStructureId);
-      totalAmount = calculateTotalAmount(builtComponents);
-
-      await createFeeStructureComponents(builtComponents, { session });
-      updatePayload.totalAmount = totalAmount;
-    }
-
-    const updatedFeeStructure = await updateFeeStructureById(
-      feeStructureId,
-      updatePayload,
-      { session }
-    );
-
-    await session.commitTransaction();
-
-    return updatedFeeStructure;
-  } catch (error) {
-    await session.abortTransaction();
-    throw error;
-  } finally {
-    await session.endSession();
+  if (payload.sections?.length) {
+    const sections = await buildSectionsWithComponents(payload.sections);
+    totalAmount = calculateTotalAmount(sections);
+    updatePayload.sections = sections;
   }
+
+  const updatedFeeStructure = await updateFeeStructureById(
+    feeStructureId,
+    updatePayload
+  );
+
+  return updatedFeeStructure;
 }

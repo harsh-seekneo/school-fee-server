@@ -20,6 +20,7 @@ export async function getFeeComponents({ filter, sort, skip, limit }) {
       .limit(limit),
     FeeComponent.countDocuments(filter)
   ]);
+  
 
   return { items, total };
 }

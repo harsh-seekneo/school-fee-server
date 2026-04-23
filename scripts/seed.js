@@ -346,6 +346,7 @@ async function seedFeeComponents() {
     {
       code: 'TUITION',
       name: 'Tuition Fee',
+      defaultAmount: 25000,
       category: 'TUITION',
       recurrenceType: 'MONTHLY',
       isOptional: false,
@@ -354,6 +355,7 @@ async function seedFeeComponents() {
     {
       code: 'ADMISSION',
       name: 'Admission Fee',
+      defaultAmount: 5000,
       category: 'ADMISSION',
       recurrenceType: 'ONE_TIME',
       isOptional: false,
@@ -362,6 +364,7 @@ async function seedFeeComponents() {
     {
       code: 'EXAM',
       name: 'Exam Fee',
+      defaultAmount: 3000,
       category: 'EXAM',
       recurrenceType: 'QUARTERLY',
       isOptional: false,
@@ -370,6 +373,7 @@ async function seedFeeComponents() {
     {
       code: 'TRANSPORT',
       name: 'Transport Fee',
+      defaultAmount: 4000,
       category: 'TRANSPORT',
       recurrenceType: 'MONTHLY',
       isOptional: true,
@@ -378,7 +382,17 @@ async function seedFeeComponents() {
     {
       code: 'FINE',
       name: 'Fine',
+      defaultAmount: 0,
       category: 'FINE',
+      recurrenceType: 'ONE_TIME',
+      isOptional: true,
+      isActive: true
+    },
+    {
+      code: 'SPORTS',
+      name: 'Sports Fee',
+      defaultAmount: 2000,
+      category: 'SPORTS',
       recurrenceType: 'ONE_TIME',
       isOptional: true,
       isActive: true
@@ -393,6 +407,9 @@ async function seedFeeComponents() {
       { $set: item },
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
+
+    console.log(doc);
+    
 
     result[item.code] = doc;
   }
@@ -903,6 +920,8 @@ async function seed() {
   });
 
   await mongoose.connection.close();
+  console.log("complete seeding");
+  
   process.exit(0);
 }
 
