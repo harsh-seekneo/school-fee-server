@@ -4,6 +4,7 @@ const { Schema, model } = mongoose;
 
 const schoolSettingSchema = new Schema(
   {
+    // 🏫 General Settings
     schoolName: {
       type: String,
       required: true,
@@ -38,6 +39,8 @@ const schoolSettingSchema = new Schema(
       trim: true,
       default: ''
     },
+
+    // 💰 System Config
     currency: {
       type: String,
       trim: true,
@@ -55,6 +58,16 @@ const schoolSettingSchema = new Schema(
       trim: true,
       uppercase: true,
       default: 'RCPT'
+    },
+
+    // ⏱️ Session Settings (NEW — from your UI)
+    sessionTimeout: {
+      type: Number, // in minutes
+      default: 30
+    },
+    autoLogout: {
+      type: Boolean,
+      default: true
     }
   },
   {

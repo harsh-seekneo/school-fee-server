@@ -60,11 +60,13 @@ async function createRefreshSession(user, req, replacedTokenId = null) {
 }
 
 export async function login(payload, req) {
+  const INVALID_CREDENTIALS_MSG = 'Invalid email or password';
   const user = await userRepository.getUserByEmail(payload.email, true);
 
   if (!user) {
-    throw new AppError('Invalid email or password', StatusCodes.UNAUTHORIZED);
-  }
+if (!user) {
+  throw new AppError(INVALID_CREDENTIALS_MSG, StatusCodes.UNAUTHORIZED);
+}  }
 
   if (!user.isActive) {
     throw new AppError('Your account is inactive', StatusCodes.FORBIDDEN);
@@ -77,7 +79,7 @@ export async function login(payload, req) {
   const isPasswordValid = await comparePassword(payload.password, user.passwordHash);
 
   if (!isPasswordValid) {
-    throw new AppError('Invalid email or password', StatusCodes.UNAUTHORIZED);
+  throw new AppError(INVALID_CREDENTIALS_MSG, StatusCodes.UNAUTHORIZED);
   }
 
   const accessToken = buildAccessToken(user);

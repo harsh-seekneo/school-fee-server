@@ -4,13 +4,13 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:5000/api/v1';
+const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:8080/api/v1';
 
 const client = axios.create({
   baseURL: API_BASE_URL,
   withCredentials: true,
   headers: {
-    'Content-Type': 'application/json'
+  'Content-Type': 'application/json'
   }
 });
 

@@ -16,19 +16,29 @@ import {
 
 const router = express.Router();
 
+// 🔐 All routes require authentication
 router.use(authMiddleware);
 
+// ✅ GET SETTINGS
 router.get(
   '/',
   authorizeMiddleware([permissions.settings.read]),
   getSchoolSettingHandler
 );
 
+// ✅ FULL UPDATE (used by Save Changes button)
 router.put(
   '/',
   authorizeMiddleware([permissions.settings.update]),
   upsertSchoolSettingValidator,
   validateMiddleware,
+  upsertSchoolSettingHandler
+);
+
+// 🔥 NEW: PARTIAL UPDATE (for auto-save / toggles)
+router.patch(
+  '/',
+  authorizeMiddleware([permissions.settings.update]),
   upsertSchoolSettingHandler
 );
 

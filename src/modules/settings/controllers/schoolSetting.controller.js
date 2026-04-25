@@ -8,13 +8,58 @@ import {
   upsertSchoolSetting
 } from '../services/schoolSetting.service.js';
 
+import AppError from '../../../common/errors/app.error.js';
+
+// ✅ GET SETTINGS
 export const getSchoolSettingHandler = asyncHandler(async (req, res) => {
   const setting = await getSchoolSettingDetail();
 
-  return sendSuccess(res, setting, 'School setting fetched successfully');
+  return sendSuccess(
+    res,
+    setting,
+    'School setting fetched successfully',
+    StatusCodes.OK
+  );
 });
 
+// ✅ CREATE / UPDATE SETTINGS
 export const upsertSchoolSettingHandler = asyncHandler(async (req, res) => {
+  const {
+    schoolName,
+    schoolCode,
+    sessionTimeout,
+    autoLogout
+  } = req.body;
+
+  // 🔥 BASIC VALIDATION (IMPORTANT)
+  if (!schoolName || !schoolName.trim()) {
+    throw new AppError('School name is required', StatusCodes.BAD_REQUEST);
+  }
+
+  if (!schoolCode || !schoolCode.trim()) {
+    throw new AppError('School code is required', StatusCodes.BAD_REQUEST);
+  }
+
+  if (
+    sessionTimeout !== undefined &&
+    (isNaN(sessionTimeout) || sessionTimeout <= 0)
+  ) {
+    throw new AppError(
+      'Session timeout must be a positive number',
+      StatusCodes.BAD_REQUEST
+    );
+  }
+
+  if (
+    autoLogout !== undefined &&
+    typeof autoLogout !== 'boolean'
+  ) {
+    throw new AppError(
+      'Auto logout must be boolean',
+      StatusCodes.BAD_REQUEST
+    );
+  }
+
   const setting = await upsertSchoolSetting(req.body);
 
   return sendSuccess(

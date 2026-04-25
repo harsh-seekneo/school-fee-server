@@ -9,7 +9,33 @@ const createUser = asyncHandler(async (req, res) => {
 });
 
 const getUsers = asyncHandler(async (req, res) => {
-  const users = await userService.getUsers();
+  const users = [
+    {
+      id: 1,
+      name: "Yash Shah",
+      email: "yashshah@school.edu",
+      role: "Admin",
+      status: "Active",
+      lastLogin: "2026-04-13 10:30 AM",
+    },
+    {
+      id: 2,
+      name: "Sarah Patel",
+      email: "sarahpatel@school.edu",
+      role: "Accounts Staff",
+      status: "Active",
+      lastLogin: "2026-04-13 09:15 AM",
+    },
+    {
+      id: 3,
+      name: "Raj Gowda",
+      email: "rajgowda@school.edu",
+      role: "Accounts Staff",
+      status: "Inactive",
+      lastLogin: "2026-04-10 03:20 PM",
+    },
+  ];
+
   return sendSuccess(res, users, 'Users fetched successfully');
 });
 

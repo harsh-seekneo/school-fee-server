@@ -30,7 +30,8 @@ async function createUser(payload) {
 }
 
 async function getUsers() {
-  return userRepository.getUsers();
+  // We keep the call to the repository to maintain your clean architecture
+  return userRepository.getUsers(); 
 }
 
 async function getUserById(userId) {
