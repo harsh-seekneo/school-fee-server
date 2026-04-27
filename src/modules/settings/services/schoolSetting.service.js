@@ -1,6 +1,6 @@
 import { StatusCodes } from 'http-status-codes';
-
 import AppError from '../../../common/errors/app.error.js';
+
 import {
   getSchoolSetting,
   createSchoolSetting,
@@ -13,12 +13,7 @@ import {
 // ==========================
 export async function getSchoolSettingDetail() {
   const setting = await getSchoolSetting();
-
-  if (!setting) {
-    return null;
-  }
-
-  return setting;
+  return setting || null;
 }
 
 
@@ -29,7 +24,6 @@ export async function upsertSchoolSetting(payload) {
   const existingSetting = await getSchoolSetting();
 
   const normalizedPayload = {
-    // 🏫 General
     schoolName: payload.schoolName?.trim(),
     schoolCode: payload.schoolCode?.trim().toUpperCase(),
     logoUrl: payload.logoUrl?.trim() || '',
@@ -37,12 +31,10 @@ export async function upsertSchoolSetting(payload) {
     contactPhone: payload.contactPhone?.trim() || '',
     address: payload.address?.trim() || '',
 
-    // ⚙️ System
     currency: payload.currency?.trim().toUpperCase() || 'INR',
     timezone: payload.timezone?.trim() || 'Asia/Kolkata',
     receiptPrefix: payload.receiptPrefix?.trim().toUpperCase() || 'RCPT',
 
-    // ⏱️ Session Settings
     sessionTimeout:
       typeof payload.sessionTimeout === 'number'
         ? payload.sessionTimeout
@@ -82,14 +74,52 @@ export async function upsertSchoolSetting(payload) {
 
 
 // ==========================
+// 🔐 DEFAULT PERMISSIONS
+// ==========================
+function getDefaultPermissions() {
+  return [
+    {
+      role: 'ADMIN',
+      access: {
+        feeStructure: 'full',
+        studentManagement: 'full',
+        feeCollection: 'full',
+        reports: 'full'
+      }
+    },
+    {
+      role: 'ACCOUNTS',
+      access: {
+        feeStructure: 'none',
+        studentManagement: 'full',
+        feeCollection: 'full',
+        reports: 'view'
+      }
+    }
+  ];
+}
+
+
+// ==========================
 // 🔐 GET PERMISSIONS
 // ==========================
 export async function getPermissions() {
-  const setting = await getSchoolSetting();
+  let setting = await getSchoolSetting();
 
-  if (!setting) return [];
+  // 👉 If no settings exist → create with defaults
+  if (!setting) {
+    setting = await createSchoolSetting({
+      permissions: getDefaultPermissions()
+    });
+  }
 
-  return setting.permissions || [];
+  // 👉 If permissions missing → fix it
+  if (!setting.permissions || setting.permissions.length === 0) {
+    setting.permissions = getDefaultPermissions();
+    await setting.save();
+  }
+
+  return setting.permissions;
 }
 
 
@@ -97,7 +127,7 @@ export async function getPermissions() {
 // 🔐 UPDATE PERMISSIONS
 // ==========================
 export async function updatePermissions(payload) {
-  const existingSetting = await getSchoolSetting();
+  let setting = await getSchoolSetting();
 
   // ✅ Validate payload
   if (!Array.isArray(payload)) {
@@ -107,7 +137,7 @@ export async function updatePermissions(payload) {
     );
   }
 
-  // ✅ Normalize permissions
+  // ✅ Normalize payload
   const normalizedPermissions = payload.map((item) => ({
     role: item.role,
     access: {
@@ -118,24 +148,17 @@ export async function updatePermissions(payload) {
     }
   }));
 
-  if (!existingSetting) {
-    // create new doc with permissions
-    return createSchoolSetting({
+  // 👉 If no document → create
+  if (!setting) {
+    setting = await createSchoolSetting({
       permissions: normalizedPermissions
     });
+    return setting.permissions;
   }
 
-  const updatedSetting = await updateSchoolSettingById(
-    existingSetting._id,
-    { permissions: normalizedPermissions }
-  );
+  // 👉 Update existing
+  setting.permissions = normalizedPermissions;
+  await setting.save();
 
-  if (!updatedSetting) {
-    throw new AppError(
-      'Permissions update failed',
-      StatusCodes.INTERNAL_SERVER_ERROR
-    );
-  }
-
-  return updatedSetting.permissions;
+  return setting.permissions;
 }

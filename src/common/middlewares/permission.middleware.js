@@ -5,14 +5,16 @@ import { StatusCodes } from 'http-status-codes';
 const permissionMiddleware = (moduleKey, required = 'full') => {
   return async (req, res, next) => {
     try {
-      // ✅ Get role from logged-in user
-      const role = req.user?.role;
+      // ✅ Get user role
+      const user = req.user;
 
-      if (!role) {
+      if (!user || !user.role) {
         throw new AppError('Unauthorized', StatusCodes.UNAUTHORIZED);
       }
 
-      // ✅ Get permissions from DB
+      const role = user.role.toUpperCase(); // ✅ FIXED (case safe)
+
+      // ✅ Fetch permissions
       const setting = await SchoolSetting.findOne();
 
       if (!setting || !setting.permissions) {
@@ -22,27 +24,40 @@ const permissionMiddleware = (moduleKey, required = 'full') => {
         );
       }
 
+      // ✅ Find role permissions
       const roleData = setting.permissions.find(
         (p) => p.role === role
       );
 
       if (!roleData) {
         throw new AppError(
-          'Role not found',
+          `Role '${role}' not found`,
           StatusCodes.FORBIDDEN
         );
       }
 
+      // ✅ Validate module key
       const access = roleData.access?.[moduleKey];
 
-      // ✅ Check access
-      const allowed =
-        access === 'full' ||
-        (required === 'view' && access === 'view');
+      if (access === undefined) {
+        throw new AppError(
+          `Invalid module '${moduleKey}'`,
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      // ✅ ACCESS LOGIC (FIXED)
+      let allowed = false;
+
+      if (required === 'view') {
+        allowed = access === 'view' || access === 'full';
+      } else if (required === 'full') {
+        allowed = access === 'full';
+      }
 
       if (!allowed) {
         throw new AppError(
-          'You do not have permission to access this resource',
+          `Access denied for ${moduleKey}`,
           StatusCodes.FORBIDDEN
         );
       }

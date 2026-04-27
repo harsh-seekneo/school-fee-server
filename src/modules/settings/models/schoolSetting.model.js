@@ -2,6 +2,49 @@ import mongoose from 'mongoose';
 
 const { Schema, model } = mongoose;
 
+// 🔹 Access Schema (reusable)
+const accessSchema = new Schema(
+  {
+    feeStructure: {
+      type: String,
+      enum: ['none', 'full'],
+      default: 'none'
+    },
+    studentManagement: {
+      type: String,
+      enum: ['none', 'full'],
+      default: 'none'
+    },
+    feeCollection: {
+      type: String,
+      enum: ['none', 'full'],
+      default: 'none'
+    },
+    reports: {
+      type: String,
+      enum: ['none', 'view', 'full'], // 👈 supports "View Only"
+      default: 'none'
+    }
+  },
+  { _id: false }
+);
+
+// 🔹 Permission Schema
+const permissionSchema = new Schema(
+  {
+    role: {
+      type: String,
+      enum: ['ADMIN', 'ACCOUNTS'],
+      required: true
+    },
+    access: {
+      type: accessSchema,
+      default: () => ({}) // ensures defaults apply
+    }
+  },
+  { _id: false }
+);
+
 const schoolSettingSchema = new Schema(
   {
     // 🏫 General Settings
@@ -62,7 +105,7 @@ const schoolSettingSchema = new Schema(
 
     // ⏱️ Session Settings
     sessionTimeout: {
-      type: Number, // in minutes
+      type: Number,
       default: 30
     },
     autoLogout: {
@@ -70,38 +113,20 @@ const schoolSettingSchema = new Schema(
       default: true
     },
 
-    // 🔐 Roles & Permissions (NEW)
-    permissions: [
-      {
-        role: {
-          type: String,
-          enum: ['ADMIN', 'ACCOUNTS'],
-          required: true
+    // 🔐 Roles & Permissions
+    permissions: {
+      type: [permissionSchema],
+      default: [
+        {
+          role: 'ADMIN',
+          access: {}
         },
-        access: {
-          feeStructure: {
-            type: String,
-            enum: ['none', 'full'],
-            default: 'none'
-          },
-          studentManagement: {
-            type: String,
-            enum: ['none', 'full'],
-            default: 'none'
-          },
-          feeCollection: {
-            type: String,
-            enum: ['none', 'full'],
-            default: 'none'
-          },
-          reports: {
-            type: String,
-            enum: ['none', 'view', 'full'], // 👈 supports "View Only"
-            default: 'none'
-          }
+        {
+          role: 'ACCOUNTS',
+          access: {}
         }
-      }
-    ]
+      ]
+    }
   },
   {
     timestamps: true,

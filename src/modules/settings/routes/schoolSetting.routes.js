@@ -1,9 +1,8 @@
 import express from 'express';
 
 import authMiddleware from '../../../common/middlewares/auth.middleware.js';
-import authorizeMiddleware from '../../../common/middlewares/authorize.middleware.js';
+import permissionMiddleware from '../../../common/middlewares/permission.middleware.js';
 import validateMiddleware from '../../../common/middlewares/validate.middleware.js';
-import { permissions } from '../../../common/constants/permission.constants.js';
 
 import {
   getSchoolSettingHandler,
@@ -18,10 +17,7 @@ import {
 
 const router = express.Router();
 
-router.get('/permissions', getPermissionsHandler);
-router.post('/permissions', updatePermissionsHandler);
-
-// 🔐 All routes require authentication
+// 🔐 ALL ROUTES REQUIRE AUTH
 router.use(authMiddleware);
 
 
@@ -29,26 +25,24 @@ router.use(authMiddleware);
 // 🏫 SCHOOL SETTINGS
 // ==========================
 
-// ✅ GET SETTINGS
+// ⚠️ Settings page itself → keep FULL access only
 router.get(
   '/',
-  authorizeMiddleware([permissions.settings.read]),
+  permissionMiddleware('feeStructure', 'view'), // or restrict to ADMIN if needed
   getSchoolSettingHandler
 );
 
-// ✅ FULL UPDATE
 router.put(
   '/',
-  authorizeMiddleware([permissions.settings.update]),
+  permissionMiddleware('feeStructure', 'full'),
   upsertSchoolSettingValidator,
   validateMiddleware,
   upsertSchoolSettingHandler
 );
 
-// 🔥 PARTIAL UPDATE
 router.patch(
   '/',
-  authorizeMiddleware([permissions.settings.update]),
+  permissionMiddleware('feeStructure', 'full'),
   upsertSchoolSettingHandler
 );
 
@@ -57,17 +51,16 @@ router.patch(
 // 🔐 ROLES & PERMISSIONS
 // ==========================
 
-// ✅ GET PERMISSIONS
+// ⚠️ Only ADMIN should access this ideally
 router.get(
   '/permissions',
-  authorizeMiddleware([permissions.settings.read]),
+  permissionMiddleware('reports', 'view'), // you can tighten later
   getPermissionsHandler
 );
 
-// ✅ UPDATE PERMISSIONS
-router.post(
+router.put(
   '/permissions',
-  authorizeMiddleware([permissions.settings.update]),
+  permissionMiddleware('reports', 'full'),
   updatePermissionsHandler
 );
 

@@ -6,15 +6,13 @@ import { sendSuccess } from '../../../common/utils/apiResponse.js';
 import {
   getSchoolSettingDetail,
   upsertSchoolSetting,
-  getPermissions,
-  updatePermissions
 } from '../services/schoolSetting.service.js';
 
 import AppError from '../../../common/errors/app.error.js';
 
 
 // ==========================
-// ✅ GET SETTINGS
+// ✅ GET SCHOOL SETTINGS
 // ==========================
 export const getSchoolSettingHandler = asyncHandler(async (req, res) => {
   const setting = await getSchoolSettingDetail();
@@ -39,12 +37,12 @@ export const upsertSchoolSettingHandler = asyncHandler(async (req, res) => {
     autoLogout
   } = req.body;
 
-  // 🔥 BASIC VALIDATION
-  if (!schoolName || !schoolName.trim()) {
+  // 🔥 VALIDATION
+  if (!schoolName?.trim()) {
     throw new AppError('School name is required', StatusCodes.BAD_REQUEST);
   }
 
-  if (!schoolCode || !schoolCode.trim()) {
+  if (!schoolCode?.trim()) {
     throw new AppError('School code is required', StatusCodes.BAD_REQUEST);
   }
 
@@ -80,14 +78,19 @@ export const upsertSchoolSettingHandler = asyncHandler(async (req, res) => {
 
 
 // ==========================
-// 🔐 GET PERMISSIONS
+// 🔐 GET PERMISSIONS (FIXED RBAC)
 // ==========================
 export const getPermissionsHandler = asyncHandler(async (req, res) => {
-  const data = await getPermissions();
+  // ✅ FIX: Use auth middleware data instead of DB call
+  const permissions = req.auth?.permissions || [];
 
   return sendSuccess(
     res,
-    data,
+    {
+      role: req.auth?.roleName,
+      roleId: req.auth?.roleId,
+      permissions
+    },
     'Permissions fetched successfully',
     StatusCodes.OK
   );
@@ -98,11 +101,22 @@ export const getPermissionsHandler = asyncHandler(async (req, res) => {
 // 🔐 UPDATE PERMISSIONS
 // ==========================
 export const updatePermissionsHandler = asyncHandler(async (req, res) => {
-  const { permissions } = req.body;
+  const permissions = req.body;
 
+  // ✅ Validation
   if (!Array.isArray(permissions)) {
     throw new AppError(
       'Permissions must be an array',
+      StatusCodes.BAD_REQUEST
+    );
+  }
+
+  // ⚠️ Optional safety check (prevents garbage values)
+  const isValid = permissions.every(p => typeof p === 'string');
+
+  if (!isValid) {
+    throw new AppError(
+      'Each permission must be a string',
       StatusCodes.BAD_REQUEST
     );
   }
