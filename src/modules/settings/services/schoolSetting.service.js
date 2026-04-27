@@ -7,6 +7,10 @@ import {
   updateSchoolSettingById
 } from '../repositories/schoolSetting.repository.js';
 
+
+// ==========================
+// 🏫 GET FULL SETTING
+// ==========================
 export async function getSchoolSettingDetail() {
   const setting = await getSchoolSetting();
 
@@ -17,6 +21,10 @@ export async function getSchoolSettingDetail() {
   return setting;
 }
 
+
+// ==========================
+// 🏫 UPSERT GENERAL SETTINGS
+// ==========================
 export async function upsertSchoolSetting(payload) {
   const existingSetting = await getSchoolSetting();
 
@@ -34,7 +42,7 @@ export async function upsertSchoolSetting(payload) {
     timezone: payload.timezone?.trim() || 'Asia/Kolkata',
     receiptPrefix: payload.receiptPrefix?.trim().toUpperCase() || 'RCPT',
 
-    // ⏱️ NEW: Session Settings
+    // ⏱️ Session Settings
     sessionTimeout:
       typeof payload.sessionTimeout === 'number'
         ? payload.sessionTimeout
@@ -46,7 +54,7 @@ export async function upsertSchoolSetting(payload) {
         : true
   };
 
-  // ❗ Remove undefined values (important to avoid overwriting)
+  // ❗ Remove undefined values
   Object.keys(normalizedPayload).forEach((key) => {
     if (normalizedPayload[key] === undefined) {
       delete normalizedPayload[key];
@@ -70,4 +78,64 @@ export async function upsertSchoolSetting(payload) {
   }
 
   return updatedSetting;
+}
+
+
+// ==========================
+// 🔐 GET PERMISSIONS
+// ==========================
+export async function getPermissions() {
+  const setting = await getSchoolSetting();
+
+  if (!setting) return [];
+
+  return setting.permissions || [];
+}
+
+
+// ==========================
+// 🔐 UPDATE PERMISSIONS
+// ==========================
+export async function updatePermissions(payload) {
+  const existingSetting = await getSchoolSetting();
+
+  // ✅ Validate payload
+  if (!Array.isArray(payload)) {
+    throw new AppError(
+      'Permissions must be an array',
+      StatusCodes.BAD_REQUEST
+    );
+  }
+
+  // ✅ Normalize permissions
+  const normalizedPermissions = payload.map((item) => ({
+    role: item.role,
+    access: {
+      feeStructure: item.access?.feeStructure || 'none',
+      studentManagement: item.access?.studentManagement || 'none',
+      feeCollection: item.access?.feeCollection || 'none',
+      reports: item.access?.reports || 'none'
+    }
+  }));
+
+  if (!existingSetting) {
+    // create new doc with permissions
+    return createSchoolSetting({
+      permissions: normalizedPermissions
+    });
+  }
+
+  const updatedSetting = await updateSchoolSettingById(
+    existingSetting._id,
+    { permissions: normalizedPermissions }
+  );
+
+  if (!updatedSetting) {
+    throw new AppError(
+      'Permissions update failed',
+      StatusCodes.INTERNAL_SERVER_ERROR
+    );
+  }
+
+  return updatedSetting.permissions;
 }

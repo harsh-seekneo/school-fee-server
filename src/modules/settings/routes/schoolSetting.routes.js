@@ -7,7 +7,9 @@ import { permissions } from '../../../common/constants/permission.constants.js';
 
 import {
   getSchoolSettingHandler,
-  upsertSchoolSettingHandler
+  upsertSchoolSettingHandler,
+  getPermissionsHandler,
+  updatePermissionsHandler
 } from '../controllers/schoolSetting.controller.js';
 
 import {
@@ -16,8 +18,16 @@ import {
 
 const router = express.Router();
 
+router.get('/permissions', getPermissionsHandler);
+router.post('/permissions', updatePermissionsHandler);
+
 // 🔐 All routes require authentication
 router.use(authMiddleware);
+
+
+// ==========================
+// 🏫 SCHOOL SETTINGS
+// ==========================
 
 // ✅ GET SETTINGS
 router.get(
@@ -26,7 +36,7 @@ router.get(
   getSchoolSettingHandler
 );
 
-// ✅ FULL UPDATE (used by Save Changes button)
+// ✅ FULL UPDATE
 router.put(
   '/',
   authorizeMiddleware([permissions.settings.update]),
@@ -35,11 +45,30 @@ router.put(
   upsertSchoolSettingHandler
 );
 
-// 🔥 NEW: PARTIAL UPDATE (for auto-save / toggles)
+// 🔥 PARTIAL UPDATE
 router.patch(
   '/',
   authorizeMiddleware([permissions.settings.update]),
   upsertSchoolSettingHandler
+);
+
+
+// ==========================
+// 🔐 ROLES & PERMISSIONS
+// ==========================
+
+// ✅ GET PERMISSIONS
+router.get(
+  '/permissions',
+  authorizeMiddleware([permissions.settings.read]),
+  getPermissionsHandler
+);
+
+// ✅ UPDATE PERMISSIONS
+router.post(
+  '/permissions',
+  authorizeMiddleware([permissions.settings.update]),
+  updatePermissionsHandler
 );
 
 export default router;

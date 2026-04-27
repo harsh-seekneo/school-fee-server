@@ -60,7 +60,7 @@ const schoolSettingSchema = new Schema(
       default: 'RCPT'
     },
 
-    // ⏱️ Session Settings (NEW — from your UI)
+    // ⏱️ Session Settings
     sessionTimeout: {
       type: Number, // in minutes
       default: 30
@@ -68,7 +68,40 @@ const schoolSettingSchema = new Schema(
     autoLogout: {
       type: Boolean,
       default: true
-    }
+    },
+
+    // 🔐 Roles & Permissions (NEW)
+    permissions: [
+      {
+        role: {
+          type: String,
+          enum: ['ADMIN', 'ACCOUNTS'],
+          required: true
+        },
+        access: {
+          feeStructure: {
+            type: String,
+            enum: ['none', 'full'],
+            default: 'none'
+          },
+          studentManagement: {
+            type: String,
+            enum: ['none', 'full'],
+            default: 'none'
+          },
+          feeCollection: {
+            type: String,
+            enum: ['none', 'full'],
+            default: 'none'
+          },
+          reports: {
+            type: String,
+            enum: ['none', 'view', 'full'], // 👈 supports "View Only"
+            default: 'none'
+          }
+        }
+      }
+    ]
   },
   {
     timestamps: true,

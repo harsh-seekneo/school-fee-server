@@ -5,12 +5,17 @@ import { sendSuccess } from '../../../common/utils/apiResponse.js';
 
 import {
   getSchoolSettingDetail,
-  upsertSchoolSetting
+  upsertSchoolSetting,
+  getPermissions,
+  updatePermissions
 } from '../services/schoolSetting.service.js';
 
 import AppError from '../../../common/errors/app.error.js';
 
+
+// ==========================
 // ✅ GET SETTINGS
+// ==========================
 export const getSchoolSettingHandler = asyncHandler(async (req, res) => {
   const setting = await getSchoolSettingDetail();
 
@@ -22,7 +27,10 @@ export const getSchoolSettingHandler = asyncHandler(async (req, res) => {
   );
 });
 
+
+// ==========================
 // ✅ CREATE / UPDATE SETTINGS
+// ==========================
 export const upsertSchoolSettingHandler = asyncHandler(async (req, res) => {
   const {
     schoolName,
@@ -31,7 +39,7 @@ export const upsertSchoolSettingHandler = asyncHandler(async (req, res) => {
     autoLogout
   } = req.body;
 
-  // 🔥 BASIC VALIDATION (IMPORTANT)
+  // 🔥 BASIC VALIDATION
   if (!schoolName || !schoolName.trim()) {
     throw new AppError('School name is required', StatusCodes.BAD_REQUEST);
   }
@@ -66,6 +74,45 @@ export const upsertSchoolSettingHandler = asyncHandler(async (req, res) => {
     res,
     setting,
     'School setting saved successfully',
+    StatusCodes.OK
+  );
+});
+
+
+// ==========================
+// 🔐 GET PERMISSIONS
+// ==========================
+export const getPermissionsHandler = asyncHandler(async (req, res) => {
+  const data = await getPermissions();
+
+  return sendSuccess(
+    res,
+    data,
+    'Permissions fetched successfully',
+    StatusCodes.OK
+  );
+});
+
+
+// ==========================
+// 🔐 UPDATE PERMISSIONS
+// ==========================
+export const updatePermissionsHandler = asyncHandler(async (req, res) => {
+  const { permissions } = req.body;
+
+  if (!Array.isArray(permissions)) {
+    throw new AppError(
+      'Permissions must be an array',
+      StatusCodes.BAD_REQUEST
+    );
+  }
+
+  const updated = await updatePermissions(permissions);
+
+  return sendSuccess(
+    res,
+    updated,
+    'Permissions updated successfully',
     StatusCodes.OK
   );
 });

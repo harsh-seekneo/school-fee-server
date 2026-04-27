@@ -6,7 +6,7 @@ const userSchema = new mongoose.Schema(
       type: String,
       required: true,
       trim: true,
-      maxlength: 120
+      max_length: 120
     },
     email: {
       type: String,
@@ -50,6 +50,7 @@ const userSchema = new mongoose.Schema(
 userSchema.index({ email: 1 }, { unique: true });
 userSchema.index({ roleId: 1, isActive: 1 });
 userSchema.index({ fullName: 1 });
+userSchema.index({lastLoginAt:1, isActive:1});
 
 const User= mongoose.model('User', userSchema);
 
