@@ -6,35 +6,44 @@ import {
 } from '../../../common/constants/enum.constants.js';
 
 export const createFeeStructureValidator = [
-  body('name')
-    .trim()
-    .notEmpty().withMessage('name is required')
-    .isLength({ max: 150 }).withMessage('name must be at most 150 characters'),
-
-  body('code')
-    .trim()
-    .notEmpty().withMessage('code is required')
-    .isLength({ max: 50 }).withMessage('code must be at most 50 characters'),
-
-  body('academicSessionId')
-    .notEmpty().withMessage('academicSessionId is required')
-    .isMongoId().withMessage('invalid academicSessionId'),
-
   body('applicabilityType')
     .notEmpty().withMessage('applicabilityType is required')
-    .isIn(Object.values(feeStructureApplicabilityTypes)).withMessage('invalid applicabilityType'),
+    .isIn(Object.values(feeStructureApplicabilityTypes))
+    .withMessage('invalid applicabilityType'),
 
+  // ✅ CLASS BASED
+  body('classId')
+    .if(body('applicabilityType').equals('CLASS'))
+    .notEmpty().withMessage('classId is required for CLASS applicability')
+    .isMongoId().withMessage('invalid classId'),
+
+  // optional otherwise
   body('classId')
     .optional({ nullable: true })
     .isMongoId().withMessage('invalid classId'),
 
-  body('studentId')
+  // ✅ STUDENT BASED (NEW FIELD)
+  body('studentIds')
+    .if(body('applicabilityType').equals('STUDENT'))
+    .notEmpty().withMessage('studentIds is required for STUDENT applicability')
+    .isArray({ min: 1 }).withMessage('studentIds must be a non-empty array'),
+
+  body('studentIds.*')
+    .if(body('applicabilityType').equals('STUDENT'))
+    .isMongoId().withMessage('invalid studentId in studentIds'),
+
+  // optional otherwise
+  body('studentIds')
     .optional({ nullable: true })
-    .isMongoId().withMessage('invalid studentId'),
+    .isArray().withMessage('studentIds must be array'),
+
+  // ❌ REMOVE OLD FIELD COMPLETELY
+  // body('studentId') ❌
 
   body('frequency')
     .notEmpty().withMessage('frequency is required')
-    .isIn(Object.values(feeStructureFrequencies)).withMessage('invalid frequency'),
+    .isIn(Object.values(feeStructureFrequencies))
+    .withMessage('invalid frequency'),
 
   body('installmentAllowed')
     .optional()
@@ -50,7 +59,8 @@ export const createFeeStructureValidator = [
 
   body('status')
     .optional()
-    .isIn(Object.values(feeStructureStatuses)).withMessage('invalid status'),
+    .isIn(Object.values(feeStructureStatuses))
+    .withMessage('invalid status'),
 
   body('notes')
     .optional()
@@ -102,9 +112,9 @@ export const updateFeeStructureValidator = [
     .optional({ nullable: true })
     .isMongoId().withMessage('invalid classId'),
 
-  body('studentId')
+  body('studentIds')
     .optional({ nullable: true })
-    .isMongoId().withMessage('invalid studentId'),
+    .isArray().withMessage('studentIds must be array'),
 
   body('frequency')
     .optional()

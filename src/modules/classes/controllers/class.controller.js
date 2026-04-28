@@ -7,7 +7,10 @@ import {
   createClass,
   getClasses,
   getClassById,
-  updateClass
+  updateClass,
+  createSection,
+  editSection,
+  deleteSection
 } from '../services/class.service.js';
 
 export const createClassHandler = asyncHandler(async (req, res) => {
@@ -43,4 +46,41 @@ export const updateClassHandler = asyncHandler(async (req, res) => {
   const classItem = await updateClass(req.params.classId, req.body);
 
   return sendSuccess(res, classItem, 'Class updated successfully');
+});
+
+export const createSectionHandler = asyncHandler(async (req, res) => {
+  const { classId } = req.params;
+
+  const result = await createSection(classId, req.body);
+
+  return sendSuccess(
+    res,
+    result,
+    'Section added successfully',
+    StatusCodes.CREATED
+  );
+});
+
+export const updateSectionHandler = asyncHandler(async (req, res) => {
+  const { classId, sectionId } = req.params;
+
+  const result = await editSection(classId, sectionId, req.body);
+
+  return sendSuccess(
+    res,
+    result,
+    'Section updated successfully'
+  );
+});
+
+export const deleteSectionHandler = asyncHandler(async (req, res) => {
+  const { classId, sectionId } = req.params;
+
+  const result = await deleteSection(classId, sectionId);
+
+  return sendSuccess(
+    res,
+    result,
+    'Section deleted successfully'
+  );
 });

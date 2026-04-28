@@ -41,8 +41,8 @@ const feeStructureSchema = new Schema(
       default: null,
       index: true
     },
-    studentId: {
-      type: Schema.Types.ObjectId,
+    studentIds: {
+      type: [Schema.Types.ObjectId],
       ref: 'Student',
       default: null,
       index: true
@@ -83,56 +83,6 @@ const feeStructureSchema = new Schema(
       trim: true,
       default: ''
     },
-    sections: [
-      {
-        _id: {
-          type: Schema.Types.ObjectId,
-          default: () => new mongoose.Types.ObjectId()
-        },
-        name: {
-          type: String,
-          required: true,
-          trim: true,
-          maxlength: 100
-        },
-        displayOrder: {
-          type: Number,
-          default: 0
-        },
-        components: [
-          {
-            _id: {
-              type: Schema.Types.ObjectId,
-              default: () => new mongoose.Types.ObjectId()
-            },
-            feeComponentId: {
-              type: Schema.Types.ObjectId,
-              ref: 'FeeComponent',
-              required: true
-            },
-            componentName: {
-              type: String,
-              required: true,
-              trim: true,
-              maxlength: 120
-            },
-            amount: {
-              type: Number,
-              required: true,
-              min: 0
-            },
-            displayOrder: {
-              type: Number,
-              default: 0
-            },
-            isOptional: {
-              type: Boolean,
-              default: false
-            }
-          }
-        ]
-      }
-    ],
     createdBy: {
       type: Schema.Types.ObjectId,
       ref: 'User',
@@ -149,7 +99,7 @@ const feeStructureSchema = new Schema(
 feeStructureSchema.index({ code: 1 }, { unique: true });
 feeStructureSchema.index({ academicSessionId: 1, applicabilityType: 1, status: 1 });
 feeStructureSchema.index({ classId: 1, status: 1 });
-feeStructureSchema.index({ studentId: 1, status: 1 });
+feeStructureSchema.index({ studentIds: 1, status: 1 });
 
 const FeeStructure = model('FeeStructure', feeStructureSchema);
 

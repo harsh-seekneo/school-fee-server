@@ -224,25 +224,37 @@ async function seedAcademicSessions() {
 
 async function seedClasses(currentSessionId) {
   const classSeed = [
-    ['Class 8', 'A'],
-    ['Class 8', 'B'],
-    ['Class 9', 'A'],
-    ['Class 9', 'B'],
-    ['Class 10', 'A'],
-    ['Class 10', 'B']
+    {
+      name: 'Class 8',
+      sections: ['A', 'B']
+    },
+    {
+      name: 'Class 9',
+      sections: ['A', 'B']
+    },
+    {
+      name: 'Class 10',
+      sections: ['A', 'B']
+    }
   ];
 
   const docs = [];
 
   for (let i = 0; i < classSeed.length; i += 1) {
-    const [name, section] = classSeed[i];
+    const item = classSeed[i];
+
+    const sections = item.sections.map((sec, index) => ({
+      name: sec,
+      displayOrder: index + 1,
+      isActive: true
+    }));
 
     const doc = await ClassModel.findOneAndUpdate(
-      { name, section, academicSessionId: currentSessionId },
+      { name: item.name, academicSessionId: currentSessionId },
       {
         $set: {
-          name,
-          section,
+          name: item.name,
+          sections,
           displayOrder: i + 1,
           academicSessionId: currentSessionId,
           isActive: true
@@ -300,6 +312,7 @@ async function seedStudents(currentSession, classDocs) {
     const rollNumber = `${i}`;
     const parentName = `Parent ${i}`;
     const motherName = `Mother ${i}`;
+    const section = randomFrom(classDoc.sections);
 
     const doc = await Student.findOneAndUpdate(
       { studentId },
@@ -315,7 +328,7 @@ async function seedStudents(currentSession, classDocs) {
           academicSessionId: currentSession._id,
           classId: classDoc._id,
           className: classDoc.name,
-          section: classDoc.section,
+          section: section.name, 
           batchYear: new Date().getFullYear(),
           transportRouteCode: i % 3 === 0 ? `R-${i}` : '',
           transportOpted: i % 3 === 0,
@@ -421,7 +434,8 @@ async function seedFeeStructures(currentSession, classDocs, feeComponents, admin
   const structures = [];
 
   for (const classDoc of classDocs) {
-    const code = `${classDoc.name.replace(/\s+/g, '').toUpperCase()}-${classDoc.section}-${currentSession.code}`;
+    // ✅ One fee structure per class, not per section
+    const code = `${classDoc.name.replace(/\s+/g, '').toUpperCase()}-${currentSession.code}`;
 
     const baseItems = [
       {
@@ -447,12 +461,12 @@ async function seedFeeStructures(currentSession, classDocs, feeComponents, admin
       { code },
       {
         $set: {
-          name: `${classDoc.name} ${classDoc.section} Structure`,
+          name: `${classDoc.name} Fee Structure`, // ✅ No section in name
           code,
           academicSessionId: currentSession._id,
           applicabilityType: 'CLASS',
           classId: classDoc._id,
-          studentId: null,
+          studentIds: [],
           frequency: 'MONTHLY',
           installmentAllowed: true,
           installmentCount: 3,
@@ -500,7 +514,11 @@ async function seedAssignments(
   for (let i = 0; i < students.length; i += 1) {
     const student = students[i];
     const classDoc = classDocs.find((item) => String(item._id) === String(student.classId));
-    const feeStructure = feeStructures.find((item) => String(item.classId) === String(classDoc._id));
+    const feeStructure = feeStructures.find(item =>
+  item.applicabilityType === 'STUDENT'
+    ? item.studentIds?.some(id => String(id) === String(student._id))
+    : String(item.classId) === String(classDoc._id)
+  );
 
     const baseTuition = 25000;
     const baseAdmission = 5000;

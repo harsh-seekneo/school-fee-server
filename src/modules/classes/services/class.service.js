@@ -9,9 +9,13 @@ import { getAcademicSessionById } from '../../academicSessions/repositories/acad
 import {
   createClass as createClassRecord,
   getClassById as getClassByIdRecord,
-  getClassBySessionNameSection,
+  getClassBySessionName,
   getClasses as getClassesRecords,
-  updateClassById
+  updateClassById,
+  addSection,
+  updateSection,
+  removeSection,
+  addSectionSafe
 } from '../repositories/class.repository.js';
 
 export async function createClass(payload) {
@@ -21,10 +25,11 @@ export async function createClass(payload) {
     throw new AppError('Academic session not found', StatusCodes.BAD_REQUEST);
   }
 
-  const existingClass = await getClassBySessionNameSection({
+  const name = payload.name.trim();
+
+  const existingClass = await getClassBySessionName({
     academicSessionId: payload.academicSessionId,
-    name: payload.name.trim(),
-    section: payload.section.trim()
+    name
   });
 
   if (existingClass) {
@@ -33,8 +38,7 @@ export async function createClass(payload) {
 
   return createClassRecord({
     ...payload,
-    name: payload.name.trim(),
-    section: payload.section.trim().toUpperCase()
+    name
   });
 }
 
@@ -54,15 +58,15 @@ export async function getClasses(query) {
 
   if (query.search) {
     const searchRegex = new RegExp(escapeRegex(query.search), 'i');
+
     filter.$or = [
       { name: searchRegex },
-      { section: searchRegex }
+      { 'sections.name': searchRegex } // ✅ FIXED
     ];
   }
 
   const sort = buildSort(query.sortBy, query.sortOrder, [
     'name',
-    'section',
     'displayOrder',
     'createdAt',
     'updatedAt'
@@ -98,9 +102,10 @@ export async function updateClass(classId, payload) {
     throw new AppError('Class not found', StatusCodes.NOT_FOUND);
   }
 
-  const academicSessionId = payload.academicSessionId || existingClass.academicSessionId._id.toString();
+  const academicSessionId =
+    payload.academicSessionId || existingClass.academicSessionId._id.toString();
+
   const name = payload.name ? payload.name.trim() : existingClass.name;
-  const section = payload.section ? payload.section.trim().toUpperCase() : existingClass.section;
 
   const academicSession = await getAcademicSessionById(academicSessionId);
 
@@ -108,10 +113,9 @@ export async function updateClass(classId, payload) {
     throw new AppError('Academic session not found', StatusCodes.BAD_REQUEST);
   }
 
-  const duplicateClass = await getClassBySessionNameSection({
+  const duplicateClass = await getClassBySessionName({
     academicSessionId,
-    name,
-    section
+    name
   });
 
   if (duplicateClass && duplicateClass._id.toString() !== classId) {
@@ -120,7 +124,60 @@ export async function updateClass(classId, payload) {
 
   return updateClassById(classId, {
     ...payload,
-    name,
-    section
+    name
   });
+}
+
+
+export async function createSection(classId, payload) {
+  const existingClass = await getClassByIdRecord(classId);
+
+  if (!existingClass) {
+    throw new AppError('Class not found', StatusCodes.NOT_FOUND);
+  }
+
+  return addSectionSafe(classId, {
+    name: payload.name.trim().toUpperCase(),
+    displayOrder: payload.displayOrder || 0,
+    isActive: payload.isActive ?? true
+  });
+}
+
+
+export async function editSection(classId, sectionId, payload) {
+  const existingClass = await getClassByIdRecord(classId);
+
+  if (!existingClass) {
+    throw new AppError('Class not found', StatusCodes.NOT_FOUND);
+  }
+
+  const sectionExists = existingClass.sections.id(sectionId);
+
+  if (!sectionExists) {
+    throw new AppError('Section not found', StatusCodes.NOT_FOUND);
+  }
+
+  return updateSection(classId, sectionId, {
+    name: payload.name?.trim().toUpperCase(),
+    displayOrder: payload.displayOrder,
+    isActive: payload.isActive
+  });
+}
+
+
+
+export async function deleteSection(classId, sectionId) {
+  const existingClass = await getClassByIdRecord(classId);
+
+  if (!existingClass) {
+    throw new AppError('Class not found', StatusCodes.NOT_FOUND);
+  }
+
+  const sectionExists = existingClass.sections.id(sectionId);
+
+  if (!sectionExists) {
+    throw new AppError('Section not found', StatusCodes.NOT_FOUND);
+  }
+
+  return removeSection(classId, sectionId);
 }

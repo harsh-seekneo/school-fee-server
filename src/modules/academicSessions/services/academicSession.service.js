@@ -54,8 +54,15 @@ export async function getAcademicSessions(query) {
     ];
   }
 
+  // ✅ Fix 1 — isCurrent filter correctly applied
   const isCurrent = parseBoolean(query.isCurrent);
   if (typeof isCurrent === 'boolean') {
+    filter.isCurrent = isCurrent; // ← field bhi sahi, value bhi boolean
+  }
+
+  // ✅ Fix 2 — isActive alag se handle karo
+  const isActive = parseBoolean(query.isActive);
+  if (typeof isActive === 'boolean') {
     filter.isActive = isActive;
   }
 

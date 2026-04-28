@@ -47,24 +47,46 @@ export const createPaymentValidator = [
 
   body('allocations.*.allocatedAmount')
     .optional()
-    .isFloat({ min: 0.01 }).withMessage('allocatedAmount must be greater than 0')
+    .isFloat({ min: 0.01 }).withMessage('allocatedAmount must be greater than 0'),
 ];
 
 export const paymentIdParamValidator = [
   param('paymentTransactionId')
-    .isMongoId().withMessage('invalid paymentTransactionId')
+    .isMongoId().withMessage('invalid paymentTransactionId'),
 ];
 
 export const reversePaymentValidator = [
   param('paymentTransactionId')
-    .isMongoId().withMessage('invalid paymentTransactionId')
+    .isMongoId().withMessage('invalid paymentTransactionId'),
 ];
 
 export const listPaymentsValidator = [
-  query('page').optional().isInt({ min: 1 }).withMessage('page must be >= 1'),
-  query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('limit must be 1 to 100'),
-  query('studentId').optional().isMongoId().withMessage('invalid studentId'),
-  query('classId').optional().isMongoId().withMessage('invalid classId'),
-  query('academicSessionId').optional().isMongoId().withMessage('invalid academicSessionId'),
-  query('paymentStatus').optional().isIn(Object.values(paymentStatuses)).withMessage('invalid paymentStatus')
+  query('page')
+    .optional()
+    .isInt({ min: 1 }).withMessage('page must be >= 1'),
+
+  query('limit')
+    .optional()
+    .isInt({ min: 1, max: 100 }).withMessage('limit must be 1 to 100'),
+
+  query('studentId')
+    .optional()
+    .isMongoId().withMessage('invalid studentId'),
+
+  query('classId')
+    .optional()
+    .isMongoId().withMessage('invalid classId'),
+
+  query('academicSessionId')
+    .optional()
+    .isMongoId().withMessage('invalid academicSessionId'),
+
+  query('paymentStatus')
+    .optional()
+    .isIn(Object.values(paymentStatuses)).withMessage('invalid paymentStatus'),
+
+  // ✅ Added — enables "Collections Today" filter
+  query('paymentDate')
+    .optional()
+    .isISO8601().withMessage('paymentDate must be a valid ISO date (YYYY-MM-DD)'),
 ];

@@ -62,3 +62,23 @@ export const listClassesValidator = [
   query('academicSessionId').optional().isMongoId().withMessage('invalid academicSessionId'),
   query('isActive').optional().isBoolean().withMessage('isActive must be boolean')
 ];
+
+// params validator (classId + sectionId)
+export const sectionParamsValidator = [
+  param('classId').isMongoId(),
+  param('sectionId').isMongoId()
+];
+
+// create section
+export const createSectionValidator = [
+  body('name').trim().notEmpty().isLength({ max: 20 }),
+  body('displayOrder').optional().isInt({ min: 0 }),
+  body('isActive').optional().isBoolean()
+];
+
+// update section
+export const updateSectionValidator = [
+  body('name').optional().trim().isLength({ max: 20 }),
+  body('displayOrder').optional().isInt({ min: 0 }),
+  body('isActive').optional().isBoolean()
+];

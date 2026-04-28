@@ -24,21 +24,91 @@ export async function getStudentByAdmissionNumber(admissionNumber) {
   return Student.findOne({ admissionNumber });
 }
 
-export async function getStudentsRecords({ filter, sort, skip, limit }) {
-  const [items, total] = await Promise.all([
-    Student.find(filter)
+export async function getStudentsRecords({
+  filter,
+  sort,
+  skip,
+  limit,
+  prioritizedIds = [],
+}) {
+  // -------------------------------
+  // 🔹 1. Fetch prioritized students
+  // -------------------------------
+  let prioritizedStudents = []
+
+  if (prioritizedIds.length > 0) {
+    const docs = await Student.find({
+      _id: { $in: prioritizedIds },
+      ...filter,
+    })
+      .select(
+        'studentId fullName className section parentContact transportOpted profileStatus lastYearBalance classId'
+      )
+      .populate('classId', 'name section')
+      .lean()
+
+    // maintain order
+    const map = new Map(docs.map((d) => [String(d._id), d]))
+    prioritizedStudents = prioritizedIds
+      .map((id) => map.get(id))
+      .filter(Boolean)
+  }
+
+  const totalPriority = prioritizedStudents.length
+
+  // -------------------------------
+  // 🔹 2. Calculate slice for this page
+  // -------------------------------
+  const start = skip
+  const end = skip + limit
+
+  // priority ka slice
+  const prioritySlice = prioritizedStudents.slice(start, end)
+
+  // -------------------------------
+  // 🔹 3. Remaining slots
+  // -------------------------------
+  const remainingSlots = limit - prioritySlice.length
+
+  let normalItems = []
+
+  if (remainingSlots > 0) {
+    // normal list ka skip adjust karo
+    const normalSkip = Math.max(0, skip - totalPriority)
+
+    normalItems = await Student.find({
+      ...filter,
+      _id: { $nin: prioritizedIds },
+    })
       .select(
         'studentId fullName className section parentContact transportOpted profileStatus lastYearBalance classId'
       )
       .populate('classId', 'name section')
       .sort(sort)
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-    Student.countDocuments(filter),
-  ])
+      .skip(normalSkip)
+      .limit(remainingSlots)
+      .lean()
+  }
 
-  return { items, total }
+  // -------------------------------
+  // 🔹 4. Total count (IMPORTANT)
+  // -------------------------------
+  const totalNormal = await Student.countDocuments({
+    ...filter,
+    _id: { $nin: prioritizedIds },
+  })
+
+  const total = totalPriority + totalNormal
+
+  // -------------------------------
+  // 🔹 5. Final merge
+  // -------------------------------
+  const finalItems = [...prioritySlice, ...normalItems]
+
+  return {
+    items: finalItems,
+    total,
+  }
 }
 
 export async function updateStudentById(studentId, payload) {

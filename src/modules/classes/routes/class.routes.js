@@ -9,19 +9,31 @@ import {
   createClassHandler,
   getClassesHandler,
   getClassByIdHandler,
-  updateClassHandler
+  updateClassHandler,
+  createSectionHandler,
+  updateSectionHandler,
+  deleteSectionHandler
 } from '../controllers/class.controller.js';
 
 import {
   createClassValidator,
   updateClassValidator,
   classIdParamValidator,
-  listClassesValidator
+  listClassesValidator,
+
+  // ✅ NEW validators
+  createSectionValidator,
+  updateSectionValidator,
+  sectionParamsValidator
 } from '../validators/class.validator.js';
 
 const router = express.Router();
 
 router.use(authMiddleware);
+
+//
+// 🔹 CLASS ROUTES
+//
 
 router.post(
   '/',
@@ -53,6 +65,39 @@ router.patch(
   updateClassValidator,
   validateMiddleware,
   updateClassHandler
+);
+
+//
+// 🔥 SECTION ROUTES (NEW)
+//
+
+// ➕ Add section
+router.post(
+  '/:classId/sections',
+  authorizeMiddleware([permissions.classes.update]),
+  classIdParamValidator,
+  createSectionValidator,
+  validateMiddleware,
+  createSectionHandler
+);
+
+// ✏️ Update section
+router.patch(
+  '/:classId/sections/:sectionId',
+  authorizeMiddleware([permissions.classes.update]),
+  sectionParamsValidator,
+  updateSectionValidator,
+  validateMiddleware,
+  updateSectionHandler
+);
+
+// ❌ Delete section
+router.delete(
+  '/:classId/sections/:sectionId',
+  authorizeMiddleware([permissions.classes.update]),
+  sectionParamsValidator,
+  validateMiddleware,
+  deleteSectionHandler
 );
 
 export default router;

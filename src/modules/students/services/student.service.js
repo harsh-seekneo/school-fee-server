@@ -22,6 +22,8 @@ import {
 } from '../repositories/student.repository.js';
 import { getStudentFeeSnapshots } from '../../studentFeeAssignments/repositories/studentFeeAssignment.repository.js';
 import { normalizeFeeStatusFilter } from '../validators/student.validator.js';
+import FeeStructure from '../../feeStructures/models/feeStructure.model.js';
+
 
 function formatStudentDetailsResponse({
   student,
@@ -36,6 +38,11 @@ function formatStudentDetailsResponse({
       studentId: student.studentId || '',
       fullName: student.fullName || '',
       className: student.className || student.classId?.name || '',
+      classId: student.classId?._id ?? student.classId,
+      batchYear:student.batchYear,
+      rollNumber:student.rollNumber,
+      admissionNumber:student.admissionNumber,
+      transportRouteCode:student.transportRouteCode,
       section: student.section || student.classId?.section || '',
       feeStatus: feeSummary.feeStatus,
       dateOfBirth: student.dateOfBirth || null,
@@ -102,6 +109,12 @@ export async function getStudents(query) {
   const { page, limit, skip } = getPagination(query)
   const filter = {}
 
+  // ── Base Filters ────────────────────────────────────────────────────────────
+
+  const prioritizedIds = query.ids
+  ? query.ids.split(',').filter(Boolean)
+  : []
+
   if (query.academicSessionId) {
     filter.academicSessionId = query.academicSessionId
   }
@@ -136,21 +149,23 @@ export async function getStudents(query) {
     ]
   }
 
+  // ── Fee Status Filter ────────────────────────────────────────────────────────
   const normalizedFeeStatus = normalizeFeeStatusFilter(query.feeStatus)
 
   if (normalizedFeeStatus) {
-  const matchedStudentIds = await getStudentIdsByFeeStatus(filter, normalizedFeeStatus)
+    const matchedStudentIds = await getStudentIdsByFeeStatus(filter, normalizedFeeStatus)
 
-  if (!matchedStudentIds.length) {
-    return {
-      items: [],
-      meta: buildPaginationMeta({ page, limit, total: 0 }),
+    if (!matchedStudentIds.length) {
+      return {
+        items: [],
+        meta: buildPaginationMeta({ page, limit, total: 0 }),
+      }
     }
+
+    filter._id = { $in: matchedStudentIds }
   }
 
-  filter._id = { $in: matchedStudentIds }
-}
-
+  // ── Sort ────────────────────────────────────────────────────────────────────
   const sort = buildSort(query.sortBy, query.sortOrder, [
     'fullName',
     'studentId',
@@ -161,38 +176,123 @@ export async function getStudents(query) {
     'admissionDate',
   ])
 
+  // ── Fetch Students ──────────────────────────────────────────────────────────
   const { items, total } = await getStudentsRecords({
     filter,
     sort,
     skip,
     limit,
+    prioritizedIds,
   })
 
-  const studentIds = items.map((student) => student._id)
-  const feeSnapshots = await getStudentFeeSnapshots(studentIds)
+  if (!items.length) {
+    return {
+      items: [],
+      meta: buildPaginationMeta({ page, limit, total: 0 }),
+    }
+  }
 
-  const itemsWithFeeStatus = items.map((student) => {
-    const snapshot = feeSnapshots.get(String(student._id))
+  // ── Parallel Data Fetch — Fee Snapshots + Fee Structures ────────────────────
+  const studentIds = items.map((s) => s._id)
+  const classIds   = [
+    ...new Set(
+      items
+        .map((s) => s.classId?._id ?? s.classId)
+        .filter(Boolean)
+        .map(String)
+    ),
+  ]
+
+  // Dono queries parallel chalao — wait mat karo ek ke baad ek
+  const [feeSnapshots, feeStructures] = await Promise.all([
+    // 1. Existing fee snapshot (amountPaid, amountDue, feeStatus)
+    getStudentFeeSnapshots(studentIds),
+
+    // 2. Assigned fee structures — sirf 3 fields, lean for speed
+    FeeStructure.find({
+      $or: [
+        // Student-specific fee structure
+        {
+          applicabilityType: 'SELECTED_STUDENTS',
+          studentId: { $in: studentIds },
+          status: 'ACTIVE',
+        },
+        // Class-based fee structure
+        {
+          applicabilityType: 'CLASS',
+          classId: { $in: classIds },
+          status: 'ACTIVE',
+        },
+      ],
+    })
+      .select('studentId classId applicabilityType totalAmount')
+      .lean(),
+  ])
+
+  // ── Build Fast Lookup Maps ───────────────────────────────────────────────────
+  // studentId  → totalAmount  (SELECTED_STUDENTS — higher priority)
+  const feeByStudentId = new Map()
+  // classId    → totalAmount  (CLASS — fallback)
+  const feeByClassId   = new Map()
+
+  console.log(feeStructures)
+
+  for (const fs of feeStructures) {
+    if (
+      fs.applicabilityType === 'SELECTED_STUDENTS' &&
+      fs.studentId
+    ) {
+      feeByStudentId.set(String(fs.studentId), fs.totalAmount ?? 0)
+    } else if (
+      fs.applicabilityType === 'CLASS' &&
+      fs.classId
+    ) {
+      // Ek class ke multiple fee structures ho sakte hain (different frequencies)
+      // Sabka sum karo — ya sirf latest/active ek lo (business logic pe depend)
+      const existing = feeByClassId.get(String(fs.classId)) ?? 0
+      console.log(`Adding fee structure amount ${fs.totalAmount ?? 0} to classId ${fs.classId} (existing total: ${existing})`)
+      feeByClassId.set(String(fs.classId), existing + (fs.totalAmount ?? 0))
+    }
+  }
+
+  // ── Map Items ────────────────────────────────────────────────────────────────
+  const itemsWithFeeData = items.map((student) => {
+    const snapshot  = feeSnapshots.get(String(student._id))
+    const classId   = String(student.classId?._id ?? student.classId ?? '')
+    const studentId = String(student._id)
+
+    // Priority: Student-specific → Class-based → 0
+    const totalFees =
+      feeByStudentId.get(studentId) ??
+      feeByClassId.get(classId) ??
+      0
 
     return {
-      _id: student._id,
-      studentId: student.studentId,
-      fullName: student.fullName,
-      className: student.className || student.classId?.name || '',
-      section: student.section || student.classId?.section || '',
-      parentContact: student.parentContact,
-      transportOpted: student.transportOpted,
-      profileStatus: student.profileStatus,
-      lastYearBalance: student.lastYearBalance || 0,
-      feeStatus: snapshot?.feeStatus || 'PENDING',
-      amountPaid: snapshot?.amountPaid || 0,
-      amountDue: snapshot?.amountDue || 0,
+      _id:                   student._id,
+      studentId:             student.studentId,
+      fullName:              student.fullName,
+      admissionNumber:       student.admissionNumber,
+      classId:               student.classId?._id ?? student.classId,
+      className:             student.className || student.classId?.name || '',
+      section:               student.section   || student.classId?.section || '',
+      parentContact:         student.parentContact,
+      transportOpted:        student.transportOpted,
+      profileStatus:         student.profileStatus,
+      lastYearBalance:       student.lastYearBalance || 0,
+
+      // Fee snapshot data
+      feeStatus:             snapshot?.feeStatus             || 'PENDING',
+      amountPaid:            snapshot?.amountPaid            || 0,
+      amountDue:             snapshot?.amountDue             || 0,
       paymentProgressPercent: snapshot?.paymentProgressPercent || 0,
+
+      // ✅ Assigned fee structure ka total
+      totalFees,
     }
   })
 
   return {
-    items: itemsWithFeeStatus,
+    items: itemsWithFeeData,
     meta: buildPaginationMeta({ page, limit, total }),
   }
 }

@@ -169,13 +169,17 @@ export async function getDashboardSummary(query) {
       chartView
     }),
     getRecentTransactionsReport(paymentFilter, 5),
+   
     getPendingFeesReport(assignmentFilter, 5)
   ]);
+
+   console.log(recentTransactionsRaw) 
 
   const recentTransactions = recentTransactionsRaw.map((item) => ({
     id: item.id,
     studentName: item.studentName || 'Unknown Student',
     amount: item.amount || 0,
+    className: item.className || 'N/A',
     paymentMode: item.paymentMode || 'N/A',
     paidAtLabel: buildRelativeTimeLabel(item.paymentDate)
   }));

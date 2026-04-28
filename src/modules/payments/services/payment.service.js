@@ -491,25 +491,29 @@ export async function getPaymentList(query) {
     filter.paymentStatus = query.paymentStatus;
   }
 
+  // ✅ Added — date range filter for a single day (midnight to midnight)
+  if (query.paymentDate) {
+    const start = new Date(query.paymentDate);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(query.paymentDate);
+    end.setHours(23, 59, 59, 999);
+    filter.paymentDate = { $gte: start, $lte: end };
+  }
+
   const sort = buildSort(query.sortBy, query.sortOrder, [
     'paymentDate',
     'amountReceived',
     'amountAllocated',
     'amountUnallocated',
     'createdAt',
-    'updatedAt'
+    'updatedAt',
   ]);
 
-  const { items, total } = await getPayments({
-    filter,
-    sort,
-    skip,
-    limit
-  });
+  const { items, total } = await getPayments({ filter, sort, skip, limit });
 
   return {
     items,
-    meta: buildPaginationMeta({ page, limit, total })
+    meta: buildPaginationMeta({ page, limit, total }),
   };
 }
 

@@ -2,27 +2,27 @@ import StudentFeeAssignment from '../../studentFeeAssignments/models/studentFeeA
 import PaymentTransaction from '../../payments/models/paymentTransaction.model.js';
 import Student from '../../students/models/student.model.js';
 
+// ─────────────────────────────────────────────────────────────────────────────
+// buildDateMatch (utility — same as before)
+// ─────────────────────────────────────────────────────────────────────────────
+
 function buildDateMatch(dateField, fromDate, toDate) {
-  if (!fromDate && !toDate) {
-    return {};
-  }
+  if (!fromDate && !toDate) return {};
 
   const condition = {};
-
-  if (fromDate) {
-    condition.$gte = new Date(fromDate);
-  }
-
+  if (fromDate) condition.$gte = new Date(fromDate);
   if (toDate) {
     const endDate = new Date(toDate);
     endDate.setHours(23, 59, 59, 999);
     condition.$lte = endDate;
   }
 
-  return {
-    [dateField]: condition
-  };
+  return { [dateField]: condition };
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// getAssignmentDashboardSummary — same as before
+// ─────────────────────────────────────────────────────────────────────────────
 
 export async function getAssignmentDashboardSummary(filter = {}) {
   const [summary] = await StudentFeeAssignment.aggregate([
@@ -64,6 +64,10 @@ export async function getAssignmentDashboardSummary(filter = {}) {
   };
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// getPaymentSummary — same as before
+// ─────────────────────────────────────────────────────────────────────────────
+
 export async function getPaymentSummary(filter = {}) {
   const [summary] = await PaymentTransaction.aggregate([
     { $match: filter },
@@ -95,37 +99,28 @@ export async function getPaymentSummary(filter = {}) {
   };
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// getCollectionOverviewReport — same as before
+// ─────────────────────────────────────────────────────────────────────────────
+
 export async function getCollectionOverviewReport({
   matchFilter = {},
   chartView = 'monthly'
 } = {}) {
   const groupId =
     chartView === 'weekly'
-      ? {
-          year: { $isoWeekYear: '$paymentDate' },
-          week: { $isoWeek: '$paymentDate' }
-        }
-      : {
-          year: { $year: '$paymentDate' },
-          month: { $month: '$paymentDate' }
-        };
+      ? { year: { $isoWeekYear: '$paymentDate' }, week: { $isoWeek: '$paymentDate' } }
+      : { year: { $year: '$paymentDate' }, month: { $month: '$paymentDate' } };
 
-  const [results] = await Promise.all([
-    PaymentTransaction.aggregate([
-      { $match: matchFilter },
-      {
-        $group: {
-          _id: groupId,
-          amount: { $sum: '$amountReceived' }
-        }
-      },
-      {
-        $sort: {
-          '_id.year': 1,
-          ...(chartView === 'weekly' ? { '_id.week': 1 } : { '_id.month': 1 })
-        }
+  const results = await PaymentTransaction.aggregate([
+    { $match: matchFilter },
+    { $group: { _id: groupId, amount: { $sum: '$amountReceived' } } },
+    {
+      $sort: {
+        '_id.year': 1,
+        ...(chartView === 'weekly' ? { '_id.week': 1 } : { '_id.month': 1 })
       }
-    ])
+    }
   ]);
 
   if (chartView === 'weekly') {
@@ -142,6 +137,11 @@ export async function getCollectionOverviewReport({
     amount: item.amount || 0
   }));
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// ✅ FIX 1: getRecentTransactionsReport — className add kiya
+// Student mein className aur section already stored hai — direct use karo
+// ─────────────────────────────────────────────────────────────────────────────
 
 export async function getRecentTransactionsReport(matchFilter = {}, limit = 5) {
   return PaymentTransaction.aggregate([
@@ -166,7 +166,24 @@ export async function getRecentTransactionsReport(matchFilter = {}, limit = 5) {
       $project: {
         _id: 0,
         id: '$_id',
-        studentName: '$studentInfo.fullName',
+        studentName: { $ifNull: ['$studentInfo.fullName', 'Unknown Student'] },
+        // ✅ Student schema mein className aur section already store hain
+        className: {
+          $trim: {
+            input: {
+              $concat: [
+                { $ifNull: ['$studentInfo.className', ''] },
+                {
+                  $cond: [
+                    { $gt: [{ $strLenCP: { $ifNull: ['$studentInfo.section', ''] } }, 0] },
+                    { $concat: ['-', '$studentInfo.section'] },
+                    ''
+                  ]
+                }
+              ]
+            }
+          }
+        },
         amount: '$amountReceived',
         paymentMode: '$paymentMode',
         paymentDate: '$paymentDate'
@@ -175,14 +192,14 @@ export async function getRecentTransactionsReport(matchFilter = {}, limit = 5) {
   ]);
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// getPendingFeesReport — same as before
+// ─────────────────────────────────────────────────────────────────────────────
+
 export async function getPendingFeesReport(matchFilter = {}, limit = 5) {
   return StudentFeeAssignment.aggregate([
     { $match: matchFilter },
-    {
-      $match: {
-        amountDue: { $gt: 0 }
-      }
-    },
+    { $match: { amountDue: { $gt: 0 } } },
     { $sort: { amountDue: -1, dueDate: 1, createdAt: -1 } },
     { $limit: limit },
     {
@@ -202,22 +219,16 @@ export async function getPendingFeesReport(matchFilter = {}, limit = 5) {
       }
     },
     {
-      $unwind: {
-        path: '$studentInfo',
-        preserveNullAndEmptyArrays: true
-      }
+      $unwind: { path: '$studentInfo', preserveNullAndEmptyArrays: true }
     },
     {
-      $unwind: {
-        path: '$classInfo',
-        preserveNullAndEmptyArrays: true
-      }
+      $unwind: { path: '$classInfo', preserveNullAndEmptyArrays: true }
     },
     {
       $project: {
         _id: 0,
         id: '$_id',
-        studentName: '$studentInfo.fullName',
+        studentName: { $ifNull: ['$studentInfo.fullName', 'Unknown Student'] },
         className: {
           $trim: {
             input: {
@@ -235,9 +246,14 @@ export async function getPendingFeesReport(matchFilter = {}, limit = 5) {
   ]);
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// ✅ FIX 2: getClassWiseCollectionReport
+// Ab PaymentTransaction + StudentFeeAssignment dono aggregate ho rahe hain
+// ─────────────────────────────────────────────────────────────────────────────
 
 export async function getClassWiseCollectionReport(matchFilter = {}) {
-  return PaymentTransaction.aggregate([
+  // Step 1: PaymentTransaction se collected data — per class
+  const collectedData = await PaymentTransaction.aggregate([
     { $match: matchFilter },
     {
       $group: {
@@ -247,45 +263,123 @@ export async function getClassWiseCollectionReport(matchFilter = {}) {
         totalUnallocatedAmount: { $sum: '$amountUnallocated' },
         totalTransactions: { $sum: 1 }
       }
-    },
+    }
+  ]);
+
+  // Step 2: StudentFeeAssignment se expected + pending + student count — per class
+  // Assignment filter mein date nahi hota, sirf classId/sessionId hota hai
+  const assignmentMatchFilter = {};
+  if (matchFilter.classId) assignmentMatchFilter.classId = matchFilter.classId;
+  if (matchFilter.academicSessionId) assignmentMatchFilter.academicSessionId = matchFilter.academicSessionId;
+
+  const assignmentData = await StudentFeeAssignment.aggregate([
+    { $match: assignmentMatchFilter },
     {
-      $lookup: {
-        from: 'classes',
-        localField: '_id',
-        foreignField: '_id',
-        as: 'classInfo'
-      }
-    },
-    {
-      $unwind: {
-        path: '$classInfo',
-        preserveNullAndEmptyArrays: true
+      $group: {
+        _id: '$classId',
+        totalStudents: { $addToSet: '$studentId' },
+        totalExpected: { $sum: '$netAmount' },
+        totalPending: { $sum: '$amountDue' }
       }
     },
     {
       $project: {
-        _id: 0,
-        classId: '$_id',
-        className: '$classInfo.name',
-        section: '$classInfo.section',
-        totalCollectedAmount: 1,
-        totalAllocatedAmount: 1,
-        totalUnallocatedAmount: 1,
-        totalTransactions: 1
+        _id: 1,
+        totalStudents: { $size: '$totalStudents' },
+        totalExpected: 1,
+        totalPending: 1
       }
-    },
-    { $sort: { className: 1, section: 1 } }
+    }
   ]);
+
+  // Step 3: Map ban jao classId → assignmentData
+  const assignmentMap = {};
+  for (const item of assignmentData) {
+    assignmentMap[item._id.toString()] = item;
+  }
+
+  // Step 4: Classes ka naam lookup — unique classIds nikalo
+  const allClassIds = [
+    ...new Set([
+      ...collectedData.map((c) => c._id?.toString()).filter(Boolean),
+      ...assignmentData.map((a) => a._id?.toString()).filter(Boolean)
+    ])
+  ];
+
+  // Mongoose ObjectId import
+  const { Types } = await import('mongoose');
+
+  const classObjectIds = allClassIds
+    .filter(Boolean)
+    .map((id) => {
+      try { return new Types.ObjectId(id); } catch { return null; }
+    })
+    .filter(Boolean);
+
+  const classDocuments = await (await import('../../classes/models/class.model.js')).default.find(
+    { _id: { $in: classObjectIds } },
+    { _id: 1, name: 1, sections: 1 }
+  ).lean();
+
+  const classMap = {};
+  for (const cls of classDocuments) {
+    classMap[cls._id.toString()] = cls;
+  }
+
+  // Step 5: collectedData ko base bana ke merge karo
+  const collectedMap = {};
+  for (const item of collectedData) {
+    collectedMap[item._id?.toString()] = item;
+  }
+
+  // Step 6: Sab classes ka union — chahe payment ho ya na ho
+  const allKeys = new Set([
+    ...Object.keys(collectedMap),
+    ...Object.keys(assignmentMap)
+  ]);
+
+  const result = [];
+
+  for (const classIdStr of allKeys) {
+    if (!classIdStr || classIdStr === 'null' || classIdStr === 'undefined') continue;
+
+    const collected = collectedMap[classIdStr];
+    const assignment = assignmentMap[classIdStr];
+    const classDoc = classMap[classIdStr];
+
+    const totalCollected = collected?.totalCollectedAmount ?? 0;
+    const totalExpected = assignment?.totalExpected ?? null;
+    const totalPending = assignment?.totalPending ?? null;
+    const totalStudents = assignment?.totalStudents ?? null;
+
+    result.push({
+      classId: classIdStr,
+      className: classDoc?.name ?? 'Unknown',
+      section: classDoc?.sections?.[0]?.name ?? '',
+      totalStudents,
+      totalExpected,
+      totalCollectedAmount: totalCollected,
+      totalPending,
+      totalAllocatedAmount: collected?.totalAllocatedAmount ?? 0,
+      totalUnallocatedAmount: collected?.totalUnallocatedAmount ?? 0,
+      totalTransactions: collected?.totalTransactions ?? 0
+    });
+  }
+
+  // Sort by className
+  result.sort((a, b) => a.className.localeCompare(b.className));
+
+  return result;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// getDefaulterReport — same as before
+// ─────────────────────────────────────────────────────────────────────────────
 
 export async function getDefaulterReport(matchFilter = {}) {
   return StudentFeeAssignment.aggregate([
     { $match: matchFilter },
-    {
-      $match: {
-        amountDue: { $gt: 0 }
-      }
-    },
+    { $match: { amountDue: { $gt: 0 } } },
     {
       $lookup: {
         from: 'students',
@@ -302,27 +396,17 @@ export async function getDefaulterReport(matchFilter = {}) {
         as: 'classInfo'
       }
     },
-    {
-      $unwind: {
-        path: '$studentInfo',
-        preserveNullAndEmptyArrays: true
-      }
-    },
-    {
-      $unwind: {
-        path: '$classInfo',
-        preserveNullAndEmptyArrays: true
-      }
-    },
+    { $unwind: { path: '$studentInfo', preserveNullAndEmptyArrays: true } },
+    { $unwind: { path: '$classInfo', preserveNullAndEmptyArrays: true } },
     {
       $project: {
         _id: 0,
         assignmentId: '$_id',
         studentId: '$studentInfo._id',
-        studentName: '$studentInfo.fullName',
-        admissionNumber: '$studentInfo.admissionNumber',
-        className: '$classInfo.name',
-        section: '$classInfo.section',
+        studentName: { $ifNull: ['$studentInfo.fullName', 'Unknown Student'] },
+        admissionNumber: { $ifNull: ['$studentInfo.admissionNumber', '—'] },
+        className: { $ifNull: ['$classInfo.name', 'Unknown'] },
+        section: { $ifNull: ['$classInfo.section', ''] },
         dueDate: '$dueDate',
         netAmount: '$netAmount',
         amountPaid: '$amountPaid',
@@ -333,6 +417,10 @@ export async function getDefaulterReport(matchFilter = {}) {
     { $sort: { amountDue: -1, dueDate: 1 } }
   ]);
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// getSessionWiseCollectionReport — same as before
+// ─────────────────────────────────────────────────────────────────────────────
 
 export async function getSessionWiseCollectionReport(matchFilter = {}) {
   return PaymentTransaction.aggregate([
@@ -354,18 +442,13 @@ export async function getSessionWiseCollectionReport(matchFilter = {}) {
         as: 'sessionInfo'
       }
     },
-    {
-      $unwind: {
-        path: '$sessionInfo',
-        preserveNullAndEmptyArrays: true
-      }
-    },
+    { $unwind: { path: '$sessionInfo', preserveNullAndEmptyArrays: true } },
     {
       $project: {
         _id: 0,
         academicSessionId: '$_id',
-        sessionName: '$sessionInfo.name',
-        sessionCode: '$sessionInfo.code',
+        sessionName: { $ifNull: ['$sessionInfo.name', 'Unknown Session'] },
+        sessionCode: { $ifNull: ['$sessionInfo.code', ''] },
         totalCollectedAmount: 1,
         totalAllocatedAmount: 1,
         totalUnallocatedAmount: 1,

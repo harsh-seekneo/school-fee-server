@@ -38,6 +38,7 @@ export const recurrenceTypes = {
 export const feeStructureApplicabilityTypes = {
   CLASS: 'CLASS',
   STUDENT: 'STUDENT'
+  
 };
 
 export const feeStructureFrequencies = {
@@ -45,6 +46,7 @@ export const feeStructureFrequencies = {
   MONTHLY: 'MONTHLY',
   QUARTERLY: 'QUARTERLY',
   YEARLY: 'YEARLY',
+  ANNUAL: 'ANNUAL',
   CUSTOM: 'CUSTOM'
 };
 

@@ -9,10 +9,11 @@ import {
   feeStructureStatuses
 } from '../../../common/constants/enum.constants.js';
 
-import { getAcademicSessionById } from '../../academicSessions/repositories/academicSession.repository.js';
+import { getAcademicSessionById, getCurrentAcademicSession } from '../../academicSessions/repositories/academicSession.repository.js';
 import { getClassById } from '../../classes/repositories/class.repository.js';
 import { getStudentById } from '../../students/repositories/student.repository.js';
 import { getFeeComponentById } from '../../feeComponents/repositories/feeComponent.repository.js';
+import { getFeeStructureComponentsByStructureId } from '../repositories/feeStructureComponent.repository.js';
 
 import {
   createFeeStructure as createFeeStructureRecord,
@@ -21,6 +22,7 @@ import {
   getFeeStructures as getFeeStructureRecords,
   updateFeeStructureById
 } from '../repositories/feeStructure.repository.js';
+import { createFeeStructureComponents, deleteFeeStructureComponentsByStructureId } from '../repositories/feeStructureComponent.repository.js';
 
 async function validateApplicability(payload) {
   if (payload.applicabilityType === feeStructureApplicabilityTypes.CLASS) {
@@ -43,9 +45,9 @@ async function validateApplicability(payload) {
 async function validateRelations(payload) {
   const academicSession = await getAcademicSessionById(payload.academicSessionId);
 
-  if (!academicSession) {
-    throw new AppError('Academic session not found', StatusCodes.BAD_REQUEST);
-  }
+  // if (!academicSession) {
+  //   throw new AppError('Academic session not found', StatusCodes.BAD_REQUEST);
+  // }
 
   if (payload.classId) {
     const classItem = await getClassById(payload.classId);
@@ -54,9 +56,9 @@ async function validateRelations(payload) {
       throw new AppError('Class not found', StatusCodes.BAD_REQUEST);
     }
 
-    if (classItem.academicSessionId._id.toString() !== payload.academicSessionId) {
-      throw new AppError('Class does not belong to the selected academic session', StatusCodes.BAD_REQUEST);
-    }
+    // if (classItem.academicSessionId._id.toString() !== payload.academicSessionId) {
+    //   throw new AppError('Class does not belong to the selected academic session', StatusCodes.BAD_REQUEST);
+    // }
   }
 
   if (payload.studentId) {
@@ -79,10 +81,11 @@ async function validateRelations(payload) {
 async function buildSectionsWithComponents(sectionsData) {
   const sections = [];
 
-  for (const [sectionIndex, section] of sectionsData.entries()) {
+  console.log('Building sections with components:', JSON.stringify(sectionsData, null, 2));
+  for (const [sectionIndex, section] of sectionsData?.entries()) {
     const builtComponents = [];
 
-    for (const [componentIndex, item] of section.components.entries()) {
+    for (const [componentIndex, item] of section.components?.entries()) {
       const feeComponent = await getFeeComponentById(item.feeComponentId);
 
       if (!feeComponent || !feeComponent.isActive) {
@@ -119,37 +122,80 @@ function calculateTotalAmount(sections) {
 }
 
 export async function createFeeStructure(payload, authUser) {
-  const normalizedCode = payload.code.trim().toUpperCase();
 
-  const existingFeeStructure = await getFeeStructureByCode(normalizedCode);
-  if (existingFeeStructure) {
-    throw new AppError('Fee structure code already exists', StatusCodes.CONFLICT);
+  const currentSession = await getCurrentAcademicSession();
+  if (!currentSession) {
+    throw new AppError('No active academic session found', StatusCodes.BAD_REQUEST);
   }
 
-  await validateApplicability(payload);
-  await validateRelations(payload);
+  let className = '';
+  let classCode = '';
+  if (payload.classId) {
+    const classItem = await getClassById(payload.classId);
+    if (!classItem) throw new AppError('Class not found', StatusCodes.BAD_REQUEST);
+    className = classItem.name;
+    classCode = classItem._id;
+  }
 
-  const sections = await buildSectionsWithComponents(payload.sections);
-  const totalAmount = calculateTotalAmount(sections);
+  const generatedName = `${className}_${payload.applicabilityType}_${currentSession.name}`;
+  const generatedCode = `${classCode}_${payload.applicabilityType}_${currentSession.code}`
+    .trim().toUpperCase().replace(/\s+/g, '_');
 
-  const feeStructure = await createFeeStructureRecord(
-    {
-      name: payload.name.trim(),
-      code: normalizedCode,
-      academicSessionId: payload.academicSessionId,
-      applicabilityType: payload.applicabilityType,
-      classId: payload.classId || null,
-      studentId: payload.studentId || null,
-      frequency: payload.frequency,
-      installmentAllowed: payload.installmentAllowed ?? false,
-      installmentCount: payload.installmentAllowed ? payload.installmentCount || 1 : 1,
-      dueDate: payload.dueDate || null,
-      totalAmount,
-      status: payload.status || feeStructureStatuses.DRAFT,
-      notes: payload.notes?.trim() || '',
-      sections,
-      createdBy: authUser.userId
+  const existing = await getFeeStructureByCode(generatedCode);
+  if (existing) {
+    throw new AppError(`Fee structure already exists: ${generatedCode}`, StatusCodes.CONFLICT);
+  }
+
+
+  await validateRelations({ ...payload, academicSessionId: currentSession._id });
+
+  // ✅ Components validate + build karo
+  const builtComponents = [];
+  for (const [index, item] of payload.components.entries()) {
+    const feeComponent = await getFeeComponentById(item.feeComponentId);
+
+    if (!feeComponent || !feeComponent.isActive) {
+      throw new AppError(
+        `Fee component not found or inactive at index ${index + 1}`,
+        StatusCodes.BAD_REQUEST
+      );
     }
+
+    builtComponents.push({
+      feeComponentId: feeComponent._id,
+      componentName: feeComponent.name,
+      amount: Number(item.amount),
+      displayOrder: typeof item.displayOrder === 'number' ? item.displayOrder : index,
+      isOptional: typeof item.isOptional === 'boolean' ? item.isOptional : feeComponent.isOptional,
+    });
+  }
+
+  const totalAmount = builtComponents.reduce((sum, c) => sum + c.amount, 0);
+
+  // ✅ Pehle FeeStructure save karo
+  const feeStructure = await createFeeStructureRecord({
+    name: generatedName,
+    code: generatedCode,
+    academicSessionId: currentSession._id,
+    applicabilityType: payload.applicabilityType,
+    classId: payload.classId || null,
+    studentIds: payload.studentIds || null,
+    frequency: payload.frequency,
+    installmentAllowed: payload.installmentAllowed ?? false,
+    installmentCount: payload.installmentAllowed ? payload.installmentCount || 1 : 1,
+    dueDate: payload.dueDate || null,
+    totalAmount,
+    status: payload.status || feeStructureStatuses.DRAFT,
+    notes: payload.notes?.trim() || '',
+    createdBy: authUser.userId,
+  });
+
+  // ✅ Phir FeeStructureComponent collection mein save karo
+  await createFeeStructureComponents(
+    builtComponents.map((c) => ({
+      ...c,
+      feeStructureId: feeStructure._id,  // link karo
+    }))
   );
 
   return feeStructure;
@@ -215,6 +261,8 @@ export async function getFeeStructures(query) {
   };
 }
 
+
+
 export async function getFeeStructureById(feeStructureId) {
   const feeStructure = await getFeeStructureByIdRecord(feeStructureId);
 
@@ -222,67 +270,85 @@ export async function getFeeStructureById(feeStructureId) {
     throw new AppError('Fee structure not found', StatusCodes.NOT_FOUND);
   }
 
-  return feeStructure;
+  // ✅ Separate collection se components fetch karo
+  const components = await getFeeStructureComponentsByStructureId(feeStructureId);
+
+  return {
+    ...feeStructure.toObject(),
+    components, // flat array
+  };
 }
 
 export async function updateFeeStructure(feeStructureId, payload) {
+  // 1. Existing record fetch karo
   const existingFeeStructure = await getFeeStructureByIdRecord(feeStructureId);
-
   if (!existingFeeStructure) {
     throw new AppError('Fee structure not found', StatusCodes.NOT_FOUND);
   }
 
-  if (payload.code) {
-    const normalizedCode = payload.code.trim().toUpperCase();
-
-    if (normalizedCode !== existingFeeStructure.code) {
-      const duplicateCode = await getFeeStructureByCode(normalizedCode);
-
-      if (duplicateCode) {
-        throw new AppError('Fee structure code already exists', StatusCodes.CONFLICT);
-      }
-    }
-
-    payload.code = normalizedCode;
-  }
-
+  // 2. Applicability validate karo
   const mergedPayload = {
-    academicSessionId: payload.academicSessionId || existingFeeStructure.academicSessionId._id.toString(),
+    academicSessionId: existingFeeStructure.academicSessionId._id?.toString() || existingFeeStructure.academicSessionId,
     applicabilityType: payload.applicabilityType || existingFeeStructure.applicabilityType,
     classId: payload.classId !== undefined ? payload.classId : existingFeeStructure.classId?._id?.toString() || null,
-    studentId: payload.studentId !== undefined ? payload.studentId : existingFeeStructure.studentId?._id?.toString() || null
+    studentIds: payload.studentIds !== undefined ? payload.studentIds : existingFeeStructure.studentIds || null,
   };
 
-  await validateApplicability(mergedPayload);
+  
   await validateRelations(mergedPayload);
 
+  // 3. Sirf allowed fields update karo
+  // name, code, academicSessionId — TOUCH NAHI KARNA
   const updatePayload = {
-    ...(payload.name !== undefined && { name: payload.name.trim() }),
-    ...(payload.code !== undefined && { code: payload.code }),
-    ...(payload.academicSessionId !== undefined && { academicSessionId: payload.academicSessionId }),
     ...(payload.applicabilityType !== undefined && { applicabilityType: payload.applicabilityType }),
     ...(payload.classId !== undefined && { classId: payload.classId || null }),
-    ...(payload.studentId !== undefined && { studentId: payload.studentId || null }),
+    ...(payload.studentIds !== undefined && { studentIds: payload.studentIds || null }),
     ...(payload.frequency !== undefined && { frequency: payload.frequency }),
     ...(payload.installmentAllowed !== undefined && { installmentAllowed: payload.installmentAllowed }),
     ...(payload.installmentCount !== undefined && { installmentCount: payload.installmentCount }),
     ...(payload.dueDate !== undefined && { dueDate: payload.dueDate || null }),
     ...(payload.status !== undefined && { status: payload.status }),
-    ...(payload.notes !== undefined && { notes: payload.notes?.trim() || '' })
+    ...(payload.notes !== undefined && { notes: payload.notes?.trim() || '' }),
   };
 
-  let totalAmount = existingFeeStructure.totalAmount;
+  // 4. Components update karo agar aaye hain
+  if (payload.components?.length) {
+    const builtComponents = [];
 
-  if (payload.sections?.length) {
-    const sections = await buildSectionsWithComponents(payload.sections);
-    totalAmount = calculateTotalAmount(sections);
-    updatePayload.sections = sections;
+    for (const [index, item] of payload.components.entries()) {
+      const feeComponent = await getFeeComponentById(item.feeComponentId);
+
+      if (!feeComponent || !feeComponent.isActive) {
+        throw new AppError(
+          `Fee component not found or inactive at index ${index + 1}`,
+          StatusCodes.BAD_REQUEST
+        );
+      }
+
+      builtComponents.push({
+        feeComponentId: feeComponent._id,
+        componentName: feeComponent.name,
+        amount: Number(item.amount),
+        displayOrder: typeof item.displayOrder === 'number' ? item.displayOrder : index,
+        isOptional: typeof item.isOptional === 'boolean' ? item.isOptional : feeComponent.isOptional,
+      });
+    }
+
+    const totalAmount = builtComponents.reduce((sum, c) => sum + c.amount, 0);
+    updatePayload.totalAmount = totalAmount;
+
+    // Purane components delete, naye save
+    await deleteFeeStructureComponentsByStructureId(feeStructureId);
+    await createFeeStructureComponents(
+      builtComponents.map((c) => ({
+        ...c,
+        feeStructureId: feeStructureId,
+      }))
+    );
   }
 
-  const updatedFeeStructure = await updateFeeStructureById(
-    feeStructureId,
-    updatePayload
-  );
+  // 5. FeeStructure update karo
+  const updatedFeeStructure = await updateFeeStructureById(feeStructureId, updatePayload);
 
   return updatedFeeStructure;
 }
