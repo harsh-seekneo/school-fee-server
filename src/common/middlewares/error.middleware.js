@@ -3,7 +3,7 @@ function errorMiddleware(err, req, res, next) {
 
   return res.status(statusCode).json({
     success: false,
-    message: err.message || 'Internal server error',
+    message: err.message || 'An unexpected error occurred',
     details: err.details || null,
     stack: process.env.NODE_ENV === 'production' ? undefined : err.stack
   });

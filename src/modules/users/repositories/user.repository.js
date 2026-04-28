@@ -1,40 +1,65 @@
 import User from '../models/user.model.js';
 
-async function createUser(payload) {
-  return User.create(payload);
-}
+/* =========================
+   GET USER BY EMAIL
+========================= */
+export async function getUserByEmail(email, includePassword = false) {
+  let query = User.findOne({ email }).populate('roleId');
 
-async function getUserById(userId) {
-  return User.findById(userId).populate('roleId');
-}
-
-async function getUserByEmail(email, includePasswordHash = false) {
-  const query = User.findOne({ email }).populate('roleId');
-
-  if (includePasswordHash) {
-    query.select('+passwordHash');
+  // ✅ include password only when needed (login)
+  if (includePassword) {
+    query = query.select('+passwordHash');
   }
 
-  return query;
+  const user = await query;
+
+  return user; // ✅ DO NOT use .lean()
 }
 
-async function getUsers(filter = {}) {
-  return User.find(filter)
+/* =========================
+   GET USER BY ID
+========================= */
+export async function getUserById(userId) {
+  return User.findById(userId).populate('roleId'); // ✅ no .lean()
+}
+
+/* =========================
+   UPDATE USER BY ID
+========================= */
+export async function updateUserById(userId, updateData) {
+  return User.findByIdAndUpdate(userId, updateData, {
+    new: true
+  });
+}
+
+/* =========================
+   GET ALL USERS
+========================= */
+export async function getAllUsers() {
+  return User.find()
     .populate('roleId')
     .sort({ createdAt: -1 });
 }
 
-async function updateUserById(userId, payload) {
-  return User.findByIdAndUpdate(userId, payload, {
-    new: true,
-    runValidators: true
-  }).populate('roleId');
+/* =========================
+   CREATE USER
+========================= */
+export async function createUser(data) {
+  return User.create(data);
+}
+
+/* =========================
+   DELETE USER
+========================= */
+export async function deleteUser(userId) {
+  return User.findByIdAndDelete(userId);
 }
 
 export default {
-  createUser,
-  getUserById,
   getUserByEmail,
-  getUsers,
-  updateUserById
+  getUserById,
+  updateUserById,
+  getAllUsers,
+  createUser,
+  deleteUser
 };

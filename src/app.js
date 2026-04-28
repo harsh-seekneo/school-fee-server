@@ -11,6 +11,7 @@ import { apiLimiter, authLimiter } from './common/middlewares/rateLimit.middlewa
 import requestContextMiddleware from './common/middlewares/requestContext.middleware.js';
 import notFoundMiddleware from './common/middlewares/notFound.middleware.js';
 import errorMiddleware from './common/middlewares/error.middleware.js';
+import settingsRoutes from "./modules/settings/routes/schoolSetting.routes.js";
 
 const app = express();
 

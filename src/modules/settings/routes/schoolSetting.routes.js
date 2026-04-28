@@ -1,35 +1,70 @@
-import express from 'express';
+import express from "express";
 
-import authMiddleware from '../../../common/middlewares/auth.middleware.js';
-import authorizeMiddleware from '../../../common/middlewares/authorize.middleware.js';
-import validateMiddleware from '../../../common/middlewares/validate.middleware.js';
-import { permissions } from '../../../common/constants/permission.constants.js';
+import authMiddleware from "../../../common/middlewares/auth.middleware.js";
+import permissionMiddleware from "../../../common/middlewares/permission.middleware.js";
+import validateMiddleware from "../../../common/middlewares/validate.middleware.js";
 
 import {
   getSchoolSettingHandler,
-  upsertSchoolSettingHandler
-} from '../controllers/schoolSetting.controller.js';
+  upsertSchoolSettingHandler,
+  getPermissionsHandler,
+  updatePermissionsHandler,
+} from "../controllers/schoolSetting.controller.js";
 
 import {
-  upsertSchoolSettingValidator
-} from '../validators/schoolSetting.validator.js';
+  upsertSchoolSettingValidator,
+} from "../validators/schoolSetting.validator.js";
 
 const router = express.Router();
 
+// ==========================
+// 🔐 ALL ROUTES REQUIRE AUTH
+// ==========================
 router.use(authMiddleware);
 
+// ==========================
+// 🏫 SYSTEM / SCHOOL SETTINGS
+// ==========================
+
+// ✅ GET SETTINGS
 router.get(
-  '/',
-  authorizeMiddleware([permissions.settings.read]),
+  "/",
+  permissionMiddleware("feeStructure", "view"),
   getSchoolSettingHandler
 );
 
+// ✅ CREATE / UPDATE (FULL UPDATE)
 router.put(
-  '/',
-  authorizeMiddleware([permissions.settings.update]),
+  "/",
+  permissionMiddleware("feeStructure", "full"),
   upsertSchoolSettingValidator,
   validateMiddleware,
   upsertSchoolSettingHandler
+);
+
+// ✅ PARTIAL UPDATE (TOGGLE ETC)
+router.patch(
+  "/",
+  permissionMiddleware("feeStructure", "full"),
+  upsertSchoolSettingHandler
+);
+
+// ==========================
+// 🔐 ROLES & PERMISSIONS
+// ==========================
+
+// ✅ GET PERMISSIONS
+router.get(
+  "/permissions",
+  permissionMiddleware("reports", "view"),
+  getPermissionsHandler
+);
+
+// ✅ UPDATE PERMISSIONS
+router.put(
+  "/permissions",
+  permissionMiddleware("reports", "full"),
+  updatePermissionsHandler
 );
 
 export default router;

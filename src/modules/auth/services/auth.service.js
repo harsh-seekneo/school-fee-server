@@ -39,6 +39,7 @@ function buildAccessToken(user) {
 
 async function createRefreshSession(user, req, replacedTokenId = null) {
   const tokenId = crypto.randomUUID();
+
   const refreshToken = signRefreshToken({
     userId: user._id.toString(),
     tokenId
@@ -59,11 +60,16 @@ async function createRefreshSession(user, req, replacedTokenId = null) {
   return refreshToken;
 }
 
+/* =========================
+   LOGIN
+========================= */
 export async function login(payload, req) {
+  const INVALID_CREDENTIALS_MSG = 'Invalid email or password';
+
   const user = await userRepository.getUserByEmail(payload.email, true);
 
   if (!user) {
-    throw new AppError('Invalid email or password', StatusCodes.UNAUTHORIZED);
+    throw new AppError(INVALID_CREDENTIALS_MSG, StatusCodes.UNAUTHORIZED);
   }
 
   if (!user.isActive) {
@@ -77,15 +83,15 @@ export async function login(payload, req) {
   const isPasswordValid = await comparePassword(payload.password, user.passwordHash);
 
   if (!isPasswordValid) {
-    throw new AppError('Invalid email or password', StatusCodes.UNAUTHORIZED);
+    throw new AppError(INVALID_CREDENTIALS_MSG, StatusCodes.UNAUTHORIZED);
   }
+
+  // 🔥 ✅ CORRECT WAY (your requested change)
+  user.lastLoginAt = new Date();
+  await user.save();
 
   const accessToken = buildAccessToken(user);
   const refreshToken = await createRefreshSession(user, req);
-
-  await userRepository.updateUserById(user._id, {
-    lastLoginAt: new Date()
-  });
 
   return {
     user: buildAuthUser(user),
@@ -94,6 +100,9 @@ export async function login(payload, req) {
   };
 }
 
+/* =========================
+    REFRESH TOKEN
+========================= */
 export async function refreshAccessToken(existingRefreshToken, req) {
   if (!existingRefreshToken) {
     throw new AppError('Refresh token is required', StatusCodes.UNAUTHORIZED);
@@ -173,10 +182,11 @@ export async function refreshAccessToken(existingRefreshToken, req) {
   };
 }
 
+/* =========================
+   LOGOUT
+========================= */
 export async function logout(existingRefreshToken, req) {
-  if (!existingRefreshToken) {
-    return;
-  }
+  if (!existingRefreshToken) return;
 
   try {
     const decoded = verifyRefreshToken(existingRefreshToken);
@@ -189,9 +199,7 @@ export async function logout(existingRefreshToken, req) {
     return;
   }
 }
-
-
-
+  
 export default {
   login,
   refreshAccessToken,

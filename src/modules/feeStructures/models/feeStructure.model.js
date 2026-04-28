@@ -18,7 +18,7 @@ const feeStructureSchema = new Schema(
     code: {
       type: String,
       required: true,
-      unique: true,
+      unique: true, // ✅ keep this (auto index)
       trim: true,
       uppercase: true,
       maxlength: 50
@@ -96,7 +96,10 @@ const feeStructureSchema = new Schema(
   }
 );
 
-feeStructureSchema.index({ code: 1 }, { unique: true });
+// ❌ REMOVED duplicate:
+// feeStructureSchema.index({ code: 1 }, { unique: true });
+
+// ✅ KEEP OTHER INDEXES (these are composite / useful)
 feeStructureSchema.index({ academicSessionId: 1, applicabilityType: 1, status: 1 });
 feeStructureSchema.index({ classId: 1, status: 1 });
 feeStructureSchema.index({ studentIds: 1, status: 1 });

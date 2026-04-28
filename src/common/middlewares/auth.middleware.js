@@ -7,14 +7,20 @@ async function authMiddleware(req, res, next) {
   try {
     const authHeader = req.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    if (!authHeader?.startsWith('Bearer ')) {
       return next(new AppError('Authentication required', StatusCodes.UNAUTHORIZED));
     }
 
     const token = authHeader.split(' ')[1];
     const decoded = verifyAccessToken(token);
 
-    const user = await User.findById(decoded.sub)
+    const userId = decoded.sub || decoded.id || decoded._id;
+
+    if (!userId) {
+      return next(new AppError('Invalid token payload', StatusCodes.UNAUTHORIZED));
+    }
+
+    const user = await User.findById(userId)
       .populate('roleId')
       .lean();
 
@@ -30,8 +36,9 @@ async function authMiddleware(req, res, next) {
       permissions: user.roleId?.permissions || []
     };
 
-    return next();
+    next();
   } catch (error) {
+    console.error("AUTH ERROR:", error);
     return next(new AppError('Invalid or expired token', StatusCodes.UNAUTHORIZED));
   }
 }
