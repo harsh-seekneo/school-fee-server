@@ -86,19 +86,13 @@ export async function login(payload, req) {
     throw new AppError(INVALID_CREDENTIALS_MSG, StatusCodes.UNAUTHORIZED);
   }
 
-  // 🔥 UPDATE LAST LOGIN TIME (IMPORTANT FIX)
-  const now = new Date();
-
-  await userRepository.updateUserById(user._id, {
-    lastLoginAt: now
-  });
-
-  // 🔥 ensure response has updated value
-  user.lastLoginAt = now;
+  // 🔥 ✅ CORRECT WAY (your requested change)
+  user.lastLoginAt = new Date();
+  await user.save();
 
   const accessToken = buildAccessToken(user);
   const refreshToken = await createRefreshSession(user, req);
-  
+
   return {
     user: buildAuthUser(user),
     accessToken,

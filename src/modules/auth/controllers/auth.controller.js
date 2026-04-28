@@ -18,6 +18,12 @@ function getRefreshCookieOptions() {
 export const login = asyncHandler(async (req, res) => {
   const result = await authService.login(req.body, req);
 
+  // ✅ IMPORTANT: update last login if user exists
+  if (result?.user?._id && result?.userModel) {
+    result.userModel.lastLoginAt = new Date();
+    await result.userModel.save();
+  }
+
   res.cookie('refreshToken', result.refreshToken, getRefreshCookieOptions());
 
   return sendSuccess(
@@ -25,7 +31,7 @@ export const login = asyncHandler(async (req, res) => {
     {
       user: result.user,
       accessToken: result.accessToken,
-      refreshToken:result.refreshToken
+      refreshToken: result.refreshToken
     },
     'Login successful',
     StatusCodes.OK

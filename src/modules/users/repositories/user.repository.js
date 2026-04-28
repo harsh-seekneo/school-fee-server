@@ -1,74 +1,65 @@
 import User from '../models/user.model.js';
 
 /* =========================
-   CREATE USER
+   GET USER BY EMAIL
 ========================= */
-async function createUser(payload) {
-  return User.create(payload);
+export async function getUserByEmail(email, includePassword = false) {
+  let query = User.findOne({ email }).populate('roleId');
+
+  // ✅ include password only when needed (login)
+  if (includePassword) {
+    query = query.select('+passwordHash');
+  }
+
+  const user = await query;
+
+  return user; // ✅ DO NOT use .lean()
 }
 
 /* =========================
    GET USER BY ID
-   (FIXED: includes lastLoginAt explicitly)
 ========================= */
-async function getUserById(userId) {
-  return User.findById(userId)
-    .populate('roleId')
-    .select(
-      'fullName email phone isActive roleId lastLoginAt createdAt updatedAt'
-    );
+export async function getUserById(userId) {
+  return User.findById(userId).populate('roleId'); // ✅ no .lean()
 }
 
 /* =========================
-   GET USER BY EMAIL
-   (FIXED: ensures password + lastLoginAt available when needed)
+   UPDATE USER BY ID
 ========================= */
-async function getUserByEmail(email, includePasswordHash = false) {
-  let query = User.findOne({ email }).populate('roleId');
-
-  if (includePasswordHash) {
-    query = query.select(
-      '+passwordHash fullName email phone isActive roleId lastLoginAt'
-    );
-  } else {
-    query = query.select(
-      'fullName email phone isActive roleId lastLoginAt createdAt updatedAt'
-    );
-  }
-
-  return query;
+export async function updateUserById(userId, updateData) {
+  return User.findByIdAndUpdate(userId, updateData, {
+    new: true
+  });
 }
 
 /* =========================
-    GET ALL USERS
-    (FIXED: includes lastLoginAt for table display)
+   GET ALL USERS
 ========================= */
-async function getUsers(filter = {}) {
-  return User.find(filter)
+export async function getAllUsers() {
+  return User.find()
     .populate('roleId')
-    .select(
-      'fullName email phone isActive roleId lastLoginAt createdAt updatedAt'
-    )
     .sort({ createdAt: -1 });
 }
 
 /* =========================
-    UPDATE USER BY ID
+   CREATE USER
 ========================= */
-async function updateUserById(userId, payload) {
-  return User.findByIdAndUpdate(userId, payload, {
-    new: true,
-    runValidators: true
-  }).populate('roleId');
+export async function createUser(data) {
+  return User.create(data);
 }
 
 /* =========================
-    EXPORT
+   DELETE USER
 ========================= */
+export async function deleteUser(userId) {
+  return User.findByIdAndDelete(userId);
+}
+
 export default {
-  createUser,
-  getUserById,
   getUserByEmail,
-  getUsers,
-  updateUserById
+  getUserById,
+  updateUserById,
+  getAllUsers,
+  createUser,
+  deleteUser
 };
