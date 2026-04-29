@@ -9,7 +9,8 @@ import {
   getStudentById,
   updateStudent,
   deleteStudent,
-  getStudentDetails
+  getStudentDetails,
+  getNextStudentIdPreview
 } from '../services/student.service.js';
 
 export const createStudentHandler = asyncHandler(async (req, res) => {
@@ -55,6 +56,17 @@ export const updateStudentHandler = asyncHandler(async (req, res) => {
   const student = await updateStudent(req.params.studentId, req.body);
 
   return sendSuccess(res, student, 'Student updated successfully');
+});
+
+export const getNextStudentIdHandler = asyncHandler(async (req, res) => {
+  const result = await getNextStudentIdPreview();
+
+  return sendSuccess(
+    res,
+    result,
+    'Next student ID generated successfully',
+    StatusCodes.OK
+  );
 });
 
 export const deleteStudentHandler = asyncHandler(async (req, res) => {

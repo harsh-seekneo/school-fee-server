@@ -11,7 +11,8 @@ import {
   getStudentByIdHandler,
   updateStudentHandler,
   deleteStudentHandler,
-  getStudentDetailsHandler
+  getStudentDetailsHandler,
+  getNextStudentIdHandler
 } from '../controllers/student.controller.js';
 
 import {
@@ -39,6 +40,12 @@ router.get(
   listStudentsValidator,
   validateMiddleware,
   getStudentsHandler
+);
+
+router.get(
+  '/next-id',
+  authorizeMiddleware([permissions.students.create]),
+  getNextStudentIdHandler
 );
 
 router.get(

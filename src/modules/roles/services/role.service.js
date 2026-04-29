@@ -1,6 +1,18 @@
 import { StatusCodes } from 'http-status-codes';
 import AppError from '../../../common/errors/app.error.js';
 import roleRepository from '../repositories/role.repository.js';
+import { normalizePermission } from '../../../common/constants/permission.constants.js';
+
+function normalizeRolePayload(payload) {
+  if (!Array.isArray(payload.permissions)) {
+    return payload;
+  }
+
+  return {
+    ...payload,
+    permissions: payload.permissions.map(normalizePermission)
+  };
+}
 
 async function createRole(payload) {
   const existingRole = await roleRepository.getRoleByName(payload.name);
@@ -9,7 +21,7 @@ async function createRole(payload) {
     throw new AppError('Role already exists', StatusCodes.CONFLICT);
   }
 
-  return roleRepository.createRole(payload);
+  return roleRepository.createRole(normalizeRolePayload(payload));
 }
 
 async function getRoles() {
@@ -27,7 +39,7 @@ async function getRoleById(roleId) {
 }
 
 async function updateRole(roleId, payload) {
-  const updatedRole = await roleRepository.updateRoleById(roleId, payload);
+  const updatedRole = await roleRepository.updateRoleById(roleId, normalizeRolePayload(payload));
 
   if (!updatedRole) {
     throw new AppError('Role not found', StatusCodes.NOT_FOUND);

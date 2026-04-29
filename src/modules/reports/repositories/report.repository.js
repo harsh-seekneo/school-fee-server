@@ -69,35 +69,55 @@ export async function getAssignmentDashboardSummary(filter = {}) {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function getPaymentSummary(filter = {}) {
-  const [summary] = await PaymentTransaction.aggregate([
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+
+  const [result] = await PaymentTransaction.aggregate([
     { $match: filter },
     {
-      $group: {
-        _id: null,
-        totalCollectedAmount: { $sum: '$amountReceived' },
-        totalAllocatedAmount: { $sum: '$amountAllocated' },
-        totalUnallocatedAmount: { $sum: '$amountUnallocated' },
-        totalTransactions: { $sum: 1 }
-      }
-    },
-    {
-      $project: {
-        _id: 0,
-        totalCollectedAmount: 1,
-        totalAllocatedAmount: 1,
-        totalUnallocatedAmount: 1,
-        totalTransactions: 1
+      $facet: {
+        overall: [
+          {
+            $group: {
+              _id: null,
+              totalCollectedAmount:   { $sum: '$amountReceived' },
+              totalAllocatedAmount:   { $sum: '$amountAllocated' },
+              totalUnallocatedAmount: { $sum: '$amountUnallocated' },
+              totalTransactions:      { $sum: 1 }
+            }
+          }
+        ],
+        today: [
+          {
+            $match: {
+              createdAt: { $gte: today, $lt: tomorrow }
+            }
+          },
+          {
+            $group: {
+              _id: null,
+              todayCollection: { $sum: '$amountReceived' }
+            }
+          }
+        ]
       }
     }
   ]);
 
-  return summary || {
-    totalCollectedAmount: 0,
-    totalAllocatedAmount: 0,
-    totalUnallocatedAmount: 0,
-    totalTransactions: 0
+  const overall = result?.overall?.[0] ?? {};
+  const todayData = result?.today?.[0] ?? {};
+
+  return {
+    totalCollectedAmount:   overall.totalCollectedAmount   ?? 0,
+    totalAllocatedAmount:   overall.totalAllocatedAmount   ?? 0,
+    totalUnallocatedAmount: overall.totalUnallocatedAmount ?? 0,
+    totalTransactions:      overall.totalTransactions      ?? 0,
+    todayCollection:        todayData.todayCollection      ?? 0,
   };
 }
+
 
 // ─────────────────────────────────────────────────────────────────────────────
 // getCollectionOverviewReport — same as before

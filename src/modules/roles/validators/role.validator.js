@@ -1,5 +1,9 @@
 import { body, param } from 'express-validator';
 import { roleNames } from '../../../common/constants/role.constants.js';
+import { allPermissions, normalizePermission } from '../../../common/constants/permission.constants.js';
+
+const isKnownPermission = (value) =>
+  value === '*' || allPermissions.includes(normalizePermission(value));
 
 export const createRoleValidator = [
   body('name')
@@ -12,7 +16,8 @@ export const createRoleValidator = [
 
   body('permissions.*')
     .optional()
-    .isString().withMessage('each permission must be a string'),
+    .isString().withMessage('each permission must be a string')
+    .custom(isKnownPermission).withMessage('unknown permission'),
 
   body('isActive')
     .optional()
@@ -29,7 +34,8 @@ export const updateRoleValidator = [
 
   body('permissions.*')
     .optional()
-    .isString().withMessage('each permission must be a string'),
+    .isString().withMessage('each permission must be a string')
+    .custom(isKnownPermission).withMessage('unknown permission'),
 
   body('isActive')
     .optional()

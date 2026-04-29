@@ -14,7 +14,7 @@ const accessSchema = new Schema(
     },
     studentManagement: {
       type: String,
-      enum: ["none", "full"],
+      enum: ["none", "view", "full"],
       default: "none",
     },
     feeCollection: {
@@ -38,7 +38,7 @@ const permissionSchema = new Schema(
   {
     role: {
       type: String,
-      enum: ['ADMIN', 'ACCOUNTS', 'STAFF'],
+      enum: ['ADMIN', 'ACCOUNTANT', 'STAFF'],
       required: true,
     },
     access: {
@@ -129,7 +129,8 @@ const schoolSettingSchema = new Schema(
       type: [permissionSchema],
       default: [
         { role: "ADMIN", access: {} },
-        { role: "ACCOUNTS", access: {} },
+        { role: "ACCOUNTANT", access: {} },
+        { role: "STAFF", access: {} },
       ],
     },
   },

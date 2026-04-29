@@ -12,6 +12,7 @@ import Role from '../src/modules/roles/models/role.model.js';
 import AcademicSession from '../src/modules/academicSessions/models/academicSession.model.js';
 import ClassModel from '../src/modules/classes/models/class.model.js';
 import Student from '../src/modules/students/models/student.model.js';
+import StudentSequence from '../src/modules/students/models/studentSequence.model.js';
 import FeeComponent from '../src/modules/feeComponents/models/feeComponent.model.js';
 import FeeStructure from '../src/modules/feeStructures/models/feeStructure.model.js';
 import FeeStructureComponent from '../src/modules/feeStructures/models/feeStructureComponent.model.js';
@@ -23,6 +24,7 @@ import PaymentTransaction from '../src/modules/payments/models/paymentTransactio
 import PaymentAllocation from '../src/modules/payments/models/paymentAllocation.model.js';
 import Installment from '../src/modules/studentFeeAssignments/models/installment.model.js';
 import SchoolSetting from '../src/modules/settings/models/schoolSetting.model.js';
+import { permissions } from '../src/common/constants/permission.constants.js';
 
 const shouldDrop = process.argv.includes('--drop');
 
@@ -76,6 +78,7 @@ async function resetCollections() {
     FeeStructure,
     FeeComponent,
     Student,
+    StudentSequence,
     ClassModel,
     AcademicSession,
     User,
@@ -98,23 +101,24 @@ async function seedRoles() {
     {
       name: 'ACCOUNTANT',
       permissions: [
-        'students.read',
-        'feeComponents.read',
-        'feeStructures.read',
-        'studentFeeAssignments.read',
-        'payments.create',
-        'payments.read',
-        'reports.read',
-        'settings.read'
+        permissions.students.read,
+        permissions.classes.read,
+        permissions.academicSessions.read,
+        permissions.feeComponents.read,
+        permissions.feeStructures.read,
+        permissions.payments.create,
+        permissions.payments.read,
+        permissions.payments.reverse,
+        permissions.reports.read,
+        permissions.settings.read
       ],
       isActive: true
     },
     {
       name: 'STAFF',
       permissions: [
-        'students.read',
-        'studentFeeAssignments.read',
-        'reports.read'
+        permissions.students.read,
+        permissions.reports.read
       ],
       isActive: true
     }
@@ -864,7 +868,7 @@ async function seedSchoolSettings() {
             }
           },
           {
-            role: 'ACCOUNTS',
+            role: 'ACCOUNTANT',
             access: {
               feeStructure: 'none',
               studentManagement: 'full',
@@ -876,7 +880,7 @@ async function seedSchoolSettings() {
             role: 'STAFF',
             access: {
               feeStructure: 'none',
-              studentManagement: 'none',
+              studentManagement: 'view',
               feeCollection: 'none',
               reports: 'view'
             }

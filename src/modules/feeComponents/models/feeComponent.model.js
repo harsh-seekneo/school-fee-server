@@ -30,13 +30,11 @@ const feeComponentSchema = new Schema(
     category: {
       type: String,
       enum: Object.values(feeComponentCategories),
-      required: true,
       index: true
     },
     recurrenceType: {
       type: String,
       enum: Object.values(recurrenceTypes),
-      required: true,
       index: true
     },
     isOptional: {
@@ -57,7 +55,6 @@ const feeComponentSchema = new Schema(
 );
 
 feeComponentSchema.index({ code: 1 }, { unique: true });
-feeComponentSchema.index({ category: 1, isActive: 1 });
 feeComponentSchema.index({ recurrenceType: 1, isActive: 1 });
 feeComponentSchema.index({ name: 1 });
 

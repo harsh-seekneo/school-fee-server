@@ -2,6 +2,31 @@ import { StatusCodes } from 'http-status-codes';
 import AppError from '../errors/app.error.js';
 import { verifyAccessToken } from '../utils/jwt.js';
 import User from '../../modules/users/models/user.model.js';
+import SchoolSetting from '../../modules/settings/models/schoolSetting.model.js';
+import {
+  accessToPermissions,
+  normalizePermissionList,
+  normalizeRoleName
+} from '../constants/permission.constants.js';
+
+async function resolveEffectivePermissions(role) {
+  const roleName = normalizeRoleName(role?.name);
+
+  if (roleName === 'ADMIN') {
+    return ['*'];
+  }
+
+  const setting = await SchoolSetting.findOne().lean();
+  const rolePermission = setting?.permissions?.find(
+    (item) => normalizeRoleName(item.role) === roleName
+  );
+
+  if (rolePermission) {
+    return accessToPermissions(roleName, rolePermission.access || {});
+  }
+
+  return normalizePermissionList(role?.permissions);
+}
 
 async function authMiddleware(req, res, next) {
   try {
@@ -28,12 +53,14 @@ async function authMiddleware(req, res, next) {
       return next(new AppError('User not found or inactive', StatusCodes.UNAUTHORIZED));
     }
 
+    const effectivePermissions = await resolveEffectivePermissions(user.roleId);
+
     req.auth = {
       userId: user._id.toString(),
       email: user.email,
       roleId: user.roleId?._id?.toString() || null,
-      roleName: user.roleId?.name || null,
-      permissions: user.roleId?.permissions || []
+      roleName: normalizeRoleName(user.roleId?.name) || null,
+      permissions: effectivePermissions
     };
 
     next();

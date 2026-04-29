@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { getStudentFeeSnapshots } from '../../studentFeeAssignments/repositories/studentFeeAssignment.repository.js';
 import Student from '../models/student.model.js';
+import StudentSequence from '../models/studentSequence.model.js';
 import StudentFeeAssignment from '../../studentFeeAssignments/models/studentFeeAssignment.model.js';
 import StudentFeeAssignmentComponent from '../../studentFeeAssignments/models/studentFeeAssignmentComponent.model.js';
 import PaymentTransaction from '../../payments/models/paymentTransaction.model.js';
@@ -22,6 +23,47 @@ export async function getStudentByStudentId(studentId) {
 
 export async function getStudentByAdmissionNumber(admissionNumber) {
   return Student.findOne({ admissionNumber });
+}
+
+export async function getNextStudentSequence(sequenceKey) {
+  return StudentSequence.findOneAndUpdate(
+    { key: sequenceKey },
+    { $inc: { seq: 1 } },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  ).lean();
+}
+
+export async function getStudentSequence(sequenceKey) {
+  return StudentSequence.findOne({ key: sequenceKey }).lean();
+}
+
+export async function getHighestFormattedStudentSequence() {
+  const [result] = await Student.aggregate([
+    {
+      $match: {
+        studentId: /^STU\d+$/
+      }
+    },
+    {
+      $project: {
+        sequenceNumber: {
+          $toInt: {
+            $substrCP: ['$studentId', 3, { $subtract: [{ $strLenCP: '$studentId' }, 3] }]
+          }
+        }
+      }
+    },
+    {
+      $sort: {
+        sequenceNumber: -1
+      }
+    },
+    {
+      $limit: 1
+    }
+  ]);
+
+  return result?.sequenceNumber || 0;
 }
 
 export async function getStudentsRecords({

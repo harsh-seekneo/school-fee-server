@@ -2,7 +2,7 @@ import { StatusCodes } from 'http-status-codes';
 
 import AppError from '../../../common/errors/app.error.js';
 import { getPagination, buildPaginationMeta } from '../../../common/utils/pagination.js';
-import { buildSort, parseBoolean, escapeRegex } from '../../../common/utils/query.js';
+import { buildSort, escapeRegex } from '../../../common/utils/query.js';
 
 import {
   createFeeComponent as createFeeComponentRecord,
@@ -13,20 +13,38 @@ import {
   deleteFeeComponentById
 } from '../repositories/feeComponent.repository.js';
 
-export async function createFeeComponent(payload) {
-  const normalizedCode = payload.code.trim().toUpperCase();
-  const existingFeeComponent = await getFeeComponentByCode(normalizedCode);
 
-  if (existingFeeComponent) {
-    throw new AppError('Fee component code already exists', StatusCodes.CONFLICT);
+// Generates a unique code from name, e.g. "Tuition Fee" → "TUITION-FEE"
+async function generateUniqueCode(name) {
+  const base = name
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')  // non-alphanumeric → dash
+    .replace(/^-+|-+$/g, '');      // trim leading/trailing dashes
+
+  let code = base;
+  let suffix = 1;
+
+  while (await getFeeComponentByCode(code)) {
+    code = `${base}-${suffix}`;
+    suffix++;
   }
 
+  return code;
+}
+
+
+export async function createFeeComponent(payload) {
+  const code = await generateUniqueCode(payload.name);
+
   return createFeeComponentRecord({
-    ...payload,
-    code: normalizedCode,
-    name: payload.name.trim()
+    code,
+    name: payload.name.trim(),
+    defaultAmount: payload.defaultAmount,
+    description: payload.description?.trim() ?? '',
   });
 }
+
 
 export async function getFeeComponents(query) {
   const { page, limit, skip } = getPagination(query);
@@ -35,35 +53,12 @@ export async function getFeeComponents(query) {
 
   if (query.search) {
     const searchRegex = new RegExp(escapeRegex(query.search), 'i');
-    filter.$or = [
-      { code: searchRegex },
-      { name: searchRegex }
-    ];
-  }
-
-  if (query.category) {
-    filter.category = query.category;
-  }
-
-  if (query.recurrenceType) {
-    filter.recurrenceType = query.recurrenceType;
-  }
-
-  const isOptional = parseBoolean(query.isOptional);
-  if (typeof isOptional === 'boolean') {
-    filter.isOptional = isOptional;
-  }
-
-  const isActive = parseBoolean(query.isActive);
-  if (typeof isActive === 'boolean') {
-    filter.isActive = isActive;
+    filter.name = searchRegex;
   }
 
   const sort = buildSort(query.sortBy, query.sortOrder, [
-    'code',
     'name',
-    'category',
-    'recurrenceType',
+    'defaultAmount',
     'createdAt',
     'updatedAt'
   ]);
@@ -81,6 +76,7 @@ export async function getFeeComponents(query) {
   };
 }
 
+
 export async function getFeeComponentById(feeComponentId) {
   const feeComponent = await getFeeComponentByIdRecord(feeComponentId);
 
@@ -91,6 +87,7 @@ export async function getFeeComponentById(feeComponentId) {
   return feeComponent;
 }
 
+
 export async function updateFeeComponent(feeComponentId, payload) {
   const existingFeeComponent = await getFeeComponentByIdRecord(feeComponentId);
 
@@ -98,26 +95,28 @@ export async function updateFeeComponent(feeComponentId, payload) {
     throw new AppError('Fee component not found', StatusCodes.NOT_FOUND);
   }
 
-  if (payload.code) {
-    const normalizedCode = payload.code.trim().toUpperCase();
+  const updateData = {};
 
-    if (normalizedCode !== existingFeeComponent.code) {
-      const duplicate = await getFeeComponentByCode(normalizedCode);
+  if (payload.name !== undefined) {
+    updateData.name = payload.name.trim();
 
-      if (duplicate) {
-        throw new AppError('Fee component code already exists', StatusCodes.CONFLICT);
-      }
+    // Regenerate code only if name changed
+    if (payload.name.trim() !== existingFeeComponent.name) {
+      updateData.code = await generateUniqueCode(payload.name);
     }
-
-    payload.code = normalizedCode;
   }
 
-  if (payload.name) {
-    payload.name = payload.name.trim();
+  if (payload.defaultAmount !== undefined) {
+    updateData.defaultAmount = payload.defaultAmount;
   }
 
-  return updateFeeComponentById(feeComponentId, payload);
+  if (payload.description !== undefined) {
+    updateData.description = payload.description.trim();
+  }
+
+  return updateFeeComponentById(feeComponentId, updateData);
 }
+
 
 export async function deleteFeeComponent(feeComponentId) {
   const existingFeeComponent = await getFeeComponentByIdRecord(feeComponentId);

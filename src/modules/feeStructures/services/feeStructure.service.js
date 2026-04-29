@@ -138,13 +138,28 @@ export async function createFeeStructure(payload, authUser) {
     classCode = classItem._id;
   }
 
-  const generatedName = `${className}_${payload.applicabilityType}_${currentSession.name}`;
-  const generatedCode = `${classCode}_${payload.applicabilityType}_${currentSession.code}`
-    .trim().toUpperCase().replace(/\s+/g, '_');
+ const getRandomString = (length = 5) => {
+  return Math.random().toString(36).substring(2, 2 + length);
+};
 
-  const existing = await getFeeStructureByCode(generatedCode);
+const generatedName =
+  payload.applicabilityType === "STUDENT"
+    ? `${getRandomString()}_${payload.applicabilityType}_${currentSession.name}`
+    : `${className}_${payload.applicabilityType}_${currentSession.name}`;
+
+const generatedCode =
+  payload.applicabilityType === "STUDENT"
+    ? `${classCode}_${payload.applicabilityType}_${currentSession.code}_${getRandomString()}`
+    : `${classCode}_${payload.applicabilityType}_${currentSession.code}`;
+
+const finalCode = generatedCode
+  .trim()
+  .toUpperCase()
+  .replace(/\s+/g, "_");
+
+  const existing = await getFeeStructureByCode(finalCode);
   if (existing) {
-    throw new AppError(`Fee structure already exists: ${generatedCode}`, StatusCodes.CONFLICT);
+    throw new AppError(`Fee structure already exists: ${finalCode}`, StatusCodes.CONFLICT);
   }
 
 

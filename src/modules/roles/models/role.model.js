@@ -17,15 +17,7 @@ const roleSchema = new mongoose.Schema(
     isActive: {
       type: Boolean,
       default: true
-    },
-    permissions: {
-    feeStructure: Boolean,
-    studentManagement: Boolean,
-    feeCollection: Boolean,
-    reports: {
-    type: String, // "none" | "view" | "full"
     }
-  }
   },
   {
     timestamps: true,

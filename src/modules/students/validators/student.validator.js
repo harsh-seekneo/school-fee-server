@@ -6,8 +6,9 @@ import {
 
 export const createStudentValidator = [
   body('studentId')
+    .optional()
     .trim()
-    .notEmpty().withMessage('studentId is required'),
+    .isString().withMessage('studentId must be string'),
 
   body('admissionNumber')
     .trim()

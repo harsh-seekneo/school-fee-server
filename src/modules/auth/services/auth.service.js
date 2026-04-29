@@ -7,11 +7,36 @@ import { comparePassword } from '../../../common/utils/password.js';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../../../common/utils/jwt.js';
 import { hashToken } from '../../../common/utils/token.js';
 import env from '../../../config/env.js';
+import {
+  accessToPermissions,
+  normalizePermissionList,
+  normalizeRoleName
+} from '../../../common/constants/permission.constants.js';
 
 import userRepository from '../../users/repositories/user.repository.js';
 import refreshTokenRepository from '../../users/repositories/refreshToken.repository.js';
+import SchoolSetting from '../../settings/models/schoolSetting.model.js';
 
-function buildAuthUser(user) {
+async function resolveEffectivePermissions(role) {
+  const roleName = normalizeRoleName(role?.name);
+
+  if (roleName === 'ADMIN') {
+    return ['*'];
+  }
+
+  const setting = await SchoolSetting.findOne().lean();
+  const rolePermission = setting?.permissions?.find(
+    (item) => normalizeRoleName(item.role) === roleName
+  );
+
+  if (rolePermission) {
+    return accessToPermissions(roleName, rolePermission.access || {});
+  }
+
+  return normalizePermissionList(role?.permissions);
+}
+
+function buildAuthUser(user, rolePermissions) {
   return {
     _id: user._id,
     fullName: user.fullName,
@@ -21,19 +46,19 @@ function buildAuthUser(user) {
     role: user.roleId
       ? {
           _id: user.roleId._id,
-          name: user.roleId.name,
-          permissions: user.roleId.permissions
+          name: normalizeRoleName(user.roleId.name),
+          permissions: rolePermissions
         }
       : null
   };
 }
 
-function buildAccessToken(user) {
+function buildAccessToken(user, rolePermissions) {
   return signAccessToken({
     userId: user._id.toString(),
     email: user.email,
-    roleName: user.roleId.name,
-    permissions: user.roleId.permissions || []
+    roleName: normalizeRoleName(user.roleId.name),
+    permissions: rolePermissions
   });
 }
 
@@ -90,11 +115,12 @@ export async function login(payload, req) {
   user.lastLoginAt = new Date();
   await user.save();
 
-  const accessToken = buildAccessToken(user);
+  const rolePermissions = await resolveEffectivePermissions(user.roleId);
+  const accessToken = buildAccessToken(user, rolePermissions);
   const refreshToken = await createRefreshSession(user, req);
 
   return {
-    user: buildAuthUser(user),
+    user: buildAuthUser(user, rolePermissions),
     accessToken,
     refreshToken
   };
@@ -173,10 +199,11 @@ export async function refreshAccessToken(existingRefreshToken, req) {
     userAgent: req.headers['user-agent'] || null
   });
 
-  const accessToken = buildAccessToken(user);
+  const rolePermissions = await resolveEffectivePermissions(user.roleId);
+  const accessToken = buildAccessToken(user, rolePermissions);
 
   return {
-    user: buildAuthUser(user),
+    user: buildAuthUser(user, rolePermissions),
     accessToken,
     refreshToken: rotatedRefreshToken
   };

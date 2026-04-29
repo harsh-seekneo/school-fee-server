@@ -12,6 +12,9 @@ import {
   getStudentById as getStudentByIdRecord,
   getStudentByStudentId,
   getStudentByAdmissionNumber,
+  getNextStudentSequence,
+  getStudentSequence,
+  getHighestFormattedStudentSequence,
   getStudentsRecords,
   updateStudentById,
   deleteStudentById,
@@ -24,6 +27,48 @@ import {
 import { getStudentFeeSnapshots } from '../../studentFeeAssignments/repositories/studentFeeAssignment.repository.js';
 import { normalizeFeeStatusFilter } from '../validators/student.validator.js';
 import FeeStructure from '../../feeStructures/models/feeStructure.model.js';
+
+const STUDENT_ID_PREFIX = 'STU';
+const STUDENT_ID_SEQUENCE_KEY = 'STUDENT';
+const STUDENT_ID_SEQUENCE_WIDTH = 3;
+
+function formatGeneratedStudentId(sequenceNumber) {
+  return `${STUDENT_ID_PREFIX}${String(sequenceNumber).padStart(
+    STUDENT_ID_SEQUENCE_WIDTH,
+    '0'
+  )}`;
+}
+
+async function generateStudentId() {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const sequence = await getNextStudentSequence(STUDENT_ID_SEQUENCE_KEY);
+    const studentId = formatGeneratedStudentId(sequence.seq);
+    const existingStudent = await getStudentByStudentId(studentId);
+
+    if (!existingStudent) {
+      return studentId;
+    }
+  }
+
+  throw new AppError(
+    'Unable to generate a unique student ID',
+    StatusCodes.INTERNAL_SERVER_ERROR
+  );
+}
+
+export async function getNextStudentIdPreview() {
+  const [sequence, highestExistingSequence] = await Promise.all([
+    getStudentSequence(STUDENT_ID_SEQUENCE_KEY),
+    getHighestFormattedStudentSequence()
+  ]);
+
+  const nextSequence = Math.max(sequence?.seq || 0, highestExistingSequence) + 1;
+
+  return {
+    studentId: formatGeneratedStudentId(nextSequence),
+    format: `${STUDENT_ID_PREFIX}${'0'.repeat(STUDENT_ID_SEQUENCE_WIDTH - 1)}1`
+  };
+}
 
 
 function formatStudentDetailsResponse({
@@ -73,11 +118,6 @@ function formatStudentDetailsResponse({
 }
 
 export async function createStudent(payload) {
-  const existingStudentId = await getStudentByStudentId(payload.studentId.toUpperCase());
-  if (existingStudentId) {
-    throw new AppError('studentId already exists', StatusCodes.CONFLICT);
-  }
-
   const existingAdmissionNumber = await getStudentByAdmissionNumber(payload.admissionNumber.toUpperCase());
   if (existingAdmissionNumber) {
     throw new AppError('admissionNumber already exists', StatusCodes.CONFLICT);
@@ -97,12 +137,14 @@ export async function createStudent(payload) {
     throw new AppError('Class does not belong to the selected academic session', StatusCodes.BAD_REQUEST);
   }
 
+  const studentId = await generateStudentId();
+
   return createStudentRecord({
     ...payload,
-    studentId: payload.studentId.toUpperCase(),
+    studentId,
     admissionNumber: payload.admissionNumber.toUpperCase(),
     className: classItem.name,
-    section: classItem.section
+    section: classItem.section || payload.section || '',
   });
 }
 
