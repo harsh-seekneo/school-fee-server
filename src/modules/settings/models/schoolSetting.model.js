@@ -3,28 +3,28 @@ import mongoose from "mongoose";
 const { Schema, model } = mongoose;
 
 // ==========================
-// 🔹 Access Schema
+// 🔹 Access Schema (UPDATED)
 // ==========================
 const accessSchema = new Schema(
   {
     feeStructure: {
       type: String,
-      enum: ["none", "full"],
+      enum: ["none", "view", "full"], // ✅ added "view"
       default: "none",
     },
     studentManagement: {
       type: String,
-      enum: ["none", "full"],
+      enum: ["none", "view", "full"], // ✅ added "view"
       default: "none",
     },
     feeCollection: {
       type: String,
-      enum: ["none", "full"],
+      enum: ["none", "view", "full"], // ✅ added "view"
       default: "none",
     },
     reports: {
       type: String,
-      enum: ["none", "view", "full"],
+      enum: ["none", "view", "full"], // ✅ already correct
       default: "none",
     },
   },
@@ -43,7 +43,12 @@ const permissionSchema = new Schema(
     },
     access: {
       type: accessSchema,
-      default: () => ({}),
+      default: () => ({
+        feeStructure: "none",
+        studentManagement: "none",
+        feeCollection: "none",
+        reports: "none",
+      }),
     },
   },
   { _id: false }
@@ -69,14 +74,14 @@ const schoolSettingSchema = new Schema(
       maxlength: 50,
     },
 
-    // 🔥 IMPORTANT: keep DB field
+    // 🔥 Logo
     logoUrl: {
       type: String,
       trim: true,
       default: "",
     },
 
-    // 👇 Frontend-friendly alias
+    // 📧 Contact
     contactEmail: {
       type: String,
       trim: true,
@@ -114,7 +119,7 @@ const schoolSettingSchema = new Schema(
       default: "RCPT",
     },
 
-    // ⏱️ Session Settings
+    // ⏱️ Session
     sessionTimeout: {
       type: Number,
       default: 30,
@@ -124,12 +129,28 @@ const schoolSettingSchema = new Schema(
       default: true,
     },
 
-    // 🔐 Permissions
+    // 🔐 Permissions (UNCHANGED STRUCTURE)
     permissions: {
       type: [permissionSchema],
       default: [
-        { role: "ADMIN", access: {} },
-        { role: "ACCOUNTS", access: {} },
+        {
+          role: "ADMIN",
+          access: {
+            feeStructure: "full",
+            studentManagement: "full",
+            feeCollection: "full",
+            reports: "full",
+          },
+        },
+        {
+          role: "ACCOUNTS",
+          access: {
+            feeStructure: "none",
+            studentManagement: "none",
+            feeCollection: "none",
+            reports: "none",
+          },
+        },
       ],
     },
   },
@@ -142,10 +163,8 @@ const schoolSettingSchema = new Schema(
 );
 
 // ==========================
-// 🔥 VIRTUAL FIELD (KEY FIX)
+// 🔥 VIRTUAL FIELD
 // ==========================
-
-// 👉 frontend uses "logo"
 schoolSettingSchema.virtual("logo").get(function () {
   return this.logoUrl;
 });
@@ -154,6 +173,8 @@ schoolSettingSchema.virtual("logo").set(function (value) {
   this.logoUrl = value;
 });
 
-const SchoolSetting = model("SchoolSetting", schoolSettingSchema);
+const SchoolSetting =
+  mongoose.models.SchoolSetting ||
+  mongoose.model("SchoolSetting", schoolSettingSchema);
 
 export default SchoolSetting;

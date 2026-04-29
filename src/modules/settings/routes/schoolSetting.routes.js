@@ -42,7 +42,7 @@ router.put(
   upsertSchoolSettingHandler
 );
 
-// ✅ PARTIAL UPDATE (TOGGLE ETC)
+// ✅ PARTIAL UPDATE
 router.patch(
   "/",
   permissionMiddleware("feeStructure", "full"),
@@ -53,14 +53,14 @@ router.patch(
 // 🔐 ROLES & PERMISSIONS
 // ==========================
 
-// ✅ GET PERMISSIONS
+// ✅ GET PERMISSIONS (FROM DB)
 router.get(
   "/permissions",
   permissionMiddleware("reports", "view"),
   getPermissionsHandler
 );
 
-// ✅ UPDATE PERMISSIONS
+// ✅ UPDATE PERMISSIONS (FIXED)
 router.put(
   "/permissions",
   permissionMiddleware("reports", "full"),

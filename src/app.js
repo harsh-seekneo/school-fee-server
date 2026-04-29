@@ -11,26 +11,52 @@ import { apiLimiter, authLimiter } from './common/middlewares/rateLimit.middlewa
 import requestContextMiddleware from './common/middlewares/requestContext.middleware.js';
 import notFoundMiddleware from './common/middlewares/notFound.middleware.js';
 import errorMiddleware from './common/middlewares/error.middleware.js';
-import settingsRoutes from "./modules/settings/routes/schoolSetting.routes.js";
 
 const app = express();
 
 app.disable('x-powered-by');
 
-app.use(helmet());
+// ==========================
+// ✅ CORS (CRITICAL - FIXED)
+// ==========================
 app.use(
   cors({
-    origin: env.corsOrigin.split(',').map((item) => item.trim()),
-    credentials: true
+    origin: (origin, callback) => {
+      const allowed = ["http://localhost:5173"];
+
+      // allow Postman / mobile apps (no origin)
+      if (!origin || allowed.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
+    credentials: true, // 🔥 REQUIRED for cookies
   })
 );
+
+// ==========================
+// 🔒 SECURITY + UTIL
+// ==========================
+app.use(helmet());
 app.use(compression());
 app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
 app.use(cookieParser());
+
+// ==========================
+// 📦 BODY PARSING
+// ==========================
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true }));
+
+// ==========================
+// 🔁 REQUEST CONTEXT
+// ==========================
 app.use(requestContextMiddleware);
 
+// ==========================
+// ❤️ HEALTH CHECK
+// ==========================
 app.get('/health', (req, res) => {
   return res.status(200).json({
     success: true,
@@ -39,11 +65,20 @@ app.get('/health', (req, res) => {
   });
 });
 
+// ==========================
+// 🚦 RATE LIMITING
+// ==========================
 app.use(apiLimiter);
 app.use(`${env.apiPrefix}/auth`, authLimiter);
 
+// ==========================
+// 🚀 ROUTES
+// ==========================
 app.use(env.apiPrefix, routes);
 
+// ==========================
+// ❌ ERROR HANDLING
+// ==========================
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
 

@@ -1,14 +1,14 @@
 import { StatusCodes } from 'http-status-codes';
-
 import asyncHandler from '../../../common/utils/asyncHandler.js';
 import { sendSuccess } from '../../../common/utils/apiResponse.js';
+import AppError from '../../../common/errors/app.error.js';
 
 import {
   getSchoolSettingDetail,
   upsertSchoolSetting,
 } from '../services/schoolSetting.service.js';
 
-import AppError from '../../../common/errors/app.error.js';
+import SchoolSetting from '../models/schoolSetting.model.js';
 
 
 // ==========================
@@ -37,7 +37,6 @@ export const upsertSchoolSettingHandler = asyncHandler(async (req, res) => {
     autoLogout
   } = req.body;
 
-  // 🔥 VALIDATION
   if (!schoolName?.trim()) {
     throw new AppError('School name is required', StatusCodes.BAD_REQUEST);
   }
@@ -78,19 +77,14 @@ export const upsertSchoolSettingHandler = asyncHandler(async (req, res) => {
 
 
 // ==========================
-// 🔐 GET PERMISSIONS (FIXED RBAC)
+// 🔐 GET PERMISSIONS (FIXED)
 // ==========================
 export const getPermissionsHandler = asyncHandler(async (req, res) => {
-  // ✅ FIX: Use auth middleware data instead of DB call
-  const permissions = req.auth?.permissions || [];
+  const settings = await SchoolSetting.findOne();
 
   return sendSuccess(
     res,
-    {
-      role: req.auth?.roleName,
-      roleId: req.auth?.roleId,
-      permissions
-    },
+    settings?.permissions || [],
     'Permissions fetched successfully',
     StatusCodes.OK
   );
@@ -98,12 +92,12 @@ export const getPermissionsHandler = asyncHandler(async (req, res) => {
 
 
 // ==========================
-// 🔐 UPDATE PERMISSIONS
+// 🔐 UPDATE PERMISSIONS (FIXED)
 // ==========================
 export const updatePermissionsHandler = asyncHandler(async (req, res) => {
   const permissions = req.body;
 
-  // ✅ Validation
+  // ✅ Validate array
   if (!Array.isArray(permissions)) {
     throw new AppError(
       'Permissions must be an array',
@@ -111,21 +105,35 @@ export const updatePermissionsHandler = asyncHandler(async (req, res) => {
     );
   }
 
-  // ⚠️ Optional safety check (prevents garbage values)
-  const isValid = permissions.every(p => typeof p === 'string');
+  // ✅ Validate structure
+  const validAccessValues = ['full', 'view', 'none'];
+
+  const isValid = permissions.every((p) => {
+    if (!p.role || typeof p.role !== 'string') return false;
+    if (!p.access || typeof p.access !== 'object') return false;
+
+    return Object.values(p.access).every((val) =>
+      validAccessValues.includes(val)
+    );
+  });
 
   if (!isValid) {
     throw new AppError(
-      'Each permission must be a string',
+      'Invalid permissions format',
       StatusCodes.BAD_REQUEST
     );
   }
 
-  const updated = await updatePermissions(permissions);
+  // ✅ Save in DB
+  const updated = await SchoolSetting.findOneAndUpdate(
+    {},
+    { permissions },
+    { new: true, upsert: true }
+  );
 
   return sendSuccess(
     res,
-    updated,
+    updated.permissions,
     'Permissions updated successfully',
     StatusCodes.OK
   );

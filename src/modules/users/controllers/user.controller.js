@@ -37,7 +37,8 @@ const getUsers = asyncHandler(async (req, res) => {
   ];
 
   return sendSuccess(res, users, 'Users fetched successfully');
-});
+});  
+
 
 const getUserById = asyncHandler(async (req, res) => {
   const user = await userService.getUserById(req.params.userId);
@@ -54,4 +55,4 @@ export default {
   getUsers,
   getUserById,
   updateUser
-};
+}; 
