@@ -8,6 +8,8 @@ const permissionMiddleware = (moduleKey, required = 'full') => {
       // ✅ Get user role
       const user = req.user;
 
+      console.log('Permission check for user:', user?.email, 'role:', user?.role);
+
       if (!user || !user.role) {
         throw new AppError('Unauthorized', StatusCodes.UNAUTHORIZED);
       }

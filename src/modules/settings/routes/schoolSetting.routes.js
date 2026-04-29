@@ -1,19 +1,22 @@
-import express from "express";
+// src/modules/settings/routes/schoolSetting.routes.js
 
-import authMiddleware from "../../../common/middlewares/auth.middleware.js";
-import permissionMiddleware from "../../../common/middlewares/permission.middleware.js";
-import validateMiddleware from "../../../common/middlewares/validate.middleware.js";
+import express from 'express';
+
+import authMiddleware from '../../../common/middlewares/auth.middleware.js';
+import authorizeMiddleware from '../../../common/middlewares/authorize.middleware.js';  // ✅ permissionMiddleware HATAO
+import validateMiddleware from '../../../common/middlewares/validate.middleware.js';
+import { permissions } from '../../../common/constants/permission.constants.js';  // ✅ constants use karo
 
 import {
   getSchoolSettingHandler,
   upsertSchoolSettingHandler,
   getPermissionsHandler,
   updatePermissionsHandler,
-} from "../controllers/schoolSetting.controller.js";
+} from '../controllers/schoolSetting.controller.js';
 
 import {
   upsertSchoolSettingValidator,
-} from "../validators/schoolSetting.validator.js";
+} from '../validators/schoolSetting.validator.js';
 
 const router = express.Router();
 
@@ -26,26 +29,26 @@ router.use(authMiddleware);
 // 🏫 SYSTEM / SCHOOL SETTINGS
 // ==========================
 
-// ✅ GET SETTINGS
+// ✅ GET SETTINGS — any user with settings.read
 router.get(
-  "/",
-  permissionMiddleware("feeStructure", "view"),
+  '/',
+  authorizeMiddleware([permissions.settings.read]),
   getSchoolSettingHandler
 );
 
-// ✅ CREATE / UPDATE (FULL UPDATE)
+// ✅ FULL UPDATE — only settings.update
 router.put(
-  "/",
-  permissionMiddleware("feeStructure", "full"),
+  '/',
+  authorizeMiddleware([permissions.settings.update]),
   upsertSchoolSettingValidator,
   validateMiddleware,
   upsertSchoolSettingHandler
 );
 
-// ✅ PARTIAL UPDATE (TOGGLE ETC)
+// ✅ PARTIAL UPDATE (autoLogout toggle etc.) — only settings.update
 router.patch(
-  "/",
-  permissionMiddleware("feeStructure", "full"),
+  '/',
+  authorizeMiddleware([permissions.settings.update]),
   upsertSchoolSettingHandler
 );
 
@@ -53,17 +56,17 @@ router.patch(
 // 🔐 ROLES & PERMISSIONS
 // ==========================
 
-// ✅ GET PERMISSIONS
+// ✅ GET PERMISSIONS — settings.read level enough
 router.get(
-  "/permissions",
-  permissionMiddleware("reports", "view"),
+  '/permissions',
+  authorizeMiddleware([permissions.permissions.read]),
   getPermissionsHandler
 );
 
-// ✅ UPDATE PERMISSIONS
+// ✅ UPDATE PERMISSIONS — only permissions.update (admin only)
 router.put(
-  "/permissions",
-  permissionMiddleware("reports", "full"),
+  '/permissions',
+  authorizeMiddleware([permissions.permissions.update]),
   updatePermissionsHandler
 );
 

@@ -45,4 +45,12 @@ router.patch(
   userController.updateUser
 );
 
+router.delete(
+  '/:userId',
+  authorizeMiddleware([permissions.users.delete]),  // add 'users.delete' to permissions constants
+  userIdParamValidator,
+  validateMiddleware,
+  userController.deleteUser   // ✅ now exists
+);
+
 export default router;

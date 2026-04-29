@@ -77,6 +77,11 @@ export const permissions = {
     update: 'settings.update'
   },
 
+   permissions: {
+    read:   'permissions.read',
+    update: 'permissions.update',
+  },
+
   reports: {
     read: 'reports.read'
   },

@@ -4,7 +4,9 @@ import asyncHandler from '../../../common/utils/asyncHandler.js';
 import { sendSuccess } from '../../../common/utils/apiResponse.js';
 
 import {
+  getPermissions,
   getSchoolSettingDetail,
+  updatePermissions,
   upsertSchoolSetting,
 } from '../services/schoolSetting.service.js';
 
@@ -81,16 +83,11 @@ export const upsertSchoolSettingHandler = asyncHandler(async (req, res) => {
 // 🔐 GET PERMISSIONS (FIXED RBAC)
 // ==========================
 export const getPermissionsHandler = asyncHandler(async (req, res) => {
-  // ✅ FIX: Use auth middleware data instead of DB call
-  const permissions = req.auth?.permissions || [];
+  const permissions = await getPermissions();  // service call
 
   return sendSuccess(
     res,
-    {
-      role: req.auth?.roleName,
-      roleId: req.auth?.roleId,
-      permissions
-    },
+    permissions,
     'Permissions fetched successfully',
     StatusCodes.OK
   );
@@ -112,14 +109,19 @@ export const updatePermissionsHandler = asyncHandler(async (req, res) => {
   }
 
   // ⚠️ Optional safety check (prevents garbage values)
-  const isValid = permissions.every(p => typeof p === 'string');
-
-  if (!isValid) {
-    throw new AppError(
-      'Each permission must be a string',
-      StatusCodes.BAD_REQUEST
-    );
-  }
+  const isValid = permissions.every(
+  (p) =>
+    p &&
+    typeof p === 'object' &&
+    typeof p.role === 'string' &&
+    typeof p.access === 'object'
+);
+if (!isValid) {
+  throw new AppError(
+    'Each permission must have role (string) and access (object)',
+    StatusCodes.BAD_REQUEST
+  );
+}
 
   const updated = await updatePermissions(permissions);
 
