@@ -38,7 +38,7 @@ const permissionSchema = new Schema(
   {
     role: {
       type: String,
-      enum: ["ADMIN", "ACCOUNTS"],
+      enum: ['ADMIN', 'ACCOUNTS', 'STAFF'],
       required: true,
     },
     access: {

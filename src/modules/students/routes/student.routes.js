@@ -10,6 +10,7 @@ import {
   getStudentsHandler,
   getStudentByIdHandler,
   updateStudentHandler,
+  deleteStudentHandler,
   getStudentDetailsHandler
 } from '../controllers/student.controller.js';
 
@@ -62,6 +63,14 @@ router.patch(
   updateStudentValidator,
   validateMiddleware,
   updateStudentHandler
+);
+
+router.delete(
+  '/:studentId',
+  authorizeMiddleware([permissions.students.delete]),
+  studentIdParamValidator,
+  validateMiddleware,
+  deleteStudentHandler
 );
 
 export default router;

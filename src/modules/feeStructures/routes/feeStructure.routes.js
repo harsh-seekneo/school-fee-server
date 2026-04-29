@@ -9,7 +9,8 @@ import {
   createFeeStructureHandler,
   getFeeStructuresHandler,
   getFeeStructureByIdHandler,
-  updateFeeStructureHandler
+  updateFeeStructureHandler,
+  deleteFeeStructureHandler
 } from '../controllers/feeStructure.controller.js';
 
 import {
@@ -53,6 +54,14 @@ router.patch(
   updateFeeStructureValidator,
   validateMiddleware,
   updateFeeStructureHandler
+);
+
+router.delete(
+  '/:feeStructureId',
+  authorizeMiddleware([permissions.feeStructures.delete]),
+  feeStructureIdParamValidator,
+  validateMiddleware,
+  deleteFeeStructureHandler
 );
 
 export default router;

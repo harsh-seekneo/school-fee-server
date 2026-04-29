@@ -95,6 +95,16 @@ function getDefaultPermissions() {
         feeCollection: 'full',
         reports: 'view'
       }
+    },
+    // ✅ STAFF add karo — same pattern
+    {
+      role: 'STAFF',
+      access: {
+        feeStructure: 'none',
+        studentManagement: 'none',
+        feeCollection: 'none',
+        reports: 'view'
+      }
     }
   ];
 }

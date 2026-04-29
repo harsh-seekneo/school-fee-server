@@ -120,6 +120,16 @@ export async function updateStudentById(studentId, payload) {
     .populate('classId');
 }
 
+export async function deleteStudentById(studentId) {
+  return Student.findByIdAndUpdate(
+    studentId,
+    { isActive: false, profileStatus: 'INACTIVE' },
+    { new: true, runValidators: true }
+  )
+    .populate('academicSessionId')
+    .populate('classId');
+}
+
 export async function getStudentIdsByFeeStatus(baseFilter, feeStatus) {
   const students = await Student.find(baseFilter).select('_id')
   const studentIds = students.map((student) => student._id)

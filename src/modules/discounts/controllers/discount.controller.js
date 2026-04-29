@@ -8,6 +8,7 @@ import {
   getDiscountRuleList,
   getDiscountRuleById,
   updateDiscountRule,
+  deleteDiscountRule,
   applyDiscountToAssignment
 } from '../services/discount.service.js';
 
@@ -44,6 +45,12 @@ export const updateDiscountHandler = asyncHandler(async (req, res) => {
   const discount = await updateDiscountRule(req.params.discountId, req.body);
 
   return sendSuccess(res, discount, 'Discount updated successfully');
+});
+
+export const deleteDiscountHandler = asyncHandler(async (req, res) => {
+  const discount = await deleteDiscountRule(req.params.discountId);
+
+  return sendSuccess(res, discount, 'Discount deleted successfully');
 });
 
 export const applyDiscountHandler = asyncHandler(async (req, res) => {

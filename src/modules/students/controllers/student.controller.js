@@ -8,6 +8,7 @@ import {
   getStudents,
   getStudentById,
   updateStudent,
+  deleteStudent,
   getStudentDetails
 } from '../services/student.service.js';
 
@@ -54,4 +55,10 @@ export const updateStudentHandler = asyncHandler(async (req, res) => {
   const student = await updateStudent(req.params.studentId, req.body);
 
   return sendSuccess(res, student, 'Student updated successfully');
+});
+
+export const deleteStudentHandler = asyncHandler(async (req, res) => {
+  const student = await deleteStudent(req.params.studentId);
+
+  return sendSuccess(res, student, 'Student deleted successfully');
 });

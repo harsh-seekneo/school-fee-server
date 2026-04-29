@@ -26,8 +26,24 @@ export const createPaymentValidator = [
     .isString().withMessage('referenceNumber must be string'),
 
   body('amountReceived')
-    .notEmpty().withMessage('amountReceived is required')
-    .isFloat({ min: 0.01 }).withMessage('amountReceived must be greater than 0'),
+    .exists({ values: 'null' }).withMessage('amountReceived is required')
+    .isFloat({ min: 0 }).withMessage('amountReceived must be greater than or equal to 0'),
+
+  body('assignmentId')
+    .optional()
+    .isMongoId().withMessage('invalid assignmentId'),
+
+  body('discountAmount')
+    .optional()
+    .isFloat({ min: 0 }).withMessage('discountAmount must be greater than or equal to 0'),
+
+  body('discountType')
+    .optional()
+    .isIn(['FLAT', 'PERCENTAGE']).withMessage('invalid discountType'),
+
+  body('discountValue')
+    .optional()
+    .isFloat({ min: 0 }).withMessage('discountValue must be greater than or equal to 0'),
 
   body('notes')
     .optional()

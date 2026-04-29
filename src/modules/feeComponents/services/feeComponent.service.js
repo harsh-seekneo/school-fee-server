@@ -9,7 +9,8 @@ import {
   getFeeComponentById as getFeeComponentByIdRecord,
   getFeeComponentByCode,
   getFeeComponents as getFeeComponentRecords,
-  updateFeeComponentById
+  updateFeeComponentById,
+  deleteFeeComponentById
 } from '../repositories/feeComponent.repository.js';
 
 export async function createFeeComponent(payload) {
@@ -116,4 +117,14 @@ export async function updateFeeComponent(feeComponentId, payload) {
   }
 
   return updateFeeComponentById(feeComponentId, payload);
+}
+
+export async function deleteFeeComponent(feeComponentId) {
+  const existingFeeComponent = await getFeeComponentByIdRecord(feeComponentId);
+
+  if (!existingFeeComponent) {
+    throw new AppError('Fee component not found', StatusCodes.NOT_FOUND);
+  }
+
+  return deleteFeeComponentById(feeComponentId);
 }

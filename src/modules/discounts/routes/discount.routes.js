@@ -10,6 +10,7 @@ import {
   getDiscountsHandler,
   getDiscountByIdHandler,
   updateDiscountHandler,
+  deleteDiscountHandler,
   applyDiscountHandler
 } from '../controllers/discount.controller.js';
 
@@ -63,6 +64,14 @@ router.patch(
   updateDiscountValidator,
   validateMiddleware,
   updateDiscountHandler
+);
+
+router.delete(
+  '/:discountId',
+  authorizeMiddleware([permissions.discounts.delete]),
+  discountIdParamValidator,
+  validateMiddleware,
+  deleteDiscountHandler
 );
 
 export default router;

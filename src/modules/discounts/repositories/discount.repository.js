@@ -47,6 +47,19 @@ export async function updateDiscountById(discountId, payload) {
     .populate('createdBy');
 }
 
+export async function deleteDiscountById(discountId) {
+  return Discount.findByIdAndUpdate(
+    discountId,
+    { isActive: false, status: 'INACTIVE' },
+    { new: true, runValidators: true }
+  )
+    .populate('academicSessionId')
+    .populate('classId')
+    .populate('studentId')
+    .populate('feeComponentId')
+    .populate('createdBy');
+}
+
 export async function createStudentDiscountApplication(payload, options = {}) {
   return StudentDiscountApplication.create([payload], options).then((docs) => docs[0]);
 }

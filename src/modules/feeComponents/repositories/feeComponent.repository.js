@@ -31,3 +31,11 @@ export async function updateFeeComponentById(feeComponentId, payload) {
     runValidators: true
   });
 }
+
+export async function deleteFeeComponentById(feeComponentId) {
+  return FeeComponent.findByIdAndUpdate(
+    feeComponentId,
+    { isActive: false },
+    { new: true, runValidators: true }
+  );
+}

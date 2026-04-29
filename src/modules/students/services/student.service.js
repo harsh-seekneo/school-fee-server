@@ -12,8 +12,9 @@ import {
   getStudentById as getStudentByIdRecord,
   getStudentByStudentId,
   getStudentByAdmissionNumber,
- getStudentsRecords,
+  getStudentsRecords,
   updateStudentById,
+  deleteStudentById,
   getStudentIdsByFeeStatus,
   getStudentAssignmentsSummary,
   getStudentPaymentHistory,
@@ -395,4 +396,14 @@ export async function updateStudent(studentId, payload) {
     className: classItem.name,
     section: classItem.section
   });
+}
+
+export async function deleteStudent(studentId) {
+  const existingStudent = await getStudentByIdRecord(studentId);
+
+  if (!existingStudent) {
+    throw new AppError('Student not found', StatusCodes.NOT_FOUND);
+  }
+
+  return deleteStudentById(studentId);
 }

@@ -31,6 +31,7 @@ import {
   getDiscountByCode,
   getDiscounts,
   updateDiscountById,
+  deleteDiscountById,
   createStudentDiscountApplication,
   getStudentDiscountApplications,
   getStudentDiscountApplicationByUniqueKey
@@ -354,6 +355,16 @@ export async function updateDiscountRule(discountId, payload) {
           : Number(payload.maxDiscountAmount)
     })
   });
+}
+
+export async function deleteDiscountRule(discountId) {
+  const existingDiscount = await getDiscountById(discountId);
+
+  if (!existingDiscount) {
+    throw new AppError('Discount not found', StatusCodes.NOT_FOUND);
+  }
+
+  return deleteDiscountById(discountId);
 }
 
 async function validateDiscountApplicability({ assignment, assignmentComponents, discount }) {

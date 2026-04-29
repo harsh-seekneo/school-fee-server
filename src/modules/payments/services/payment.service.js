@@ -226,12 +226,20 @@ async function validateStudentAndAssignments(studentId, manualAllocations = []) 
   return student;
 }
 
-async function buildAutoAllocations(studentId, amountReceived) {
+async function buildAutoAllocations(studentId, amountReceived, assignmentId = null) {
+  const filter = assignmentId
+    ? {
+        _id: assignmentId,
+        studentId,
+        status: { $in: [assignmentStatuses.PENDING, assignmentStatuses.PARTIAL, assignmentStatuses.OVERDUE] }
+      }
+    : {
+        studentId,
+        status: { $in: [assignmentStatuses.PENDING, assignmentStatuses.PARTIAL, assignmentStatuses.OVERDUE] }
+      };
+
   const { items: assignments } = await getStudentFeeAssignments({
-    filter: {
-      studentId,
-      status: { $in: [assignmentStatuses.PENDING, assignmentStatuses.PARTIAL, assignmentStatuses.OVERDUE] }
-    },
+    filter,
     sort: { dueDate: 1, createdAt: 1 },
     skip: 0,
     limit: 5000
@@ -271,6 +279,92 @@ async function buildAutoAllocations(studentId, amountReceived) {
   }
 
   return allocations;
+}
+
+async function applyPaymentDiscount(studentId, assignmentId, discountAmount, session) {
+  let remainingDiscount = normalizeMoney(discountAmount);
+
+  if (remainingDiscount <= 0) {
+    return { touchedAssignmentIds: [], discountAllocations: [] };
+  }
+
+  const filter = assignmentId
+    ? {
+        _id: assignmentId,
+        studentId,
+        status: { $in: [assignmentStatuses.PENDING, assignmentStatuses.PARTIAL, assignmentStatuses.OVERDUE] }
+      }
+    : {
+        studentId,
+        status: { $in: [assignmentStatuses.PENDING, assignmentStatuses.PARTIAL, assignmentStatuses.OVERDUE] }
+      };
+
+  const { items: assignments } = await getStudentFeeAssignments({
+    filter,
+    sort: { dueDate: 1, createdAt: 1 },
+    skip: 0,
+    limit: 5000
+  });
+
+  const touchedAssignmentIds = new Set();
+  const discountAllocations = [];
+
+  for (const assignment of assignments) {
+    if (remainingDiscount <= 0) break;
+
+    const components = await StudentFeeAssignmentComponent.find({ assignmentId: assignment._id })
+      .sort({ createdAt: 1 })
+      .session(session);
+
+    for (const component of components) {
+      if (remainingDiscount <= 0) break;
+
+      const currentDue = normalizeMoney(component.amountDue || 0);
+      if (currentDue <= 0) continue;
+
+      const appliedDiscount = normalizeMoney(Math.min(remainingDiscount, currentDue));
+      const nextDiscountAmount = normalizeMoney(Number(component.discountAmount || 0) + appliedDiscount);
+      const nextNetAmount = normalizeMoney(
+        Math.max(0, Number(component.baseAmount || 0) - nextDiscountAmount + Number(component.fineAmount || 0))
+      );
+      const nextAmountDue = normalizeMoney(Math.max(0, nextNetAmount - Number(component.amountPaid || 0)));
+
+      await StudentFeeAssignmentComponent.findByIdAndUpdate(
+        component._id,
+        {
+          discountAmount: nextDiscountAmount,
+          netAmount: nextNetAmount,
+          amountDue: nextAmountDue,
+          status: getComponentStatus({
+            amountDue: nextAmountDue,
+            amountPaid: component.amountPaid || 0
+          })
+        },
+        {
+          new: true,
+          runValidators: true,
+          session
+        }
+      );
+
+      remainingDiscount = normalizeMoney(remainingDiscount - appliedDiscount);
+      touchedAssignmentIds.add(assignment._id.toString());
+      discountAllocations.push({
+        assignmentId: assignment._id.toString(),
+        assignmentComponentId: component._id.toString(),
+        discountAmount: appliedDiscount
+      });
+    }
+  }
+
+  if (remainingDiscount > 0) {
+    throw new AppError('discountAmount cannot exceed pending amount', StatusCodes.BAD_REQUEST);
+  }
+
+  return {
+    touchedAssignmentIds: [...touchedAssignmentIds],
+    discountAllocations
+  };
 }
 
 async function buildManualAllocations(studentId, manualAllocations, amountReceived) {
@@ -376,26 +470,12 @@ async function applyAllocationsToComponents(paymentTransactionId, allocations, a
 
 export async function createPayment(payload, authUser) {
   const amountReceived = normalizeMoney(payload.amountReceived);
+  const discountAmount = normalizeMoney(payload.discountAmount || 0);
   const manualAllocations = payload.allocations || [];
 
   const student = await validateStudentAndAssignments(payload.studentId, manualAllocations);
-
-  const allocations = manualAllocations.length
-    ? await buildManualAllocations(payload.studentId, manualAllocations, amountReceived)
-    : await buildAutoAllocations(payload.studentId, amountReceived);
-
-  const amountAllocated = normalizeMoney(
-    allocations.reduce((sum, item) => sum + Number(item.allocatedAmount || 0), 0)
-  );
-
-  const amountUnallocated = normalizeMoney(amountReceived - amountAllocated);
-
-  let paymentStatus = paymentStatuses.SUCCESS;
-
-  if (amountAllocated === 0) {
-    paymentStatus = paymentStatuses.UNALLOCATED;
-  } else if (amountUnallocated > 0) {
-    paymentStatus = paymentStatuses.PARTIAL_ALLOCATED;
+  if (amountReceived <= 0 && discountAmount <= 0) {
+    throw new AppError('Payment or discount amount is required', StatusCodes.BAD_REQUEST);
   }
 
   const receiptNumber = await generateReceiptNumber();
@@ -404,6 +484,34 @@ export async function createPayment(payload, authUser) {
 
   try {
     session.startTransaction();
+
+    const {
+      touchedAssignmentIds: discountTouchedAssignmentIds,
+      discountAllocations
+    } = await applyPaymentDiscount(
+      payload.studentId,
+      payload.assignmentId || null,
+      discountAmount,
+      session
+    );
+
+    const allocations = manualAllocations.length
+      ? await buildManualAllocations(payload.studentId, manualAllocations, amountReceived)
+      : await buildAutoAllocations(payload.studentId, amountReceived, payload.assignmentId || null);
+
+    const amountAllocated = normalizeMoney(
+      allocations.reduce((sum, item) => sum + Number(item.allocatedAmount || 0), 0)
+    );
+
+    const amountUnallocated = normalizeMoney(amountReceived - amountAllocated);
+
+    let paymentStatus = paymentStatuses.SUCCESS;
+
+    if (amountAllocated === 0 && amountReceived > 0) {
+      paymentStatus = paymentStatuses.UNALLOCATED;
+    } else if (amountUnallocated > 0) {
+      paymentStatus = paymentStatuses.PARTIAL_ALLOCATED;
+    }
 
     const paymentTransaction = await createPaymentTransaction(
       {
@@ -416,6 +524,9 @@ export async function createPayment(payload, authUser) {
         transactionId: payload.transactionId?.trim() || '',
         referenceNumber: payload.referenceNumber?.trim() || '',
         amountReceived,
+        discountAmount,
+        discountType: payload.discountType || (discountAmount > 0 ? 'FLAT' : 'NONE'),
+        discountValue: normalizeMoney(payload.discountValue || discountAmount),
         amountAllocated,
         amountUnallocated,
         paymentStatus,
@@ -435,10 +546,29 @@ export async function createPayment(payload, authUser) {
         session
       );
 
-      for (const assignmentId of affectedAssignmentIds) {
-        await recalculateAssignmentSummary(assignmentId, session);
-        await recalculateInstallments(assignmentId, session);
-      }
+    }
+
+    if (discountAllocations.length) {
+      await createPaymentAllocations(
+        discountAllocations.map((item) => ({
+          paymentTransactionId: paymentTransaction._id,
+          assignmentId: item.assignmentId,
+          assignmentComponentId: item.assignmentComponentId,
+          allocatedAmount: 0,
+          discountAmount: item.discountAmount,
+          allocationType: allocationTypes.PARTIAL,
+          allocatedOn: new Date(),
+          createdBy: authUser.userId
+        })),
+        { session }
+      );
+    }
+
+    affectedAssignmentIds = [...new Set([...affectedAssignmentIds, ...discountTouchedAssignmentIds])];
+
+    for (const assignmentId of affectedAssignmentIds) {
+      await recalculateAssignmentSummary(assignmentId, session);
+      await recalculateInstallments(assignmentId, session);
     }
 
     await session.commitTransaction();
@@ -544,17 +674,25 @@ export async function reversePayment(paymentTransactionId) {
         continue;
       }
 
+      const nextDiscountAmount = normalizeMoney(
+        Math.max(0, Number(component.discountAmount || 0) - Number(allocation.discountAmount || 0))
+      );
+      const nextNetAmount = normalizeMoney(
+        Math.max(0, Number(component.baseAmount || 0) - nextDiscountAmount + Number(component.fineAmount || 0))
+      );
       const nextAmountPaid = normalizeMoney(
         Math.max(0, Number(component.amountPaid || 0) - Number(allocation.allocatedAmount || 0))
       );
 
       const nextAmountDue = normalizeMoney(
-        Math.max(0, Number(component.netAmount || 0) - nextAmountPaid)
+        Math.max(0, nextNetAmount - nextAmountPaid)
       );
 
       await StudentFeeAssignmentComponent.findByIdAndUpdate(
         component._id,
         {
+          discountAmount: nextDiscountAmount,
+          netAmount: nextNetAmount,
           amountPaid: nextAmountPaid,
           amountDue: nextAmountDue,
           status: getComponentStatus({

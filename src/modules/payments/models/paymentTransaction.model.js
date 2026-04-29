@@ -59,6 +59,21 @@ const paymentTransactionSchema = new Schema(
       required: true,
       min: 0
     },
+    discountAmount: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    discountType: {
+      type: String,
+      enum: ['FLAT', 'PERCENTAGE', 'NONE'],
+      default: 'NONE'
+    },
+    discountValue: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
     amountAllocated: {
       type: Number,
       default: 0,

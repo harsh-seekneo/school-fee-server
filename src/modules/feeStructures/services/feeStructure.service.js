@@ -20,7 +20,8 @@ import {
   getFeeStructureById as getFeeStructureByIdRecord,
   getFeeStructureByCode,
   getFeeStructures as getFeeStructureRecords,
-  updateFeeStructureById
+  updateFeeStructureById,
+  deleteFeeStructureById
 } from '../repositories/feeStructure.repository.js';
 import { createFeeStructureComponents, deleteFeeStructureComponentsByStructureId } from '../repositories/feeStructureComponent.repository.js';
 
@@ -351,4 +352,14 @@ export async function updateFeeStructure(feeStructureId, payload) {
   const updatedFeeStructure = await updateFeeStructureById(feeStructureId, updatePayload);
 
   return updatedFeeStructure;
+}
+
+export async function deleteFeeStructure(feeStructureId) {
+  const existingFeeStructure = await getFeeStructureByIdRecord(feeStructureId);
+
+  if (!existingFeeStructure) {
+    throw new AppError('Fee structure not found', StatusCodes.NOT_FOUND);
+  }
+
+  return deleteFeeStructureById(feeStructureId);
 }

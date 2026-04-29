@@ -850,7 +850,38 @@ async function seedSchoolSettings() {
         address: 'Varanasi, Uttar Pradesh, India',
         currency: 'INR',
         timezone: 'Asia/Kolkata',
-        receiptPrefix: 'SPS-RCPT'
+        receiptPrefix: 'SPS-RCPT',
+
+        // ✅ STAFF add karo
+        permissions: [
+          {
+            role: 'ADMIN',
+            access: {
+              feeStructure: 'full',
+              studentManagement: 'full',
+              feeCollection: 'full',
+              reports: 'full'
+            }
+          },
+          {
+            role: 'ACCOUNTS',
+            access: {
+              feeStructure: 'none',
+              studentManagement: 'full',
+              feeCollection: 'full',
+              reports: 'view'
+            }
+          },
+          {
+            role: 'STAFF',
+            access: {
+              feeStructure: 'none',
+              studentManagement: 'none',
+              feeCollection: 'none',
+              reports: 'view'
+            }
+          }
+        ]
       }
     },
     { upsert: true, new: true, setDefaultsOnInsert: true }

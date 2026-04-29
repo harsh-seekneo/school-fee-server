@@ -7,7 +7,8 @@ import {
   createFeeStructure,
   getFeeStructures,
   getFeeStructureById,
-  updateFeeStructure
+  updateFeeStructure,
+  deleteFeeStructure
 } from '../services/feeStructure.service.js';
 
 export const createFeeStructureHandler = asyncHandler(async (req, res) => {
@@ -43,4 +44,10 @@ export const updateFeeStructureHandler = asyncHandler(async (req, res) => {
   const feeStructure = await updateFeeStructure(req.params.feeStructureId, req.body);
 
   return sendSuccess(res, feeStructure, 'Fee structure updated successfully');
+});
+
+export const deleteFeeStructureHandler = asyncHandler(async (req, res) => {
+  const feeStructure = await deleteFeeStructure(req.params.feeStructureId);
+
+  return sendSuccess(res, feeStructure, 'Fee structure deleted successfully');
 });
