@@ -8,7 +8,8 @@ import {
   getFeeComponents,
   getFeeComponentById,
   updateFeeComponent,
-  deleteFeeComponent
+  deleteFeeComponent,
+  getStudentsByFeeComponentId
 } from '../services/feeComponent.service.js';
 
 export const createFeeComponentHandler = asyncHandler(async (req, res) => {
@@ -41,6 +42,15 @@ export const getFeeComponentByIdHandler = asyncHandler(async (req, res) => {
   const feeComponent = await getFeeComponentById(req.params.feeComponentId);
 
   return sendSuccess(res, feeComponent, 'Fee component fetched successfully');
+});
+
+export const getStudentsByFeeComponentIdHandler = asyncHandler(async (req, res) => {
+  const result = await getStudentsByFeeComponentId(
+    req.params.feeComponentId,
+    req.query   // search, classId, feeStatus, page, limit
+  );
+
+  return sendSuccess(res, result, 'Students fetched successfully');
 });
 
 export const updateFeeComponentHandler = asyncHandler(async (req, res) => {

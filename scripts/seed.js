@@ -41,7 +41,7 @@ function ensureNonProduction() {
   const looksLikeProd =
     nodeEnv === 'production' ||
     /prod/i.test(dbUri) ||
-    /mongodb\+srv/i.test(dbUri);
+    /mongodb\\+srv/i.test(dbUri);
 
   if (looksLikeProd && !process.env.ALLOW_SEED_IN_PRODUCTION) {
     throw new Error(
@@ -228,18 +228,12 @@ async function seedAcademicSessions() {
 
 async function seedClasses(currentSessionId) {
   const classSeed = [
-    {
-      name: 'Class 8',
-      sections: ['A', 'B']
-    },
-    {
-      name: 'Class 9',
-      sections: ['A', 'B']
-    },
-    {
-      name: 'Class 10',
-      sections: ['A', 'B']
-    }
+    { name: 'Class 6', sections: ['A', 'B', 'C'] },
+    { name: 'Class 7', sections: ['A', 'B', 'C'] },
+    { name: 'Class 8', sections: ['A', 'B', 'C'] },
+    { name: 'Class 9', sections: ['A', 'B', 'C'] },
+    { name: 'Class 10', sections: ['A', 'B', 'C'] },
+    { name: 'Class 11', sections: ['A', 'B'] }
   ];
 
   const docs = [];
@@ -274,48 +268,58 @@ async function seedClasses(currentSessionId) {
 }
 
 async function seedStudents(currentSession, classDocs) {
-  const firstNames = [
-    'Aarav',
-    'Diya',
-    'Vihaan',
-    'Ananya',
-    'Arjun',
-    'Kabir',
-    'Reyansh',
-    'Aditya',
-    'Myra',
-    'Ishaan',
-    'Sara',
-    'Rohan'
+  const maleFirstNames = [
+    'Aarav', 'Vihaan', 'Arjun', 'Kabir', 'Reyansh', 'Aditya', 'Ishaan',
+    'Rohan', 'Vivaan', 'Siddharth', 'Pranav', 'Dhruv', 'Karan', 'Nikhil',
+    'Ansh', 'Yash', 'Ritesh', 'Mohit', 'Shubham', 'Akash'
+  ];
+
+  const femaleFirstNames = [
+    'Diya', 'Ananya', 'Myra', 'Sara', 'Priya', 'Sneha', 'Pooja', 'Riya',
+    'Kavya', 'Nisha', 'Shreya', 'Tanvi', 'Khushi', 'Aisha', 'Divya',
+    'Meera', 'Swati', 'Anjali', 'Neha', 'Ruhi'
   ];
 
   const lastNames = [
-    'Sharma',
-    'Patel',
-    'Kumar',
-    'Singh',
-    'Reddy',
-    'Nair',
-    'Joshi',
-    'Mehta',
-    'Verma',
-    'Gupta'
+    'Sharma', 'Patel', 'Kumar', 'Singh', 'Reddy', 'Nair', 'Joshi',
+    'Mehta', 'Verma', 'Gupta', 'Mishra', 'Tiwari', 'Yadav', 'Pandey',
+    'Srivastava', 'Chaudhary', 'Agarwal', 'Dubey', 'Shukla', 'Tripathi'
   ];
 
-  const cities = ['Varanasi', 'Prayagraj', 'Lucknow'];
+  const parentFirstNames = [
+    'Rajesh', 'Suresh', 'Mahesh', 'Ramesh', 'Dinesh', 'Naresh', 'Mukesh',
+    'Ganesh', 'Umesh', 'Lokesh', 'Vikas', 'Sanjay', 'Ajay', 'Vijay',
+    'Ravi', 'Anil', 'Sunil', 'Kapil', 'Deepak', 'Manoj'
+  ];
+
+  const motherFirstNames = [
+    'Sunita', 'Anita', 'Kavita', 'Savita', 'Geeta', 'Seema', 'Rekha',
+    'Usha', 'Asha', 'Nisha', 'Poonam', 'Shobha', 'Lata', 'Manju',
+    'Saroj', 'Pushpa', 'Kiran', 'Meena', 'Kamla', 'Radha'
+  ];
+
+  const cities = ['Varanasi', 'Prayagraj', 'Lucknow', 'Agra', 'Kanpur', 'Meerut'];
   const states = ['Uttar Pradesh'];
 
   const students = [];
 
-  for (let i = 1; i <= 20; i += 1) {
+  for (let i = 1; i <= 40; i += 1) {
     const classDoc = classDocs[(i - 1) % classDocs.length];
-    const fullName = `${randomFrom(firstNames)} ${randomFrom(lastNames)}`;
     const gender = i % 2 === 0 ? 'FEMALE' : 'MALE';
+    const firstName = gender === 'MALE'
+      ? maleFirstNames[(i - 1) % maleFirstNames.length]
+      : femaleFirstNames[(i - 1) % femaleFirstNames.length];
+    const lastName = lastNames[(i - 1) % lastNames.length];
+    const fullName = `${firstName} ${lastName}`;
+
+    const parentFirstName = parentFirstNames[(i - 1) % parentFirstNames.length];
+    const motherFirstName = motherFirstNames[(i - 1) % motherFirstNames.length];
+    const parentName = `${parentFirstName} ${lastName}`;
+    const motherName = `${motherFirstName} ${lastName}`;
+
     const studentId = `STU${String(i).padStart(4, '0')}`;
     const admissionNumber = `ADM${String(1000 + i)}`;
     const rollNumber = `${i}`;
-    const parentName = `Parent ${i}`;
-    const motherName = `Mother ${i}`;
     const section = randomFrom(classDoc.sections);
 
     const doc = await Student.findOneAndUpdate(
@@ -332,7 +336,7 @@ async function seedStudents(currentSession, classDocs) {
           academicSessionId: currentSession._id,
           classId: classDoc._id,
           className: classDoc.name,
-          section: section.name, 
+          section: section.name,
           batchYear: new Date().getFullYear(),
           transportRouteCode: i % 3 === 0 ? `R-${i}` : '',
           transportOpted: i % 3 === 0,
@@ -426,7 +430,6 @@ async function seedFeeComponents() {
     );
 
     console.log(doc);
-    
 
     result[item.code] = doc;
   }
@@ -439,7 +442,7 @@ async function seedFeeStructures(currentSession, classDocs, feeComponents, admin
 
   for (const classDoc of classDocs) {
     // ✅ One fee structure per class, not per section
-    const code = `${classDoc.name.replace(/\s+/g, '').toUpperCase()}-${currentSession.code}`;
+    const code = `${classDoc.name.replace(/\\s+/g, '').toUpperCase()}-${currentSession.code}`;
 
     const baseItems = [
       {
@@ -519,10 +522,10 @@ async function seedAssignments(
     const student = students[i];
     const classDoc = classDocs.find((item) => String(item._id) === String(student.classId));
     const feeStructure = feeStructures.find(item =>
-  item.applicabilityType === 'STUDENT'
-    ? item.studentIds?.some(id => String(id) === String(student._id))
-    : String(item.classId) === String(classDoc._id)
-  );
+      item.applicabilityType === 'STUDENT'
+        ? item.studentIds?.some(id => String(id) === String(student._id))
+        : String(item.classId) === String(classDoc._id)
+    );
 
     const baseTuition = 25000;
     const baseAdmission = 5000;
@@ -774,7 +777,7 @@ async function seedPayments(currentSession, students, accountantUserId, seededAs
   const payments = [];
   let receiptIndex = 0;
 
-  for (let i = 0; i < Math.min(10, seededAssignments.length); i += 1) {
+  for (let i = 0; i < Math.min(20, seededAssignments.length); i += 1) {
     const seeded = seededAssignments[i];
     const assignment = seeded.assignment;
     const student = students.find((item) => String(item._id) === String(assignment.studentId));
@@ -843,18 +846,18 @@ async function seedPayments(currentSession, students, accountantUserId, seededAs
 
 async function seedSchoolSettings() {
   return SchoolSetting.findOneAndUpdate(
-    { schoolCode: 'SPS001' },
+    { schoolCode: 'APS001' },
     {
       $set: {
-        schoolName: 'Sunrise Public School',
-        schoolCode: 'SPS001',
+        schoolName: 'Akshara Public School',
+        schoolCode: 'APS001',
         logoUrl: '',
-        contactEmail: 'accounts@sunrise.edu',
+        contactEmail: 'accounts@akshara.edu.in',
         contactPhone: '9876543210',
-        address: 'Varanasi, Uttar Pradesh, India',
+        address: 'Lucknow, Uttar Pradesh, India',
         currency: 'INR',
         timezone: 'Asia/Kolkata',
-        receiptPrefix: 'SPS-RCPT',
+        receiptPrefix: 'APS-RCPT',
 
         // ✅ STAFF add karo
         permissions: [
@@ -893,9 +896,9 @@ async function seedSchoolSettings() {
 }
 
 async function printSummary(summary) {
-  console.log('\n✅ Seeding completed successfully\n');
+  console.log('\\n✅ Seeding completed successfully\\n');
   console.table(summary);
-  console.log('\n🔐 Seeded login users');
+  console.log('\\n🔐 Seeded login users');
   console.table([
     { email: 'admin@school.com', password: seedMeta.adminPassword, role: 'ADMIN' },
     { email: 'accountant@school.com', password: seedMeta.accountantPassword, role: 'ACCOUNTANT' },
@@ -925,14 +928,14 @@ async function seed() {
     feeComponents,
     users['admin@school.com']._id
   );
- const { assignments } = await seedAssignments(
-  currentSession,
-  students,
-  classDocs,
-  feeStructures,
-  feeComponents,
-  users['admin@school.com']._id
-);
+  const { assignments } = await seedAssignments(
+    currentSession,
+    students,
+    classDocs,
+    feeStructures,
+    feeComponents,
+    users['admin@school.com']._id
+  );
   const discounts = await seedDiscounts(
     currentSession,
     classDocs,
@@ -974,12 +977,12 @@ async function seed() {
 
   await mongoose.connection.close();
   console.log("complete seeding");
-  
+
   process.exit(0);
 }
 
 seed().catch(async (error) => {
-  console.error('\n❌ Seeding failed');
+  console.error('\\n❌ Seeding failed');
   console.error(error);
   await mongoose.connection.close();
   process.exit(1);

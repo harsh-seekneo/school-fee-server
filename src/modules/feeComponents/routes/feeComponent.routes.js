@@ -10,7 +10,8 @@ import {
   getFeeComponentsHandler,
   getFeeComponentByIdHandler,
   updateFeeComponentHandler,
-  deleteFeeComponentHandler
+  deleteFeeComponentHandler,
+  getStudentsByFeeComponentIdHandler
 } from '../controllers/feeComponent.controller.js';
 
 import {
@@ -46,6 +47,14 @@ router.get(
   feeComponentIdParamValidator,
   validateMiddleware,
   getFeeComponentByIdHandler
+);
+
+router.get(
+  '/:feeComponentId/students',
+  authorizeMiddleware([permissions.feeComponents.read]),
+  feeComponentIdParamValidator,
+  validateMiddleware,
+  getStudentsByFeeComponentIdHandler  // ← naam update karo
 );
 
 router.patch(

@@ -10,7 +10,8 @@ import {
   getFeeComponentByCode,
   getFeeComponents as getFeeComponentRecords,
   updateFeeComponentById,
-  deleteFeeComponentById
+  deleteFeeComponentById,
+  getStudentsByFeeComponentRecord
 } from '../repositories/feeComponent.repository.js';
 
 
@@ -86,6 +87,33 @@ export async function getFeeComponentById(feeComponentId) {
 
   return feeComponent;
 }
+
+
+export async function getStudentsByFeeComponentId(feeComponentId, query) {
+  const {
+    search   = '',
+    classId  = 'ALL',
+    feeStatus = 'ALL',
+    page     = 1,
+    limit    = 10
+  } = query;
+
+  const result = await getStudentsByFeeComponentRecord(feeComponentId, {
+    search,
+    classId,
+    feeStatus,
+    page: Number(page),
+    limit: Number(limit)
+  });
+
+  if (!result) {
+    throw new AppError('Fee component not found', StatusCodes.NOT_FOUND);
+  }
+
+  return result;
+}
+
+
 
 
 export async function updateFeeComponent(feeComponentId, payload) {
