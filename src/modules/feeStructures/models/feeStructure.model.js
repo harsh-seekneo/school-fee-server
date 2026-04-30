@@ -53,15 +53,7 @@ const feeStructureSchema = new Schema(
       required: true,
       index: true
     },
-    installmentAllowed: {
-      type: Boolean,
-      default: false
-    },
-    installmentCount: {
-      type: Number,
-      default: 1,
-      min: 1
-    },
+    
     dueDate: {
       type: Date,
       default: null

@@ -1,6 +1,5 @@
 import StudentFeeAssignment from '../models/studentFeeAssignment.model.js';
 import StudentFeeAssignmentComponent from '../models/studentFeeAssignmentComponent.model.js';
-import Installment from '../models/installment.model.js';
 
 export async function createStudentFeeAssignment(payload, options = {}) {
   return StudentFeeAssignment.create([payload], options).then((docs) => docs[0]);
@@ -10,9 +9,7 @@ export async function createStudentFeeAssignmentComponents(payloads, options = {
   return StudentFeeAssignmentComponent.insertMany(payloads, options);
 }
 
-export async function createInstallments(payloads, options = {}) {
-  return Installment.insertMany(payloads, options);
-}
+
 
 export async function getStudentFeeAssignmentById(assignmentId) {
   return StudentFeeAssignment.findById(assignmentId)
@@ -67,17 +64,13 @@ export async function getAssignmentComponents(assignmentId) {
     .sort({ createdAt: 1 });
 }
 
-export async function getInstallments(assignmentId) {
-  return Installment.find({ assignmentId }).sort({ installmentNo: 1 });
-}
+
 
 export async function deleteAssignmentComponents(assignmentId, options = {}) {
   return StudentFeeAssignmentComponent.deleteMany({ assignmentId }, options);
 }
 
-export async function deleteInstallments(assignmentId, options = {}) {
-  return Installment.deleteMany({ assignmentId }, options);
-}
+
 
 export async function getStudentFeeSnapshots(studentIds = []) {
   if (!studentIds.length) {

@@ -32,6 +32,7 @@ const studentFeeAssignmentSchema = new Schema(
       required: true,
       index: true
     },
+    additionalFeeStructureIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'FeeStructure' }],
     assignmentSource: {
       type: String,
       enum: Object.values(studentFeeAssignmentSources),

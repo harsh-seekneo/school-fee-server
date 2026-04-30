@@ -17,10 +17,8 @@ import {
   getStudentFeeAssignments,
   getStudentFeeAssignmentById,
   getAssignmentComponents,
-  getInstallments,
   updateStudentFeeAssignmentById
 } from '../../studentFeeAssignments/repositories/studentFeeAssignment.repository.js';
-import Installment from '../../studentFeeAssignments/models/installment.model.js';
 import StudentFeeAssignmentComponent from '../../studentFeeAssignments/models/studentFeeAssignmentComponent.model.js';
 
 import {
@@ -161,42 +159,7 @@ async function recalculateAssignmentSummary(assignmentId, session) {
   return updated;
 }
 
-async function recalculateInstallments(assignmentId, session) {
-  const assignment = await getStudentFeeAssignmentById(assignmentId);
-  const installments = await Installment.find({ assignmentId }).sort({ installmentNo: 1 }).session(session);
 
-  if (!assignment || !installments.length) {
-    return;
-  }
-
-  let remainingPaid = normalizeMoney(assignment.amountPaid || 0);
-
-  for (const installment of installments) {
-    const installmentAmount = normalizeMoney(installment.amount || 0);
-    const appliedPaid = Math.min(remainingPaid, installmentAmount);
-    const amountDue = normalizeMoney(Math.max(0, installmentAmount - appliedPaid));
-
-    await Installment.findByIdAndUpdate(
-      installment._id,
-      {
-        amountPaid: normalizeMoney(appliedPaid),
-        amountDue,
-        status: getInstallmentStatus({
-          amountDue,
-          amountPaid: appliedPaid,
-          dueDate: installment.dueDate
-        })
-      },
-      {
-        new: true,
-        runValidators: true,
-        session
-      }
-    );
-
-    remainingPaid = normalizeMoney(Math.max(0, remainingPaid - appliedPaid));
-  }
-}
 
 async function validateStudentAndAssignments(studentId, manualAllocations = []) {
   const student = await getStudentById(studentId);

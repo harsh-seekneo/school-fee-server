@@ -1,59 +1,63 @@
 /* eslint-disable no-console */
-import mongoose from 'mongoose';
-import bcrypt from 'bcryptjs';
-import dotenv from 'dotenv';
+import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
+import dotenv from "dotenv";
 
 dotenv.config();
 
-import connectDb from '../src/config/db.js';
+import connectDb from "../src/config/db.js";
+import User from "../src/modules/users/models/user.model.js";
+import Role from "../src/modules/roles/models/role.model.js";
+import AcademicSession from "../src/modules/academicSessions/models/academicSession.model.js";
+import ClassModel from "../src/modules/classes/models/class.model.js";
+import Student from "../src/modules/students/models/student.model.js";
+import StudentSequence from "../src/modules/students/models/studentSequence.model.js";
+import FeeComponent from "../src/modules/feeComponents/models/feeComponent.model.js";
+import FeeStructure from "../src/modules/feeStructures/models/feeStructure.model.js";
+import FeeStructureComponent from "../src/modules/feeStructures/models/feeStructureComponent.model.js";
+import StudentFeeAssignment from "../src/modules/studentFeeAssignments/models/studentFeeAssignment.model.js";
+import StudentFeeAssignmentComponent from "../src/modules/studentFeeAssignments/models/studentFeeAssignmentComponent.model.js";
+import Discount from "../src/modules/discounts/models/discount.model.js";
+import StudentDiscountApplication from "../src/modules/discounts/models/studentDiscountApplication.model.js";
+import PaymentTransaction from "../src/modules/payments/models/paymentTransaction.model.js";
+import PaymentAllocation from "../src/modules/payments/models/paymentAllocation.model.js";
+import SchoolSetting from "../src/modules/settings/models/schoolSetting.model.js";
+import { permissions } from "../src/common/constants/permission.constants.js";
 
-import User from '../src/modules/users/models/user.model.js';
-import Role from '../src/modules/roles/models/role.model.js';
-import AcademicSession from '../src/modules/academicSessions/models/academicSession.model.js';
-import ClassModel from '../src/modules/classes/models/class.model.js';
-import Student from '../src/modules/students/models/student.model.js';
-import StudentSequence from '../src/modules/students/models/studentSequence.model.js';
-import FeeComponent from '../src/modules/feeComponents/models/feeComponent.model.js';
-import FeeStructure from '../src/modules/feeStructures/models/feeStructure.model.js';
-import FeeStructureComponent from '../src/modules/feeStructures/models/feeStructureComponent.model.js';
-import StudentFeeAssignment from '../src/modules/studentFeeAssignments/models/studentFeeAssignment.model.js';
-import StudentFeeAssignmentComponent from '../src/modules/studentFeeAssignments/models/studentFeeAssignmentComponent.model.js';
-import Discount from '../src/modules/discounts/models/discount.model.js';
-import StudentDiscountApplication from '../src/modules/discounts/models/studentDiscountApplication.model.js';
-import PaymentTransaction from '../src/modules/payments/models/paymentTransaction.model.js';
-import PaymentAllocation from '../src/modules/payments/models/paymentAllocation.model.js';
-import Installment from '../src/modules/studentFeeAssignments/models/installment.model.js';
-import SchoolSetting from '../src/modules/settings/models/schoolSetting.model.js';
-import { permissions } from '../src/common/constants/permission.constants.js';
+// ─── CLI flags ───────────────────────────────────────────────────
+const shouldDrop = process.argv.includes("--drop");
 
-const shouldDrop = process.argv.includes('--drop');
-
+// ─── Default seed credentials ────────────────────────────────────
 const seedMeta = {
-  adminPassword: 'Admin@12345',
-  accountantPassword: 'Accountant@12345',
-  staffPassword: 'Staff@12345'
+  adminPassword: "Admin@12345",
+  accountantPassword: "Accountant@12345",
+  staffPassword: "Staff@12345",
 };
 
+// ─────────────────────────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────────────────────────
 function ensureNonProduction() {
-  const dbUri = process.env.MONGODB_URI || '';
-  const nodeEnv = process.env.NODE_ENV || 'development';
+  const dbUri = process.env.MONGODB_URI || "";
+  const nodeEnv = process.env.NODE_ENV || "development";
 
   const looksLikeProd =
-    nodeEnv === 'production' ||
+    nodeEnv === "production" ||
     /prod/i.test(dbUri) ||
-    /mongodb\\+srv/i.test(dbUri);
+    /mongodb\+srv/i.test(dbUri);
 
   if (looksLikeProd && !process.env.ALLOW_SEED_IN_PRODUCTION) {
     throw new Error(
-      'Seeding blocked: production-like environment detected. Set ALLOW_SEED_IN_PRODUCTION=true only if intentional.'
+      "Seeding blocked: production-like environment detected. " +
+        "Set ALLOW_SEED_IN_PRODUCTION=true only if intentional.",
     );
   }
 }
 
 function nowPlusDays(days) {
-  const date = new Date();
-  date.setDate(date.getDate() + days);
-  return date;
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return d;
 }
 
 function randomFrom(list) {
@@ -61,17 +65,18 @@ function randomFrom(list) {
 }
 
 function receiptNumber(index) {
-  const year = new Date().getFullYear();
-  return `RCPT-${year}-${String(index + 1).padStart(6, '0')}`;
+  return `RCPT-${new Date().getFullYear()}-${String(index + 1).padStart(6, "0")}`;
 }
 
+// ─────────────────────────────────────────────────────────────────
+// RESET
+// ─────────────────────────────────────────────────────────────────
 async function resetCollections() {
   const collections = [
     PaymentAllocation,
     PaymentTransaction,
     StudentDiscountApplication,
     Discount,
-    Installment,
     StudentFeeAssignmentComponent,
     StudentFeeAssignment,
     FeeStructureComponent,
@@ -83,23 +88,26 @@ async function resetCollections() {
     AcademicSession,
     User,
     Role,
-    SchoolSetting
+    SchoolSetting,
   ];
-
   for (const model of collections) {
     await model.deleteMany({});
   }
+  console.log("🗑  All collections cleared");
 }
 
+// ─────────────────────────────────────────────────────────────────
+// ROLES
+// ─────────────────────────────────────────────────────────────────
 async function seedRoles() {
   const roleDocs = [
     {
-      name: 'ADMIN',
-      permissions: ['*'],
-      isActive: true
+      name: "ADMIN",
+      permissions: ["*"],
+      isActive: true,
     },
     {
-      name: 'ACCOUNTANT',
+      name: "ACCOUNTANT",
       permissions: [
         permissions.students.read,
         permissions.classes.read,
@@ -110,64 +118,60 @@ async function seedRoles() {
         permissions.payments.read,
         permissions.payments.reverse,
         permissions.reports.read,
-        permissions.settings.read
+        permissions.settings.read,
       ],
-      isActive: true
+      isActive: true,
     },
     {
-      name: 'STAFF',
-      permissions: [
-        permissions.students.read,
-        permissions.reports.read
-      ],
-      isActive: true
-    }
+      name: "STAFF",
+      permissions: [permissions.students.read, permissions.reports.read],
+      isActive: true,
+    },
   ];
 
   const result = {};
-
   for (const role of roleDocs) {
     const doc = await Role.findOneAndUpdate(
       { name: role.name },
       { $set: role },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     );
     result[role.name] = doc;
   }
-
   return result;
 }
 
+// ─────────────────────────────────────────────────────────────────
+// USERS
+// ─────────────────────────────────────────────────────────────────
 async function seedUsers(roles) {
   const users = [
     {
-      fullName: 'Admin User',
-      email: 'admin@school.com',
-      phone: '9999999991',
+      fullName: "Admin User",
+      email: "admin@school.com",
+      phone: "9999999991",
       password: seedMeta.adminPassword,
-      roleId: roles.ADMIN._id
+      roleId: roles.ADMIN._id,
     },
     {
-      fullName: 'Accounts Manager',
-      email: 'accountant@school.com',
-      phone: '9999999992',
+      fullName: "Accounts Manager",
+      email: "accountant@school.com",
+      phone: "9999999992",
       password: seedMeta.accountantPassword,
-      roleId: roles.ACCOUNTANT._id
+      roleId: roles.ACCOUNTANT._id,
     },
     {
-      fullName: 'School Staff',
-      email: 'staff@school.com',
-      phone: '9999999993',
+      fullName: "School Staff",
+      email: "staff@school.com",
+      phone: "9999999993",
       password: seedMeta.staffPassword,
-      roleId: roles.STAFF._id
-    }
+      roleId: roles.STAFF._id,
+    },
   ];
 
   const result = {};
-
   for (const item of users) {
     const passwordHash = await bcrypt.hash(item.password, 12);
-
     const doc = await User.findOneAndUpdate(
       { email: item.email },
       {
@@ -178,73 +182,72 @@ async function seedUsers(roles) {
           passwordHash,
           roleId: item.roleId,
           isActive: true,
-          lastLoginAt: null
-        }
+          lastLoginAt: null,
+        },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     );
-
     result[item.email] = doc;
   }
-
   return result;
 }
 
+// ─────────────────────────────────────────────────────────────────
+// ACADEMIC SESSIONS
+// ─────────────────────────────────────────────────────────────────
 async function seedAcademicSessions() {
-  const currentYear = new Date().getFullYear();
-
+  const y = new Date().getFullYear();
   const sessionDocs = [
     {
-      name: `${currentYear}-${currentYear + 1}`,
-      code: `AY${currentYear}${currentYear + 1}`,
-      startDate: new Date(`${currentYear}-04-01`),
-      endDate: new Date(`${currentYear + 1}-03-31`),
+      name: `${y}-${y + 1}`,
+      code: `AY${y}${y + 1}`,
+      startDate: new Date(`${y}-04-01`),
+      endDate: new Date(`${y + 1}-03-31`),
       isCurrent: true,
-      status: 'ACTIVE'
+      status: "ACTIVE",
     },
     {
-      name: `${currentYear - 1}-${currentYear}`,
-      code: `AY${currentYear - 1}${currentYear}`,
-      startDate: new Date(`${currentYear - 1}-04-01`),
-      endDate: new Date(`${currentYear}-03-31`),
+      name: `${y - 1}-${y}`,
+      code: `AY${y - 1}${y}`,
+      startDate: new Date(`${y - 1}-04-01`),
+      endDate: new Date(`${y}-03-31`),
       isCurrent: false,
-      status: 'CLOSED'
-    }
+      status: "CLOSED",
+    },
   ];
 
   const result = {};
-
   for (const item of sessionDocs) {
     const doc = await AcademicSession.findOneAndUpdate(
       { code: item.code },
       { $set: item },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     );
     result[item.code] = doc;
   }
-
   return result;
 }
 
+// ─────────────────────────────────────────────────────────────────
+// CLASSES
+// ─────────────────────────────────────────────────────────────────
 async function seedClasses(currentSessionId) {
   const classSeed = [
-    { name: 'Class 6', sections: ['A', 'B', 'C'] },
-    { name: 'Class 7', sections: ['A', 'B', 'C'] },
-    { name: 'Class 8', sections: ['A', 'B', 'C'] },
-    { name: 'Class 9', sections: ['A', 'B', 'C'] },
-    { name: 'Class 10', sections: ['A', 'B', 'C'] },
-    { name: 'Class 11', sections: ['A', 'B'] }
+    { name: "Class 6", sections: ["A", "B", "C"] },
+    { name: "Class 7", sections: ["A", "B", "C"] },
+    { name: "Class 8", sections: ["A", "B", "C"] },
+    { name: "Class 9", sections: ["A", "B", "C"] },
+    { name: "Class 10", sections: ["A", "B", "C"] },
+    { name: "Class 11", sections: ["A", "B"] },
   ];
 
   const docs = [];
-
   for (let i = 0; i < classSeed.length; i += 1) {
     const item = classSeed[i];
-
-    const sections = item.sections.map((sec, index) => ({
+    const sections = item.sections.map((sec, idx) => ({
       name: sec,
-      displayOrder: index + 1,
-      isActive: true
+      displayOrder: idx + 1,
+      isActive: true,
     }));
 
     const doc = await ClassModel.findOneAndUpdate(
@@ -255,309 +258,499 @@ async function seedClasses(currentSessionId) {
           sections,
           displayOrder: i + 1,
           academicSessionId: currentSessionId,
-          isActive: true
-        }
+          isActive: true,
+        },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     );
-
     docs.push(doc);
   }
-
   return docs;
 }
 
+// ─────────────────────────────────────────────────────────────────
+// STUDENTS
+// ─────────────────────────────────────────────────────────────────
 async function seedStudents(currentSession, classDocs) {
   const maleFirstNames = [
-    'Aarav', 'Vihaan', 'Arjun', 'Kabir', 'Reyansh', 'Aditya', 'Ishaan',
-    'Rohan', 'Vivaan', 'Siddharth', 'Pranav', 'Dhruv', 'Karan', 'Nikhil',
-    'Ansh', 'Yash', 'Ritesh', 'Mohit', 'Shubham', 'Akash'
+    "Aarav",
+    "Vihaan",
+    "Arjun",
+    "Kabir",
+    "Reyansh",
+    "Aditya",
+    "Ishaan",
+    "Rohan",
+    "Vivaan",
+    "Siddharth",
+    "Pranav",
+    "Dhruv",
+    "Karan",
+    "Nikhil",
+    "Ansh",
+    "Yash",
+    "Ritesh",
+    "Mohit",
+    "Shubham",
+    "Akash",
   ];
-
   const femaleFirstNames = [
-    'Diya', 'Ananya', 'Myra', 'Sara', 'Priya', 'Sneha', 'Pooja', 'Riya',
-    'Kavya', 'Nisha', 'Shreya', 'Tanvi', 'Khushi', 'Aisha', 'Divya',
-    'Meera', 'Swati', 'Anjali', 'Neha', 'Ruhi'
+    "Diya",
+    "Ananya",
+    "Myra",
+    "Sara",
+    "Priya",
+    "Sneha",
+    "Pooja",
+    "Riya",
+    "Kavya",
+    "Nisha",
+    "Shreya",
+    "Tanvi",
+    "Khushi",
+    "Aisha",
+    "Divya",
+    "Meera",
+    "Swati",
+    "Anjali",
+    "Neha",
+    "Ruhi",
   ];
-
   const lastNames = [
-    'Sharma', 'Patel', 'Kumar', 'Singh', 'Reddy', 'Nair', 'Joshi',
-    'Mehta', 'Verma', 'Gupta', 'Mishra', 'Tiwari', 'Yadav', 'Pandey',
-    'Srivastava', 'Chaudhary', 'Agarwal', 'Dubey', 'Shukla', 'Tripathi'
+    "Sharma",
+    "Patel",
+    "Kumar",
+    "Singh",
+    "Reddy",
+    "Nair",
+    "Joshi",
+    "Mehta",
+    "Verma",
+    "Gupta",
+    "Mishra",
+    "Tiwari",
+    "Yadav",
+    "Pandey",
+    "Srivastava",
+    "Chaudhary",
+    "Agarwal",
+    "Dubey",
+    "Shukla",
+    "Tripathi",
   ];
-
   const parentFirstNames = [
-    'Rajesh', 'Suresh', 'Mahesh', 'Ramesh', 'Dinesh', 'Naresh', 'Mukesh',
-    'Ganesh', 'Umesh', 'Lokesh', 'Vikas', 'Sanjay', 'Ajay', 'Vijay',
-    'Ravi', 'Anil', 'Sunil', 'Kapil', 'Deepak', 'Manoj'
+    "Rajesh",
+    "Suresh",
+    "Mahesh",
+    "Ramesh",
+    "Dinesh",
+    "Naresh",
+    "Mukesh",
+    "Ganesh",
+    "Umesh",
+    "Lokesh",
+    "Vikas",
+    "Sanjay",
+    "Ajay",
+    "Vijay",
+    "Ravi",
+    "Anil",
+    "Sunil",
+    "Kapil",
+    "Deepak",
+    "Manoj",
   ];
-
   const motherFirstNames = [
-    'Sunita', 'Anita', 'Kavita', 'Savita', 'Geeta', 'Seema', 'Rekha',
-    'Usha', 'Asha', 'Nisha', 'Poonam', 'Shobha', 'Lata', 'Manju',
-    'Saroj', 'Pushpa', 'Kiran', 'Meena', 'Kamla', 'Radha'
+    "Sunita",
+    "Anita",
+    "Kavita",
+    "Savita",
+    "Geeta",
+    "Seema",
+    "Rekha",
+    "Usha",
+    "Asha",
+    "Nisha",
+    "Poonam",
+    "Shobha",
+    "Lata",
+    "Manju",
+    "Saroj",
+    "Pushpa",
+    "Kiran",
+    "Meena",
+    "Kamla",
+    "Radha",
   ];
-
-  const cities = ['Varanasi', 'Prayagraj', 'Lucknow', 'Agra', 'Kanpur', 'Meerut'];
-  const states = ['Uttar Pradesh'];
+  const cities = [
+    "Varanasi",
+    "Prayagraj",
+    "Lucknow",
+    "Agra",
+    "Kanpur",
+    "Meerut",
+  ];
 
   const students = [];
 
   for (let i = 1; i <= 40; i += 1) {
     const classDoc = classDocs[(i - 1) % classDocs.length];
-    const gender = i % 2 === 0 ? 'FEMALE' : 'MALE';
-    const firstName = gender === 'MALE'
-      ? maleFirstNames[(i - 1) % maleFirstNames.length]
-      : femaleFirstNames[(i - 1) % femaleFirstNames.length];
+    const gender = i % 2 === 0 ? "FEMALE" : "MALE";
+    const firstName =
+      gender === "MALE"
+        ? maleFirstNames[(i - 1) % maleFirstNames.length]
+        : femaleFirstNames[(i - 1) % femaleFirstNames.length];
     const lastName = lastNames[(i - 1) % lastNames.length];
-    const fullName = `${firstName} ${lastName}`;
-
-    const parentFirstName = parentFirstNames[(i - 1) % parentFirstNames.length];
-    const motherFirstName = motherFirstNames[(i - 1) % motherFirstNames.length];
-    const parentName = `${parentFirstName} ${lastName}`;
-    const motherName = `${motherFirstName} ${lastName}`;
-
-    const studentId = `STU${String(i).padStart(4, '0')}`;
-    const admissionNumber = `ADM${String(1000 + i)}`;
-    const rollNumber = `${i}`;
+    const parentName = `${parentFirstNames[(i - 1) % parentFirstNames.length]} ${lastName}`;
+    const motherName = `${motherFirstNames[(i - 1) % motherFirstNames.length]} ${lastName}`;
     const section = randomFrom(classDoc.sections);
 
     const doc = await Student.findOneAndUpdate(
-      { studentId },
+      { studentId: `STU${String(i).padStart(4, "0")}` },
       {
         $set: {
-          studentId,
-          admissionNumber,
-          rollNumber,
-          fullName,
+          studentId: `STU${String(i).padStart(4, "0")}`,
+          admissionNumber: `ADM${String(1000 + i)}`,
+          rollNumber: `${i}`,
+          fullName: `${firstName} ${lastName}`,
           gender,
-          dateOfBirth: new Date(2010, (i % 12), (i % 28) + 1),
+          dateOfBirth: new Date(2010, i % 12, (i % 28) + 1),
           admissionDate: new Date(currentSession.startDate),
           academicSessionId: currentSession._id,
           classId: classDoc._id,
           className: classDoc.name,
           section: section.name,
           batchYear: new Date().getFullYear(),
-          transportRouteCode: i % 3 === 0 ? `R-${i}` : '',
+          transportRouteCode: i % 3 === 0 ? `R-${i}` : "",
           transportOpted: i % 3 === 0,
           lastYearBalance: i % 4 === 0 ? 2000 : 0,
-          profileStatus: 'ACTIVE',
+          profileStatus: "ACTIVE",
           parentName,
           motherName,
           parentContact: `98${String(10000000 + i).slice(-8)}`,
           motherContact: `97${String(10000000 + i).slice(-8)}`,
           addressLine: `Street ${i}`,
           city: randomFrom(cities),
-          state: randomFrom(states),
+          state: "Uttar Pradesh",
           postalCode: `221${String(100 + i).slice(-3)}`,
-          isActive: true
-        }
+          isActive: true,
+        },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     );
-
     students.push(doc);
   }
-
   return students;
 }
 
+// ─────────────────────────────────────────────────────────────────
+// FEE COMPONENTS
+// ─────────────────────────────────────────────────────────────────
 async function seedFeeComponents() {
   const components = [
     {
-      code: 'TUITION',
-      name: 'Tuition Fee',
+      code: "TUITION",
+      name: "Tuition Fee",
       defaultAmount: 25000,
-      category: 'TUITION',
-      recurrenceType: 'MONTHLY',
+      category: "TUITION",
+      recurrenceType: "MONTHLY",
       isOptional: false,
-      isActive: true
+      isActive: true,
     },
     {
-      code: 'ADMISSION',
-      name: 'Admission Fee',
+      code: "ADMISSION",
+      name: "Admission Fee",
       defaultAmount: 5000,
-      category: 'ADMISSION',
-      recurrenceType: 'ONE_TIME',
+      category: "ADMISSION",
+      recurrenceType: "ONE_TIME",
       isOptional: false,
-      isActive: true
+      isActive: true,
     },
     {
-      code: 'EXAM',
-      name: 'Exam Fee',
+      code: "EXAM",
+      name: "Exam Fee",
       defaultAmount: 3000,
-      category: 'EXAM',
-      recurrenceType: 'QUARTERLY',
+      category: "EXAM",
+      recurrenceType: "QUARTERLY",
       isOptional: false,
-      isActive: true
+      isActive: true,
     },
     {
-      code: 'TRANSPORT',
-      name: 'Transport Fee',
+      code: "TRANSPORT",
+      name: "Transport Fee",
       defaultAmount: 4000,
-      category: 'TRANSPORT',
-      recurrenceType: 'MONTHLY',
+      category: "TRANSPORT",
+      recurrenceType: "MONTHLY",
       isOptional: true,
-      isActive: true
+      isActive: true,
     },
     {
-      code: 'FINE',
-      name: 'Fine',
+      code: "FINE",
+      name: "Fine",
       defaultAmount: 0,
-      category: 'FINE',
-      recurrenceType: 'ONE_TIME',
+      category: "FINE",
+      recurrenceType: "ONE_TIME",
       isOptional: true,
-      isActive: true
+      isActive: true,
     },
     {
-      code: 'SPORTS',
-      name: 'Sports Fee',
+      code: "SPORTS",
+      name: "Sports Fee",
       defaultAmount: 2000,
-      category: 'SPORTS',
-      recurrenceType: 'ONE_TIME',
+      category: "SPORTS",
+      recurrenceType: "ONE_TIME",
       isOptional: true,
-      isActive: true
-    }
+      isActive: true,
+    },
   ];
 
   const result = {};
-
   for (const item of components) {
     const doc = await FeeComponent.findOneAndUpdate(
       { code: item.code },
       { $set: item },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     );
-
-    console.log(doc);
-
     result[item.code] = doc;
   }
-
   return result;
 }
 
-async function seedFeeStructures(currentSession, classDocs, feeComponents, adminUserId) {
+// ─────────────────────────────────────────────────────────────────
+// FEE STRUCTURES
+// CLASS-level  → one per class  (Tuition + Admission + Exam)
+// STUDENT-level→ one add-on for first 3 students
+//                (Sports + Transport + Exam[duplicate — to test skip])
+// ─────────────────────────────────────────────────────────────────
+async function seedFeeStructures(
+  currentSession,
+  classDocs,
+  feeComponents,
+  adminUserId,
+  students,
+) {
   const structures = [];
 
+  // ── CLASS-level structures ────────────────────────────────────
   for (const classDoc of classDocs) {
-    // ✅ One fee structure per class, not per section
-    const code = `${classDoc.name.replace(/\\s+/g, '').toUpperCase()}-${currentSession.code}`;
+    const code = `${classDoc.name.replace(/\s+/g, "").toUpperCase()}-${currentSession.code}`;
 
     const baseItems = [
       {
         feeComponentId: feeComponents.TUITION._id,
-        componentName: 'Tuition Fee',
-        amount: 25000
+        componentName: "Tuition Fee",
+        amount: 25000,
       },
       {
         feeComponentId: feeComponents.ADMISSION._id,
-        componentName: 'Admission Fee',
-        amount: 5000
+        componentName: "Admission Fee",
+        amount: 5000,
       },
       {
         feeComponentId: feeComponents.EXAM._id,
-        componentName: 'Exam Fee',
-        amount: 3000
-      }
+        componentName: "Exam Fee",
+        amount: 3000,
+      },
     ];
-
-    const totalAmount = baseItems.reduce((sum, item) => sum + item.amount, 0);
 
     const structureDoc = await FeeStructure.findOneAndUpdate(
       { code },
       {
         $set: {
-          name: `${classDoc.name} Fee Structure`, // ✅ No section in name
+          name: `${classDoc.name} Fee Structure`,
           code,
           academicSessionId: currentSession._id,
-          applicabilityType: 'CLASS',
+          applicabilityType: "CLASS",
           classId: classDoc._id,
           studentIds: [],
-          frequency: 'MONTHLY',
-          installmentAllowed: true,
-          installmentCount: 3,
+          frequency: "MONTHLY",
+          installmentAllowed: false,
           dueDate: nowPlusDays(15),
-          totalAmount,
-          status: 'ACTIVE',
-          notes: 'Seeded fee structure',
-          createdBy: adminUserId
-        }
+          totalAmount: baseItems.reduce((s, c) => s + c.amount, 0),
+          status: "ACTIVE",
+          notes: "Seeded class-level fee structure",
+          createdBy: adminUserId,
+        },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     );
 
-    await FeeStructureComponent.deleteMany({ feeStructureId: structureDoc._id });
-
-    const componentPayloads = baseItems.map((item, index) => ({
+    await FeeStructureComponent.deleteMany({
       feeStructureId: structureDoc._id,
-      feeComponentId: item.feeComponentId,
-      componentName: item.componentName,
-      amount: item.amount,
-      displayOrder: index + 1,
-      isOptional: false
-    }));
-
-    await FeeStructureComponent.insertMany(componentPayloads);
+    });
+    await FeeStructureComponent.insertMany(
+      baseItems.map((item, idx) => ({
+        feeStructureId: structureDoc._id,
+        feeComponentId: item.feeComponentId,
+        componentName: item.componentName,
+        amount: item.amount,
+        displayOrder: idx + 1,
+        isOptional: false,
+      })),
+    );
 
     structures.push(structureDoc);
   }
 
+  // ── STUDENT-level add-on structure (first 3 students) ─────────
+  // SPORTS + TRANSPORT → will be ADDED  (new components)
+  // EXAM               → will be SKIPPED (duplicate — class has it already)
+  const targetStudents = students.slice(0, 3);
+
+  const addonItems = [
+    {
+      feeComponentId: feeComponents.SPORTS._id,
+      componentName: "Sports Fee",
+      amount: 2000,
+    },
+    {
+      feeComponentId: feeComponents.TRANSPORT._id,
+      componentName: "Transport Fee",
+      amount: 4000,
+    },
+    {
+      feeComponentId: feeComponents.EXAM._id,
+      componentName: "Exam Fee",
+      amount: 3000,
+    }, // intentional duplicate
+  ];
+
+  const addonCode = `STUDENT-ADDON-${currentSession.code}`;
+
+  const studentStructureDoc = await FeeStructure.findOneAndUpdate(
+    { code: addonCode },
+    {
+      $set: {
+        name: "Student Add-On Fee Structure",
+        code: addonCode,
+        academicSessionId: currentSession._id,
+        applicabilityType: "STUDENT",
+        classId: null,
+        studentIds: targetStudents.map((s) => s._id),
+        frequency: "ONE_TIME",
+        installmentAllowed: false,
+        dueDate: nowPlusDays(30),
+        totalAmount: addonItems.reduce((s, c) => s + c.amount, 0),
+        status: "ACTIVE",
+        notes:
+          "Student-specific add-on (Sports + Transport). Exam is intentional duplicate to verify skip logic.",
+        createdBy: adminUserId,
+      },
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  );
+
+  await FeeStructureComponent.deleteMany({
+    feeStructureId: studentStructureDoc._id,
+  });
+  await FeeStructureComponent.insertMany(
+    addonItems.map((item, idx) => ({
+      feeStructureId: studentStructureDoc._id,
+      feeComponentId: item.feeComponentId,
+      componentName: item.componentName,
+      amount: item.amount,
+      displayOrder: idx + 1,
+      isOptional: false,
+    })),
+  );
+
+  structures.push(studentStructureDoc);
+
   return structures;
 }
 
+// ─────────────────────────────────────────────────────────────────
+// ASSIGNMENTS  ← main change is here
+// ─────────────────────────────────────────────────────────────────
 async function seedAssignments(
   currentSession,
   students,
   classDocs,
   feeStructures,
-  feeComponents,
-  adminUserId
+  adminUserId,
 ) {
   const assignments = [];
   const assignmentComponents = [];
-  const installments = [];
 
   for (let i = 0; i < students.length; i += 1) {
     const student = students[i];
-    const classDoc = classDocs.find((item) => String(item._id) === String(student.classId));
-    const feeStructure = feeStructures.find(item =>
-      item.applicabilityType === 'STUDENT'
-        ? item.studentIds?.some(id => String(id) === String(student._id))
-        : String(item.classId) === String(classDoc._id)
+    const classDoc = classDocs.find(
+      (c) => String(c._id) === String(student.classId),
     );
 
-    const baseTuition = 25000;
-    const baseAdmission = 5000;
-    const baseExam = 3000;
+    // ── 1. Primary: class-level structure ──────────────────────
+    const primaryStructure = feeStructures.find(
+      (s) =>
+        s.applicabilityType === "CLASS" &&
+        String(s.classId) === String(classDoc._id),
+    );
+
+    if (!primaryStructure) {
+      console.warn(
+        `⚠ No class structure for ${classDoc.name} — skipping ${student.studentId}`,
+      );
+      continue;
+    }
+
+    // ── 2. Additional: student-specific structures ──────────────
+    const additionalStructures = feeStructures.filter(
+      (s) =>
+        s.applicabilityType === "STUDENT" &&
+        s.studentIds?.some((id) => String(id) === String(student._id)),
+    );
+
+    // ── 3. Fetch components from DB ─────────────────────────────
+    const primaryComponents = await FeeStructureComponent.find({
+      feeStructureId: primaryStructure._id,
+    }).lean();
+
+    const additionalComponents =
+      additionalStructures.length > 0
+        ? await FeeStructureComponent.find({
+            feeStructureId: { $in: additionalStructures.map((s) => s._id) },
+          }).lean()
+        : [];
+
+    // ── 4. Merge — primary gets priority, duplicates skipped ────
+    const seen = new Set();
+    const mergedComponents = [
+      ...primaryComponents,
+      ...additionalComponents,
+    ].filter((comp) => {
+      const key = String(comp.feeComponentId);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+
+    // ── 5. Amount calculations ──────────────────────────────────
     const lastYearBalance = student.lastYearBalance || 0;
-    const grossAmount = baseTuition + baseAdmission + baseExam + lastYearBalance;
+    const grossAmount =
+      mergedComponents.reduce((sum, c) => sum + c.amount, 0) + lastYearBalance;
     const discountAmount = i % 5 === 0 ? 2000 : 0;
     const fineAmount = i % 6 === 0 ? 500 : 0;
     const netAmount = grossAmount - discountAmount + fineAmount;
-    const amountPaid = i % 4 === 0 ? netAmount : i % 3 === 0 ? Math.floor(netAmount * 0.5) : 0;
+    const amountPaid =
+      i % 4 === 0 ? netAmount : i % 3 === 0 ? Math.floor(netAmount * 0.5) : 0;
     const amountDue = netAmount - amountPaid;
-
     const status =
-      amountDue <= 0
-        ? 'PAID'
-        : amountPaid > 0
-          ? 'PARTIAL'
-          : 'PENDING';
+      amountDue <= 0 ? "PAID" : amountPaid > 0 ? "PARTIAL" : "PENDING";
 
+    // ── 6. Upsert StudentFeeAssignment ──────────────────────────
     const assignmentDoc = await StudentFeeAssignment.findOneAndUpdate(
       {
         studentId: student._id,
         academicSessionId: currentSession._id,
-        feeStructureId: feeStructure._id
+        feeStructureId: primaryStructure._id,
       },
       {
         $set: {
           academicSessionId: currentSession._id,
           studentId: student._id,
           classId: classDoc._id,
-          feeStructureId: feeStructure._id,
-          assignmentSource: 'CLASS_STRUCTURE',
+          feeStructureId: primaryStructure._id,
+          additionalFeeStructureIds: additionalStructures.map((s) => s._id), // ← NEW
+          assignmentSource: "CLASS_STRUCTURE",
           assignedOn: new Date(),
           dueDate: nowPlusDays(20),
           lastYearBalance,
@@ -567,191 +760,191 @@ async function seedAssignments(
           netAmount,
           amountPaid,
           amountDue,
-          paymentProgressPercent: netAmount > 0 ? Math.round((amountPaid / netAmount) * 100) : 0,
+          paymentProgressPercent:
+            netAmount > 0 ? Math.round((amountPaid / netAmount) * 100) : 0,
           status,
           lastPaymentDate: amountPaid > 0 ? new Date() : null,
-          createdBy: adminUserId
-        }
+          createdBy: adminUserId,
+        },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, new: true, setDefaultsOnInsert: true },
     );
 
-    await StudentFeeAssignmentComponent.deleteMany({ assignmentId: assignmentDoc._id });
-    await Installment.deleteMany({ assignmentId: assignmentDoc._id });
-
-    const componentSeed = [
-      {
-        feeComponentId: feeComponents.TUITION._id,
-        feeComponentCode: 'TUITION',
-        componentName: 'Tuition Fee',
-        baseAmount: baseTuition,
-        discountAmount: discountAmount > 0 ? 1500 : 0,
-        fineAmount: 0
-      },
-      {
-        feeComponentId: feeComponents.ADMISSION._id,
-        feeComponentCode: 'ADMISSION',
-        componentName: 'Admission Fee',
-        baseAmount: baseAdmission,
-        discountAmount: discountAmount > 0 ? 500 : 0,
-        fineAmount: 0
-      },
-      {
-        feeComponentId: feeComponents.EXAM._id,
-        feeComponentCode: 'EXAM',
-        componentName: 'Exam Fee',
-        baseAmount: baseExam,
-        discountAmount: 0,
-        fineAmount
-      }
-    ];
+    // ── 7. Re-create components from merged list ────────────────
+    await StudentFeeAssignmentComponent.deleteMany({
+      assignmentId: assignmentDoc._id,
+    });
 
     const createdComponents = [];
 
-    for (const item of componentSeed) {
-      const componentDiscount = item.discountAmount || 0;
-      const componentFine = item.fineAmount || 0;
-      const componentNet = item.baseAmount - componentDiscount + componentFine;
+    for (const comp of mergedComponents) {
+      // Discount split: Tuition ₹1500, Admission ₹500
+      const componentDiscount =
+        discountAmount > 0 && comp.componentName === "Tuition Fee"
+          ? 1500
+          : discountAmount > 0 && comp.componentName === "Admission Fee"
+            ? 500
+            : 0;
+
+      // Fine applied only on Exam Fee
+      const componentFine =
+        fineAmount > 0 && comp.componentName === "Exam Fee" ? fineAmount : 0;
+
+      const componentNet = comp.amount - componentDiscount + componentFine;
 
       let componentPaid = 0;
       if (amountPaid >= componentNet) {
         componentPaid = componentNet;
       } else if (amountPaid > 0) {
-        componentPaid = Math.min(componentNet, Math.floor(amountPaid / componentSeed.length));
+        componentPaid = Math.min(
+          componentNet,
+          Math.floor(amountPaid / mergedComponents.length),
+        );
       }
 
       const componentDue = componentNet - componentPaid;
       const componentStatus =
-        componentDue <= 0
-          ? 'PAID'
-          : componentPaid > 0
-            ? 'PARTIAL'
-            : 'PENDING';
+        componentDue <= 0 ? "PAID" : componentPaid > 0 ? "PARTIAL" : "PENDING";
 
       const componentDoc = await StudentFeeAssignmentComponent.create({
         assignmentId: assignmentDoc._id,
-        feeComponentId: item.feeComponentId,
-        componentName: item.componentName,
-        baseAmount: item.baseAmount,
+        feeComponentId: comp.feeComponentId,
+        componentName: comp.componentName,
+        baseAmount: comp.amount,
         discountAmount: componentDiscount,
         fineAmount: componentFine,
         netAmount: componentNet,
         amountPaid: componentPaid,
         amountDue: componentDue,
-        status: componentStatus
+        status: componentStatus,
       });
 
       createdComponents.push(componentDoc);
       assignmentComponents.push(componentDoc);
     }
 
-    const installmentAmount = Math.round(netAmount / 3);
+    // ── 8. Verbose log for first 3 students (merge verification) ─
+    if (i < 3) {
+      const primaryNames = primaryComponents.map((c) => c.componentName);
+      const addedNames = mergedComponents
+        .filter(
+          (c) =>
+            !primaryComponents.some(
+              (p) => String(p.feeComponentId) === String(c.feeComponentId),
+            ),
+        )
+        .map((c) => c.componentName);
+      const skippedNames = additionalComponents
+        .filter((c) =>
+          primaryComponents.some(
+            (p) => String(p.feeComponentId) === String(c.feeComponentId),
+          ),
+        )
+        .map((c) => c.componentName);
 
-    for (let installmentNo = 1; installmentNo <= 3; installmentNo += 1) {
-      const paidPerInstallment =
-        amountPaid >= installmentAmount * installmentNo
-          ? installmentAmount
-          : amountPaid > installmentAmount * (installmentNo - 1)
-            ? amountPaid - installmentAmount * (installmentNo - 1)
-            : 0;
-
-      const amountDueInstallment = Math.max(installmentAmount - paidPerInstallment, 0);
-
-      const installmentStatus =
-        amountDueInstallment <= 0
-          ? 'PAID'
-          : paidPerInstallment > 0
-            ? 'PARTIAL'
-            : 'PENDING';
-
-      const installmentDoc = await Installment.create({
-        assignmentId: assignmentDoc._id,
-        installmentNo,
-        title: `Installment ${installmentNo}`,
-        dueDate: nowPlusDays(installmentNo * 30),
-        amount: installmentAmount,
-        amountPaid: Math.max(paidPerInstallment, 0),
-        amountDue: amountDueInstallment,
-        status: installmentStatus
-      });
-
-      installments.push(installmentDoc);
+      console.log(`\n📋 ${student.fullName} (${student.studentId})`);
+      console.log(`   Class components      : ${primaryNames.join(", ")}`);
+      console.log(`   Add-on structures     : ${additionalStructures.length}`);
+      console.log(
+        `   ✅ Merged (new)       : ${addedNames.length ? addedNames.join(", ") : "none"}`,
+      );
+      console.log(
+        `   ⚠  Skipped (dup)     : ${skippedNames.length ? skippedNames.join(", ") : "none"}`,
+      );
+      console.log(
+        `   Final components      : ${mergedComponents.map((c) => c.componentName).join(", ")}`,
+      );
+      console.log(
+        `   Gross ₹               : ${grossAmount.toLocaleString("en-IN")}`,
+      );
+      console.log(
+        `   Net ₹                 : ${netAmount.toLocaleString("en-IN")}`,
+      );
+      console.log(`   Status                : ${status}`);
     }
 
     assignments.push({
       assignment: assignmentDoc,
-      components: createdComponents
+      components: createdComponents,
     });
   }
 
-  return { assignments, assignmentComponents, installments };
+  return { assignments, assignmentComponents };
 }
 
+// ─────────────────────────────────────────────────────────────────
+// DISCOUNTS
+// ─────────────────────────────────────────────────────────────────
 async function seedDiscounts(currentSession, classDocs, students, adminUserId) {
   const classDiscount = await Discount.findOneAndUpdate(
-    { code: 'CLASS9A-DISC-10' },
+    { code: "CLASS9A-DISC-10" },
     {
       $set: {
-        name: 'Class 9-A Merit Discount',
-        code: 'CLASS9A-DISC-10',
+        name: "Class 9-A Merit Discount",
+        code: "CLASS9A-DISC-10",
         academicSessionId: currentSession._id,
-        targetType: 'CLASS',
+        targetType: "CLASS",
         classId: classDocs[2]?._id || null,
         studentId: null,
-        scopeType: 'FULL_ASSIGNMENT',
+        scopeType: "FULL_ASSIGNMENT",
         feeComponentId: null,
-        discountType: 'PERCENTAGE',
+        discountType: "PERCENTAGE",
         value: 10,
         maxDiscountAmount: 3000,
         priority: 1,
         startDate: new Date(),
         endDate: nowPlusDays(120),
         isActive: true,
-        status: 'ACTIVE',
-        createdBy: adminUserId
-      }
+        status: "ACTIVE",
+        createdBy: adminUserId,
+      },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, new: true, setDefaultsOnInsert: true },
   );
 
   const studentDiscount = await Discount.findOneAndUpdate(
-    { code: 'STUDENT-SPECIAL-2000' },
+    { code: "STUDENT-SPECIAL-2000" },
     {
       $set: {
-        name: 'Special Student Discount',
-        code: 'STUDENT-SPECIAL-2000',
+        name: "Special Student Discount",
+        code: "STUDENT-SPECIAL-2000",
         academicSessionId: currentSession._id,
-        targetType: 'STUDENT',
+        targetType: "STUDENT",
         classId: null,
         studentId: students[0]?._id || null,
-        scopeType: 'FULL_ASSIGNMENT',
+        scopeType: "FULL_ASSIGNMENT",
         feeComponentId: null,
-        discountType: 'FLAT',
+        discountType: "FLAT",
         value: 2000,
         maxDiscountAmount: 2000,
         priority: 1,
         startDate: new Date(),
         endDate: nowPlusDays(60),
         isActive: true,
-        status: 'ACTIVE',
-        createdBy: adminUserId
-      }
+        status: "ACTIVE",
+        createdBy: adminUserId,
+      },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, new: true, setDefaultsOnInsert: true },
   );
 
   return { classDiscount, studentDiscount };
 }
 
-async function seedDiscountApplications(currentSession, seededAssignments, discounts, adminUserId) {
+// ─────────────────────────────────────────────────────────────────
+// DISCOUNT APPLICATIONS
+// ─────────────────────────────────────────────────────────────────
+async function seedDiscountApplications(
+  currentSession,
+  seededAssignments,
+  discounts,
+  adminUserId,
+) {
   const firstAssignment = seededAssignments[0]?.assignment;
-
-  if (!firstAssignment) {
-    return [];
-  }
+  if (!firstAssignment) return [];
 
   await StudentDiscountApplication.deleteMany({
-    assignmentId: firstAssignment._id
+    assignmentId: firstAssignment._id,
   });
 
   const application = await StudentDiscountApplication.create({
@@ -760,17 +953,25 @@ async function seedDiscountApplications(currentSession, seededAssignments, disco
     assignmentId: firstAssignment._id,
     discountId: discounts.studentDiscount._id,
     feeComponentId: null,
-    appliedScope: 'ASSIGNMENT',
+    appliedScope: "ASSIGNMENT",
     discountAmount: 2000,
     appliedOn: new Date(),
-    remarks: 'Seeded discount application',
-    createdBy: adminUserId
+    remarks: "Seeded discount application",
+    createdBy: adminUserId,
   });
 
   return [application];
 }
 
-async function seedPayments(currentSession, students, accountantUserId, seededAssignments) {
+// ─────────────────────────────────────────────────────────────────
+// PAYMENTS
+// ─────────────────────────────────────────────────────────────────
+async function seedPayments(
+  currentSession,
+  students,
+  accountantUserId,
+  seededAssignments,
+) {
   await PaymentAllocation.deleteMany({});
   await PaymentTransaction.deleteMany({});
 
@@ -780,24 +981,14 @@ async function seedPayments(currentSession, students, accountantUserId, seededAs
   for (let i = 0; i < Math.min(20, seededAssignments.length); i += 1) {
     const seeded = seededAssignments[i];
     const assignment = seeded.assignment;
-    const student = students.find((item) => String(item._id) === String(assignment.studentId));
+    const student = students.find(
+      (s) => String(s._id) === String(assignment.studentId),
+    );
 
-    if (!student) {
-      continue;
-    }
+    if (!student) continue;
+    if (assignment.amountPaid <= 0) continue;
 
-    const amountReceived = assignment.amountPaid > 0 ? assignment.amountPaid : 0;
-    if (amountReceived <= 0) {
-      continue;
-    }
-
-    const amountAllocated = amountReceived;
-    const amountUnallocated = 0;
-
-    const paymentStatus =
-      amountUnallocated > 0
-        ? 'PARTIAL_ALLOCATED'
-        : 'SUCCESS';
+    const amountReceived = assignment.amountPaid;
 
     const payment = await PaymentTransaction.create({
       receiptNumber: receiptNumber(receiptIndex),
@@ -805,38 +996,34 @@ async function seedPayments(currentSession, students, accountantUserId, seededAs
       studentId: student._id,
       classId: student.classId,
       paymentDate: nowPlusDays(-(i + 1)),
-      paymentMode: i % 2 === 0 ? 'UPI' : 'CASH',
+      paymentMode: i % 2 === 0 ? "UPI" : "CASH",
       transactionId: `TXN${Date.now()}${i}`,
       referenceNumber: `REF${1000 + i}`,
       amountReceived,
-      amountAllocated,
-      amountUnallocated,
-      paymentStatus,
+      amountAllocated: amountReceived,
+      amountUnallocated: 0,
+      paymentStatus: "SUCCESS",
       collectedBy: accountantUserId,
-      notes: 'Seeded payment transaction'
+      notes: "Seeded payment transaction",
     });
 
     receiptIndex += 1;
     payments.push(payment);
 
-    const components = seeded.components || [];
-    let remaining = amountAllocated;
-
-    for (const component of components) {
+    let remaining = amountReceived;
+    for (const component of seeded.components) {
       if (remaining <= 0) break;
-
       const allocatable = Math.min(component.netAmount, remaining);
-
       await PaymentAllocation.create({
         paymentTransactionId: payment._id,
         assignmentId: assignment._id,
         assignmentComponentId: component._id,
         allocatedAmount: allocatable,
-        allocationType: allocatable === component.netAmount ? 'FULL' : 'PARTIAL',
+        allocationType:
+          allocatable === component.netAmount ? "FULL" : "PARTIAL",
         allocatedOn: payment.paymentDate,
-        createdBy: accountantUserId
+        createdBy: accountantUserId,
       });
-
       remaining -= allocatable;
     }
   }
@@ -844,117 +1031,164 @@ async function seedPayments(currentSession, students, accountantUserId, seededAs
   return payments;
 }
 
+// ─────────────────────────────────────────────────────────────────
+// SCHOOL SETTINGS
+// ─────────────────────────────────────────────────────────────────
 async function seedSchoolSettings() {
   return SchoolSetting.findOneAndUpdate(
-    { schoolCode: 'APS001' },
+    { schoolCode: "APS001" },
     {
       $set: {
-        schoolName: 'Akshara Public School',
-        schoolCode: 'APS001',
-        logoUrl: '',
-        contactEmail: 'accounts@akshara.edu.in',
-        contactPhone: '9876543210',
-        address: 'Lucknow, Uttar Pradesh, India',
-        currency: 'INR',
-        timezone: 'Asia/Kolkata',
-        receiptPrefix: 'APS-RCPT',
-
-        // ✅ STAFF add karo
+        schoolName: "Akshara Public School",
+        schoolCode: "APS001",
+        logoUrl: "",
+        contactEmail: "accounts@akshara.edu.in",
+        contactPhone: "9876543210",
+        address: "Lucknow, Uttar Pradesh, India",
+        currency: "INR",
+        timezone: "Asia/Kolkata",
+        receiptPrefix: "APS-RCPT",
         permissions: [
           {
-            role: 'ADMIN',
+            role: "ADMIN",
             access: {
-              feeStructure: 'full',
-              studentManagement: 'full',
-              feeCollection: 'full',
-              reports: 'full'
-            }
+              feeStructure: "full",
+              studentManagement: "full",
+              feeCollection: "full",
+              reports: "full",
+            },
           },
           {
-            role: 'ACCOUNTANT',
+            role: "ACCOUNTANT",
             access: {
-              feeStructure: 'none',
-              studentManagement: 'full',
-              feeCollection: 'full',
-              reports: 'view'
-            }
+              feeStructure: "none",
+              studentManagement: "full",
+              feeCollection: "full",
+              reports: "view",
+            },
           },
           {
-            role: 'STAFF',
+            role: "STAFF",
             access: {
-              feeStructure: 'none',
-              studentManagement: 'view',
-              feeCollection: 'none',
-              reports: 'view'
-            }
-          }
-        ]
-      }
+              feeStructure: "none",
+              studentManagement: "view",
+              feeCollection: "none",
+              reports: "view",
+            },
+          },
+        ],
+      },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, new: true, setDefaultsOnInsert: true },
   );
 }
 
+// ─────────────────────────────────────────────────────────────────
+// SUMMARY
+// ─────────────────────────────────────────────────────────────────
 async function printSummary(summary) {
-  console.log('\\n✅ Seeding completed successfully\\n');
+  console.log("\n✅ Seeding completed successfully\n");
   console.table(summary);
-  console.log('\\n🔐 Seeded login users');
+  console.log("\n🔐 Seeded login users");
   console.table([
-    { email: 'admin@school.com', password: seedMeta.adminPassword, role: 'ADMIN' },
-    { email: 'accountant@school.com', password: seedMeta.accountantPassword, role: 'ACCOUNTANT' },
-    { email: 'staff@school.com', password: seedMeta.staffPassword, role: 'STAFF' }
+    {
+      email: "admin@school.com",
+      password: seedMeta.adminPassword,
+      role: "ADMIN",
+    },
+    {
+      email: "accountant@school.com",
+      password: seedMeta.accountantPassword,
+      role: "ACCOUNTANT",
+    },
+    {
+      email: "staff@school.com",
+      password: seedMeta.staffPassword,
+      role: "STAFF",
+    },
   ]);
 }
 
+// ─────────────────────────────────────────────────────────────────
+// MAIN
+// ─────────────────────────────────────────────────────────────────
 async function seed() {
   ensureNonProduction();
   await connectDb();
 
   if (shouldDrop) {
-    console.log('⚠ Dropping seeded collections...');
+    console.log("⚠  Dropping seeded collections...");
     await resetCollections();
   }
 
+  console.log("\n🌱 Starting seed...\n");
+
   const roles = await seedRoles();
+  console.log("✔ Roles");
+
   const users = await seedUsers(roles);
+  console.log("✔ Users");
+
   const sessions = await seedAcademicSessions();
-  const currentSession = Object.values(sessions).find((item) => item.isCurrent);
+  const currentSession = Object.values(sessions).find((s) => s.isCurrent);
+  console.log("✔ Academic Sessions");
+
   const classDocs = await seedClasses(currentSession._id);
+  console.log("✔ Classes");
+
   const students = await seedStudents(currentSession, classDocs);
+  console.log(`✔ Students (${students.length})`);
+
   const feeComponents = await seedFeeComponents();
+  console.log("✔ Fee Components");
+
   const feeStructures = await seedFeeStructures(
     currentSession,
     classDocs,
     feeComponents,
-    users['admin@school.com']._id
+    users["admin@school.com"]._id,
+    students, // needed for student-specific structure
   );
+  console.log(
+    `✔ Fee Structures (${feeStructures.length} — ${feeStructures.length - 1} class + 1 student add-on)`,
+  );
+
+  console.log("\n🔀 Running merge logic (first 3 students logged below):");
   const { assignments } = await seedAssignments(
     currentSession,
     students,
     classDocs,
     feeStructures,
-    feeComponents,
-    users['admin@school.com']._id
+    users["admin@school.com"]._id,
   );
+  console.log(`\n✔ Assignments (${assignments.length})`);
+
   const discounts = await seedDiscounts(
     currentSession,
     classDocs,
     students,
-    users['admin@school.com']._id
+    users["admin@school.com"]._id,
   );
+  console.log("✔ Discounts");
+
   await seedDiscountApplications(
     currentSession,
     assignments,
     discounts,
-    users['admin@school.com']._id
+    users["admin@school.com"]._id,
   );
+  console.log("✔ Discount Applications");
+
   const payments = await seedPayments(
     currentSession,
     students,
-    users['accountant@school.com']._id,
-    assignments
+    users["accountant@school.com"]._id,
+    assignments,
   );
+  console.log(`✔ Payments (${payments.length})`);
+
   await seedSchoolSettings();
+  console.log("✔ School Settings");
 
   await printSummary({
     roles: await Role.countDocuments(),
@@ -967,23 +1201,20 @@ async function seed() {
     feeStructureComponents: await FeeStructureComponent.countDocuments(),
     studentFeeAssignments: await StudentFeeAssignment.countDocuments(),
     assignmentComponents: await StudentFeeAssignmentComponent.countDocuments(),
-    installments: await Installment.countDocuments(),
     discounts: await Discount.countDocuments(),
     discountApplications: await StudentDiscountApplication.countDocuments(),
     paymentTransactions: payments.length,
     paymentAllocations: await PaymentAllocation.countDocuments(),
-    schoolSettings: await SchoolSetting.countDocuments()
+    schoolSettings: await SchoolSetting.countDocuments(),
   });
 
   await mongoose.connection.close();
-  console.log("complete seeding");
-
   process.exit(0);
 }
 
-seed().catch(async (error) => {
-  console.error('\\n❌ Seeding failed');
-  console.error(error);
+seed().catch(async (err) => {
+  console.error("\n❌ Seeding failed");
+  console.error(err);
   await mongoose.connection.close();
   process.exit(1);
 });

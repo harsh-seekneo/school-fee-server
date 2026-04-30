@@ -19,12 +19,10 @@ import { getFeeStructureById, getFeeStructureComponents } from '../../feeStructu
 import {
   createStudentFeeAssignment,
   createStudentFeeAssignmentComponents,
-  createInstallments,
   getStudentFeeAssignmentById,
   getStudentFeeAssignmentByUniqueKey,
   getStudentFeeAssignments,
-  getAssignmentComponents,
-  getInstallments
+  getAssignmentComponents
 } from '../repositories/studentFeeAssignment.repository.js';
 
 function calculateAssignmentStatus({ amountDue, amountPaid, dueDate }) {
@@ -299,7 +297,7 @@ export async function assignFeeStructureToStudent({ feeStructureId, studentId, d
         ...item
       }));
 
-      await createInstallments(installmentDocs, { session });
+      
     }
 
     await session.commitTransaction();
@@ -413,9 +411,7 @@ export async function assignFeeStructureToClass({ feeStructureId, classId, dueDa
       await createStudentFeeAssignmentComponents(componentsToInsert, { session });
     }
 
-    if (installmentsToInsert.length) {
-      await createInstallments(installmentsToInsert, { session });
-    }
+   
 
     await session.commitTransaction();
 
@@ -438,15 +434,11 @@ export async function getStudentFeeAssignmentDetail(assignmentId) {
     throw new AppError('Student fee assignment not found', StatusCodes.NOT_FOUND);
   }
 
-  const [components, installments] = await Promise.all([
-    getAssignmentComponents(assignmentId),
-    getInstallments(assignmentId)
-  ]);
+  const components = await getAssignmentComponents(assignmentId);
 
   return {
     ...assignment.toObject(),
     components,
-    installments
   };
 }
 
