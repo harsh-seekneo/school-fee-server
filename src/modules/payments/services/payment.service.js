@@ -31,6 +31,8 @@ import {
   deletePaymentAllocations,
   getLatestReceiptLike
 } from '../repositories/payment.repository.js';
+import PaymentAllocation from '../models/paymentAllocation.model.js';
+import PaymentTransaction from '../models/paymentTransaction.model.js';
 
 function getAssignmentStatus({ amountDue, amountPaid, dueDate }) {
   if (Number(amountDue) <= 0) {
@@ -531,7 +533,7 @@ export async function createPayment(payload, authUser) {
 
     for (const assignmentId of affectedAssignmentIds) {
       await recalculateAssignmentSummary(assignmentId, session);
-      await recalculateInstallments(assignmentId, session);
+     
     }
 
     await session.commitTransaction();
@@ -675,7 +677,6 @@ export async function reversePayment(paymentTransactionId) {
 
     for (const assignmentId of touchedAssignmentIds) {
       await recalculateAssignmentSummary(assignmentId, session);
-      await recalculateInstallments(assignmentId, session);
     }
 
     await deletePaymentAllocations({ paymentTransactionId }, { session });
@@ -698,5 +699,27 @@ export async function reversePayment(paymentTransactionId) {
     throw error;
   } finally {
     await session.endSession();
+  }
+}
+
+
+export async function deletePaymentDataByStudentId(studentId, session) {
+  const transactions = await PaymentTransaction.find(
+    { studentId },
+    { _id: 1 }
+  ).lean().session(session);
+
+  const transactionIds = transactions.map((t) => t._id);
+
+  if (transactionIds.length > 0) {
+    await PaymentAllocation.deleteMany(
+      { paymentTransactionId: { $in: transactionIds } },
+      { session }
+    );
+
+    await PaymentTransaction.deleteMany(
+      { _id: { $in: transactionIds } },
+      { session }
+    );
   }
 }

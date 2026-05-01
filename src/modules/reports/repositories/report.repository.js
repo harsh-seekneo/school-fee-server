@@ -399,42 +399,72 @@ export async function getClassWiseCollectionReport(matchFilter = {}) {
 export async function getDefaulterReport(matchFilter = {}) {
   return StudentFeeAssignment.aggregate([
     { $match: matchFilter },
-    { $match: { amountDue: { $gt: 0 } } },
+
     {
-      $lookup: {
-        from: 'students',
-        localField: 'studentId',
-        foreignField: '_id',
-        as: 'studentInfo'
+      $facet: {
+        // 👉 Defaulter list
+        defaulters: [
+          { $match: { amountDue: { $gt: 0 } } },
+
+          {
+            $lookup: {
+              from: 'students',
+              localField: 'studentId',
+              foreignField: '_id',
+              as: 'studentInfo'
+            }
+          },
+          {
+            $lookup: {
+              from: 'classes',
+              localField: 'classId',
+              foreignField: '_id',
+              as: 'classInfo'
+            }
+          },
+          { $unwind: { path: '$studentInfo', preserveNullAndEmptyArrays: true } },
+          { $unwind: { path: '$classInfo', preserveNullAndEmptyArrays: true } },
+
+          {
+            $project: {
+              _id: 0,
+              assignmentId: '$_id',
+              studentId: '$studentInfo._id',
+              studentName: { $ifNull: ['$studentInfo.fullName', 'Unknown Student'] },
+              admissionNumber: { $ifNull: ['$studentInfo.admissionNumber', '—'] },
+              className: { $ifNull: ['$classInfo.name', 'Unknown'] },
+              section: { $ifNull: ['$classInfo.section', ''] },
+              dueDate: '$dueDate',
+              netAmount: '$netAmount',
+              amountPaid: '$amountPaid',
+              amountDue: '$amountDue',
+              status: '$status'
+            }
+          },
+          { $sort: { amountDue: -1, dueDate: 1 } }
+        ],
+
+        // 👉 Counts
+        counts: [
+          {
+            $group: {
+              _id: null,
+              total: { $sum: 1 },
+              defaulters: {
+                $sum: {
+                  $cond: [{ $gt: ['$amountDue', 0] }, 1, 0]
+                }
+              },
+              fullyPaid: {
+                $sum: {
+                  $cond: [{ $eq: ['$amountDue', 0] }, 1, 0]
+                }
+              }
+            }
+          }
+        ]
       }
-    },
-    {
-      $lookup: {
-        from: 'classes',
-        localField: 'classId',
-        foreignField: '_id',
-        as: 'classInfo'
-      }
-    },
-    { $unwind: { path: '$studentInfo', preserveNullAndEmptyArrays: true } },
-    { $unwind: { path: '$classInfo', preserveNullAndEmptyArrays: true } },
-    {
-      $project: {
-        _id: 0,
-        assignmentId: '$_id',
-        studentId: '$studentInfo._id',
-        studentName: { $ifNull: ['$studentInfo.fullName', 'Unknown Student'] },
-        admissionNumber: { $ifNull: ['$studentInfo.admissionNumber', '—'] },
-        className: { $ifNull: ['$classInfo.name', 'Unknown'] },
-        section: { $ifNull: ['$classInfo.section', ''] },
-        dueDate: '$dueDate',
-        netAmount: '$netAmount',
-        amountPaid: '$amountPaid',
-        amountDue: '$amountDue',
-        status: '$status'
-      }
-    },
-    { $sort: { amountDue: -1, dueDate: 1 } }
+    }
   ]);
 }
 

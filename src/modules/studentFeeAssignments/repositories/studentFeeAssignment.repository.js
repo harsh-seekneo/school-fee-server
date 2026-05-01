@@ -1,3 +1,6 @@
+import { daysFromNow } from '../../../common/utils/daysFromNow.js';
+import FeeStructure from '../../feeStructures/models/feeStructure.model.js';
+import FeeStructureComponent from '../../feeStructures/models/feeStructureComponent.model.js';
 import StudentFeeAssignment from '../models/studentFeeAssignment.model.js';
 import StudentFeeAssignmentComponent from '../models/studentFeeAssignmentComponent.model.js';
 
@@ -133,4 +136,20 @@ export async function getStudentFeeSnapshots(studentIds = []) {
   }
 
   return snapshotMap
+}
+
+export async function getFeeAssignmentsByStudentAndSession(studentId, academicSessionId) {
+  return StudentFeeAssignment.find({ studentId, academicSessionId }).lean();
+}
+
+export async function cancelAssignmentsByIds(assignmentIds) {
+  await StudentFeeAssignmentComponent.updateMany(
+    { assignmentId: { $in: assignmentIds } },
+    { $set: { status: 'CANCELLED' } }
+  );
+
+  await StudentFeeAssignment.updateMany(
+    { _id: { $in: assignmentIds } },
+    { $set: { status: 'CANCELLED' } }
+  );
 }

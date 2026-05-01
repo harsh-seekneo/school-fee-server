@@ -79,3 +79,16 @@ export async function getStudentDiscountApplicationByUniqueKey({ assignmentId, d
     feeComponentId
   });
 }
+
+
+export async function getActiveDiscountsForStudent(academicSessionId, classId, studentId) {
+  return Discount.find({
+    academicSessionId,
+    isActive: true,
+    status: 'ACTIVE',
+    $or: [
+      { targetType: 'CLASS',   classId  },
+      { targetType: 'STUDENT', studentId },
+    ],
+  }).lean();
+}

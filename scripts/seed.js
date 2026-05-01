@@ -11,7 +11,6 @@ import Role from "../src/modules/roles/models/role.model.js";
 import AcademicSession from "../src/modules/academicSessions/models/academicSession.model.js";
 import ClassModel from "../src/modules/classes/models/class.model.js";
 import Student from "../src/modules/students/models/student.model.js";
-import StudentSequence from "../src/modules/students/models/studentSequence.model.js";
 import FeeComponent from "../src/modules/feeComponents/models/feeComponent.model.js";
 import FeeStructure from "../src/modules/feeStructures/models/feeStructure.model.js";
 import FeeStructureComponent from "../src/modules/feeStructures/models/feeStructureComponent.model.js";
@@ -83,7 +82,6 @@ async function resetCollections() {
     FeeStructure,
     FeeComponent,
     Student,
-    StudentSequence,
     ClassModel,
     AcademicSession,
     User,

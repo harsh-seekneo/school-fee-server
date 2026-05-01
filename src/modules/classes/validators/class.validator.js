@@ -6,10 +6,6 @@ export const createClassValidator = [
     .notEmpty().withMessage('name is required')
     .isLength({ max: 80 }).withMessage('name must be at most 80 characters'),
 
-  body('section')
-    .trim()
-    .notEmpty().withMessage('section is required')
-    .isLength({ max: 20 }).withMessage('section must be at most 20 characters'),
 
   body('displayOrder')
     .optional()
@@ -33,10 +29,7 @@ export const updateClassValidator = [
     .trim()
     .isLength({ max: 80 }).withMessage('name must be at most 80 characters'),
 
-  body('section')
-    .optional()
-    .trim()
-    .isLength({ max: 20 }).withMessage('section must be at most 20 characters'),
+  
 
   body('displayOrder')
     .optional()

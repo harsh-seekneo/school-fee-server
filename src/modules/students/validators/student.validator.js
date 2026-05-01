@@ -10,13 +10,7 @@ export const createStudentValidator = [
     .trim()
     .isString().withMessage('studentId must be string'),
 
-  body('admissionNumber')
-    .trim()
-    .notEmpty().withMessage('admissionNumber is required'),
-
-  body('rollNumber')
-    .optional()
-    .isString().withMessage('rollNumber must be string'),
+ 
 
   body('fullName')
     .trim()
@@ -43,9 +37,7 @@ export const createStudentValidator = [
     .notEmpty().withMessage('classId is required')
     .isMongoId().withMessage('invalid classId'),
 
-  body('batchYear')
-    .optional({ nullable: true })
-    .isInt({ min: 2000, max: 2100 }).withMessage('batchYear must be between 2000 and 2100'),
+
 
   body('transportOpted')
     .optional()
@@ -67,10 +59,6 @@ export const createStudentValidator = [
 export const updateStudentValidator = [
   param('studentId')
     .isMongoId().withMessage('invalid studentId'),
-
-  body('rollNumber')
-    .optional()
-    .isString().withMessage('rollNumber must be string'),
 
   body('fullName')
     .optional()
@@ -97,9 +85,7 @@ export const updateStudentValidator = [
     .optional()
     .isMongoId().withMessage('invalid classId'),
 
-  body('batchYear')
-    .optional({ nullable: true })
-    .isInt({ min: 2000, max: 2100 }).withMessage('batchYear must be between 2000 and 2100'),
+ 
 
   body('transportOpted')
     .optional()

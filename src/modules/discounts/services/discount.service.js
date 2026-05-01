@@ -1,27 +1,34 @@
-import mongoose from 'mongoose';
-import { StatusCodes } from 'http-status-codes';
+import mongoose from "mongoose";
+import { StatusCodes } from "http-status-codes";
 
-import AppError from '../../../common/errors/app.error.js';
-import { getPagination, buildPaginationMeta } from '../../../common/utils/pagination.js';
-import { buildSort, parseBoolean, escapeRegex } from '../../../common/utils/query.js';
+import AppError from "../../../common/errors/app.error.js";
+import {
+  getPagination,
+  buildPaginationMeta,
+} from "../../../common/utils/pagination.js";
+import {
+  buildSort,
+  parseBoolean,
+  escapeRegex,
+} from "../../../common/utils/query.js";
 import {
   discountTargetTypes,
   discountTypes,
   discountStatuses,
   discountAppliedScopes,
   assignmentStatuses,
-  assignmentComponentStatuses
-} from '../../../common/constants/enum.constants.js';
+  assignmentComponentStatuses,
+} from "../../../common/constants/enum.constants.js";
 
-import { getAcademicSessionById } from '../../academicSessions/repositories/academicSession.repository.js';
-import { getClassById } from '../../classes/repositories/class.repository.js';
-import { getStudentById } from '../../students/repositories/student.repository.js';
+import { getAcademicSessionById } from "../../academicSessions/repositories/academicSession.repository.js";
+import { getClassById } from "../../classes/repositories/class.repository.js";
+import { getStudentById } from "../../students/repositories/student.repository.js";
 import {
   getStudentFeeAssignmentById,
   getAssignmentComponents,
-  updateStudentFeeAssignmentById
-} from '../../studentFeeAssignments/repositories/studentFeeAssignment.repository.js';
-import StudentFeeAssignmentComponent from '../../studentFeeAssignments/models/studentFeeAssignmentComponent.model.js';
+  updateStudentFeeAssignmentById,
+} from "../../studentFeeAssignments/repositories/studentFeeAssignment.repository.js";
+import StudentFeeAssignmentComponent from "../../studentFeeAssignments/models/studentFeeAssignmentComponent.model.js";
 
 import {
   createDiscount,
@@ -32,17 +39,18 @@ import {
   deleteDiscountById,
   createStudentDiscountApplication,
   getStudentDiscountApplications,
-  getStudentDiscountApplicationByUniqueKey
-} from '../repositories/discount.repository.js';
-
+  getStudentDiscountApplicationByUniqueKey,
+} from "../repositories/discount.repository.js";
+import StudentDiscountApplication from "../models/studentDiscountApplication.model.js";
+import Discount from "../models/discount.model.js";
 
 // ─── Auto-generate unique code from name ───────────────────────────────────────
 async function generateUniqueCode(name) {
   const base = name
     .trim()
     .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    .replace(/[^A-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 
   let code = base;
   let suffix = 1;
@@ -55,28 +63,35 @@ async function generateUniqueCode(name) {
   return code;
 }
 
-
 // ─── Validate relations (no scopeType/feeComponentId/dates needed) ────────────
 async function validateDiscountRelations(payload) {
-  const academicSession = await getAcademicSessionById(payload.academicSessionId);
+  const academicSession = await getAcademicSessionById(
+    payload.academicSessionId,
+  );
 
   if (!academicSession) {
-    throw new AppError('Academic session not found', StatusCodes.BAD_REQUEST);
+    throw new AppError("Academic session not found", StatusCodes.BAD_REQUEST);
   }
 
   if (payload.targetType === discountTargetTypes.CLASS) {
     if (!payload.classId) {
-      throw new AppError('classId is required for CLASS targetType', StatusCodes.BAD_REQUEST);
+      throw new AppError(
+        "classId is required for CLASS targetType",
+        StatusCodes.BAD_REQUEST,
+      );
     }
 
     if (payload.studentId) {
-      throw new AppError('studentId must be empty for CLASS targetType', StatusCodes.BAD_REQUEST);
+      throw new AppError(
+        "studentId must be empty for CLASS targetType",
+        StatusCodes.BAD_REQUEST,
+      );
     }
 
     const classItem = await getClassById(payload.classId);
 
     if (!classItem) {
-      throw new AppError('Class not found', StatusCodes.BAD_REQUEST);
+      throw new AppError("Class not found", StatusCodes.BAD_REQUEST);
     }
 
     const classSessionId =
@@ -84,19 +99,25 @@ async function validateDiscountRelations(payload) {
       classItem.academicSessionId?.toString?.();
 
     if (classSessionId !== payload.academicSessionId.toString()) {
-      throw new AppError('Class does not belong to selected academic session', StatusCodes.BAD_REQUEST);
+      throw new AppError(
+        "Class does not belong to selected academic session",
+        StatusCodes.BAD_REQUEST,
+      );
     }
   }
 
   if (payload.targetType === discountTargetTypes.STUDENT) {
     if (!payload.studentId) {
-      throw new AppError('studentId is required for STUDENT targetType', StatusCodes.BAD_REQUEST);
+      throw new AppError(
+        "studentId is required for STUDENT targetType",
+        StatusCodes.BAD_REQUEST,
+      );
     }
 
     const student = await getStudentById(payload.studentId);
 
     if (!student) {
-      throw new AppError('Student not found', StatusCodes.BAD_REQUEST);
+      throw new AppError("Student not found", StatusCodes.BAD_REQUEST);
     }
 
     const studentSessionId =
@@ -104,17 +125,25 @@ async function validateDiscountRelations(payload) {
       student.academicSessionId?.toString?.();
 
     if (studentSessionId !== payload.academicSessionId.toString()) {
-      throw new AppError('Student does not belong to selected academic session', StatusCodes.BAD_REQUEST);
+      throw new AppError(
+        "Student does not belong to selected academic session",
+        StatusCodes.BAD_REQUEST,
+      );
     }
   }
 
-  if (payload.discountType === discountTypes.PERCENTAGE && Number(payload.value) > 100) {
-    throw new AppError('Percentage discount cannot exceed 100', StatusCodes.BAD_REQUEST);
+  if (
+    payload.discountType === discountTypes.PERCENTAGE &&
+    Number(payload.value) > 100
+  ) {
+    throw new AppError(
+      "Percentage discount cannot exceed 100",
+      StatusCodes.BAD_REQUEST,
+    );
   }
 
   return academicSession; // return so we can use startDate/endDate
 }
-
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function calculateDiscountAmount({ discountType, value, baseAmount }) {
@@ -134,25 +163,97 @@ function calculateDiscountAmount({ discountType, value, baseAmount }) {
   return amount;
 }
 
-function calculateHeaderStatus({ amountDue, amountPaid, dueDate }) {
+export function calculateHeaderStatus({ amountDue, amountPaid, dueDate }) {
   if (Number(amountDue) <= 0) return assignmentStatuses.PAID;
 
   if (Number(amountPaid) > 0 && Number(amountDue) > 0) {
-    if (dueDate && new Date(dueDate) < new Date()) return assignmentStatuses.OVERDUE;
+    if (dueDate && new Date(dueDate) < new Date())
+      return assignmentStatuses.OVERDUE;
     return assignmentStatuses.PARTIAL;
   }
 
-  if (dueDate && new Date(dueDate) < new Date()) return assignmentStatuses.OVERDUE;
+  if (dueDate && new Date(dueDate) < new Date())
+    return assignmentStatuses.OVERDUE;
 
   return assignmentStatuses.PENDING;
 }
 
 function calculateComponentStatus({ amountDue, amountPaid }) {
   if (Number(amountDue) <= 0) return assignmentComponentStatuses.PAID;
-  if (Number(amountPaid) > 0 && Number(amountDue) > 0) return assignmentComponentStatuses.PARTIAL;
+  if (Number(amountPaid) > 0 && Number(amountDue) > 0)
+    return assignmentComponentStatuses.PARTIAL;
   return assignmentComponentStatuses.PENDING;
 }
 
+async function autoApplyDiscountToExistingAssignments(discount, authUser) {
+  // Sirf ACTIVE discount pe apply karo
+  if (!discount.isActive || discount.status !== discountStatuses.ACTIVE) return;
+
+  let assignments = [];
+
+  // CLASS discount — us class ke saare assignments
+  if (discount.targetType === discountTargetTypes.CLASS) {
+    assignments = await StudentFeeAssignment.find({
+      academicSessionId: discount.academicSessionId,
+      classId: discount.classId,
+      status: { $nin: ["PAID", "CANCELLED"] },
+    }).lean();
+  }
+
+  // STUDENT discount — sirf us student ka assignment
+  if (discount.targetType === discountTargetTypes.STUDENT) {
+    assignments = await StudentFeeAssignment.find({
+      academicSessionId: discount.academicSessionId,
+      studentId: discount.studentId,
+      status: { $nin: ["PAID", "CANCELLED"] },
+    }).lean();
+  }
+
+  if (assignments.length === 0) {
+    console.info(
+      `[autoDiscount] No eligible assignments found for discount ${discount.code}`,
+    );
+    return;
+  }
+
+  let applied = 0;
+  let skipped = 0;
+
+  for (const assignment of assignments) {
+    try {
+      // Duplicate check — pehle se apply hai toh skip karo
+      const alreadyApplied = await getStudentDiscountApplicationByUniqueKey(
+        assignment._id,
+        discount._id,
+        null,
+      );
+
+      if (alreadyApplied) {
+        skipped++;
+        continue;
+      }
+
+      // applyDiscountToAssignment already exist karta hai — reuse karo
+      await applyDiscountToAssignment(
+        assignment._id,
+        discount._id,
+        "Auto-applied on discount creation",
+        authUser,
+      );
+
+      applied++;
+    } catch (err) {
+      console.error(
+        `[autoDiscount] Failed for assignment ${assignment._id}:`,
+        err.message,
+      );
+    }
+  }
+
+  console.info(
+    `[autoDiscount] ✅ Discount "${discount.code}" — applied: ${applied}, skipped (already applied): ${skipped}`,
+  );
+}
 
 // ─── CREATE ───────────────────────────────────────────────────────────────────
 export async function createDiscountRule(payload, authUser) {
@@ -163,30 +264,33 @@ export async function createDiscountRule(payload, authUser) {
 
   // Use academic session's dates as discount window
   const startDate = academicSession.startDate ?? new Date();
-  const endDate = academicSession.endDate ?? new Date('2099-12-31');
+  const endDate = academicSession.endDate ?? new Date("2099-12-31");
 
-  return createDiscount({
+  const discount = createDiscount({
     name: payload.name.trim(),
     code,
     academicSessionId: payload.academicSessionId,
     targetType: payload.targetType,
     classId: payload.classId ?? null,
     studentId: payload.studentId ?? null,
-    scopeType: 'FULL_ASSIGNMENT',          // always FULL_ASSIGNMENT
-    feeComponentId: null,                   // not needed
+    scopeType: "FULL_ASSIGNMENT", // always FULL_ASSIGNMENT
+    feeComponentId: null, // not needed
     discountType: payload.discountType,
     value: Number(payload.value),
-    maxDiscountAmount: null,               // not needed
+    maxDiscountAmount: null, // not needed
     priority: 1,
     startDate,
     endDate,
     isActive: payload.isActive ?? true,
     status: payload.status ?? discountStatuses.ACTIVE,
-    remark: payload.remark?.trim() ?? '',
-    createdBy: authUser.userId
+    remark: payload.remark?.trim() ?? "",
+    createdBy: authUser.userId,
   });
-}
 
+  await autoApplyDiscountToExistingAssignments(discount, authUser);
+
+  return discount;
+}
 
 // ─── LIST ─────────────────────────────────────────────────────────────────────
 export async function getDiscountRuleList(query) {
@@ -195,11 +299,12 @@ export async function getDiscountRuleList(query) {
   const filter = {};
 
   if (query.search) {
-    const searchRegex = new RegExp(escapeRegex(query.search), 'i');
+    const searchRegex = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [{ code: searchRegex }, { name: searchRegex }];
   }
 
-  if (query.academicSessionId) filter.academicSessionId = query.academicSessionId;
+  if (query.academicSessionId)
+    filter.academicSessionId = query.academicSessionId;
   if (query.classId) filter.classId = query.classId;
   if (query.studentId) filter.studentId = query.studentId;
   if (query.targetType) filter.targetType = query.targetType;
@@ -207,39 +312,41 @@ export async function getDiscountRuleList(query) {
   if (query.status) filter.status = query.status;
 
   const isActive = parseBoolean(query.isActive);
-  if (typeof isActive === 'boolean') filter.isActive = isActive;
+  if (typeof isActive === "boolean") filter.isActive = isActive;
 
   const sort = buildSort(query.sortBy, query.sortOrder, [
-    'name', 'code', 'value', 'createdAt', 'updatedAt'
+    "name",
+    "code",
+    "value",
+    "createdAt",
+    "updatedAt",
   ]);
 
   const { items, total } = await getDiscounts({ filter, sort, skip, limit });
 
   return {
     items,
-    meta: buildPaginationMeta({ page, limit, total })
+    meta: buildPaginationMeta({ page, limit, total }),
   };
 }
-
 
 // ─── GET BY ID ────────────────────────────────────────────────────────────────
 export async function getDiscountRuleById(discountId) {
   const discount = await getDiscountById(discountId);
 
   if (!discount) {
-    throw new AppError('Discount not found', StatusCodes.NOT_FOUND);
+    throw new AppError("Discount not found", StatusCodes.NOT_FOUND);
   }
 
   return discount;
 }
-
 
 // ─── UPDATE ───────────────────────────────────────────────────────────────────
 export async function updateDiscountRule(discountId, payload) {
   const existingDiscount = await getDiscountById(discountId);
 
   if (!existingDiscount) {
-    throw new AppError('Discount not found', StatusCodes.NOT_FOUND);
+    throw new AppError("Discount not found", StatusCodes.NOT_FOUND);
   }
 
   const updateData = {};
@@ -258,7 +365,10 @@ export async function updateDiscountRule(discountId, payload) {
       existingDiscount.discountType === discountTypes.PERCENTAGE
     ) {
       if (Number(payload.value) > 100) {
-        throw new AppError('Percentage discount cannot exceed 100', StatusCodes.BAD_REQUEST);
+        throw new AppError(
+          "Percentage discount cannot exceed 100",
+          StatusCodes.BAD_REQUEST,
+        );
       }
     }
     updateData.value = Number(payload.value);
@@ -271,42 +381,55 @@ export async function updateDiscountRule(discountId, payload) {
   return updateDiscountById(discountId, updateData);
 }
 
-
 // ─── DELETE ───────────────────────────────────────────────────────────────────
 export async function deleteDiscountRule(discountId) {
   const existingDiscount = await getDiscountById(discountId);
 
   if (!existingDiscount) {
-    throw new AppError('Discount not found', StatusCodes.NOT_FOUND);
+    throw new AppError("Discount not found", StatusCodes.NOT_FOUND);
   }
 
   return deleteDiscountById(discountId);
 }
 
-
 // ─── APPLY DISCOUNT ───────────────────────────────────────────────────────────
 async function recalculateAssignmentHeader(assignmentId, session) {
-  const components = await StudentFeeAssignmentComponent.find({ assignmentId }).session(session);
+  const components = await StudentFeeAssignmentComponent.find({
+    assignmentId,
+  }).session(session);
   const assignment = await getStudentFeeAssignmentById(assignmentId);
 
   if (!assignment) {
-    throw new AppError('Assignment not found while recalculating', StatusCodes.NOT_FOUND);
+    throw new AppError(
+      "Assignment not found while recalculating",
+      StatusCodes.NOT_FOUND,
+    );
   }
 
   const grossAmount = Number(
-    components.reduce((sum, item) => sum + Number(item.baseAmount || 0), 0).toFixed(2)
+    components
+      .reduce((sum, item) => sum + Number(item.baseAmount || 0), 0)
+      .toFixed(2),
   );
   const discountAmount = Number(
-    components.reduce((sum, item) => sum + Number(item.discountAmount || 0), 0).toFixed(2)
+    components
+      .reduce((sum, item) => sum + Number(item.discountAmount || 0), 0)
+      .toFixed(2),
   );
   const fineAmount = Number(
-    components.reduce((sum, item) => sum + Number(item.fineAmount || 0), 0).toFixed(2)
+    components
+      .reduce((sum, item) => sum + Number(item.fineAmount || 0), 0)
+      .toFixed(2),
   );
   const componentNetTotal = Number(
-    components.reduce((sum, item) => sum + Number(item.netAmount || 0), 0).toFixed(2)
+    components
+      .reduce((sum, item) => sum + Number(item.netAmount || 0), 0)
+      .toFixed(2),
   );
   const componentPaidTotal = Number(
-    components.reduce((sum, item) => sum + Number(item.amountPaid || 0), 0).toFixed(2)
+    components
+      .reduce((sum, item) => sum + Number(item.amountPaid || 0), 0)
+      .toFixed(2),
   );
 
   const lastYearBalance = Number(assignment.lastYearBalance || 0);
@@ -321,29 +444,42 @@ async function recalculateAssignmentHeader(assignmentId, session) {
   const status = calculateHeaderStatus({
     amountDue,
     amountPaid,
-    dueDate: assignment.dueDate
+    dueDate: assignment.dueDate,
   });
 
   return updateStudentFeeAssignmentById(
     assignmentId,
-    { grossAmount, discountAmount, fineAmount, netAmount, amountPaid, amountDue, paymentProgressPercent, status },
-    { session }
+    {
+      grossAmount,
+      discountAmount,
+      fineAmount,
+      netAmount,
+      amountPaid,
+      amountDue,
+      paymentProgressPercent,
+      status,
+    },
+    { session },
   );
 }
 
-
-export async function applyDiscountToAssignment({ assignmentId, discountId, remarks = '' }, authUser) {
+export async function applyDiscountToAssignment(
+  { assignmentId, discountId, remarks = "" },
+  authUser,
+) {
   const [assignment, discount, assignmentComponents] = await Promise.all([
     getStudentFeeAssignmentById(assignmentId),
     getDiscountById(discountId),
-    getAssignmentComponents(assignmentId)
+    getAssignmentComponents(assignmentId),
   ]);
 
-  if (!assignment) throw new AppError('Assignment not found', StatusCodes.BAD_REQUEST);
-  if (!discount) throw new AppError('Discount not found', StatusCodes.BAD_REQUEST);
+  if (!assignment)
+    throw new AppError("Assignment not found", StatusCodes.BAD_REQUEST);
+  if (!discount)
+    throw new AppError("Discount not found", StatusCodes.BAD_REQUEST);
 
   if (!discount.isActive || discount.status !== discountStatuses.ACTIVE) {
-    throw new AppError('Discount is not active', StatusCodes.BAD_REQUEST);
+    throw new AppError("Discount is not active", StatusCodes.BAD_REQUEST);
   }
 
   // Session mismatch check
@@ -355,7 +491,10 @@ export async function applyDiscountToAssignment({ assignmentId, discountId, rema
     discount.academicSessionId?.toString?.();
 
   if (assignmentSessionId !== discountSessionId) {
-    throw new AppError('Assignment and discount academic session mismatch', StatusCodes.BAD_REQUEST);
+    throw new AppError(
+      "Assignment and discount academic session mismatch",
+      StatusCodes.BAD_REQUEST,
+    );
   }
 
   // Target match check
@@ -366,18 +505,25 @@ export async function applyDiscountToAssignment({ assignmentId, discountId, rema
       discount.classId?._id?.toString?.() || discount.classId?.toString?.();
 
     if (!discountClassId || assignmentClassId !== discountClassId) {
-      throw new AppError('Discount does not belong to assignment class', StatusCodes.BAD_REQUEST);
+      throw new AppError(
+        "Discount does not belong to assignment class",
+        StatusCodes.BAD_REQUEST,
+      );
     }
   }
 
   if (discount.targetType === discountTargetTypes.STUDENT) {
     const assignmentStudentId =
-      assignment.studentId?._id?.toString?.() || assignment.studentId?.toString?.();
+      assignment.studentId?._id?.toString?.() ||
+      assignment.studentId?.toString?.();
     const discountStudentId =
       discount.studentId?._id?.toString?.() || discount.studentId?.toString?.();
 
     if (!discountStudentId || assignmentStudentId !== discountStudentId) {
-      throw new AppError('Discount does not belong to assignment student', StatusCodes.BAD_REQUEST);
+      throw new AppError(
+        "Discount does not belong to assignment student",
+        StatusCodes.BAD_REQUEST,
+      );
     }
   }
 
@@ -385,11 +531,14 @@ export async function applyDiscountToAssignment({ assignmentId, discountId, rema
   const existingApplication = await getStudentDiscountApplicationByUniqueKey({
     assignmentId,
     discountId,
-    feeComponentId: null
+    feeComponentId: null,
   });
 
   if (existingApplication) {
-    throw new AppError('This discount is already applied to this assignment', StatusCodes.CONFLICT);
+    throw new AppError(
+      "This discount is already applied to this assignment",
+      StatusCodes.CONFLICT,
+    );
   }
 
   const session = await mongoose.startSession();
@@ -400,17 +549,20 @@ export async function applyDiscountToAssignment({ assignmentId, discountId, rema
     const eligibleBaseAmount = Number(
       assignmentComponents
         .reduce((sum, item) => sum + Number(item.baseAmount || 0), 0)
-        .toFixed(2)
+        .toFixed(2),
     );
 
     const totalDiscountAmount = calculateDiscountAmount({
       discountType: discount.discountType,
       value: discount.value,
-      baseAmount: eligibleBaseAmount
+      baseAmount: eligibleBaseAmount,
     });
 
     if (totalDiscountAmount <= 0) {
-      throw new AppError('Calculated discount amount is zero', StatusCodes.BAD_REQUEST);
+      throw new AppError(
+        "Calculated discount amount is zero",
+        StatusCodes.BAD_REQUEST,
+      );
     }
 
     // Distribute discount proportionally across components
@@ -425,7 +577,9 @@ export async function applyDiscountToAssignment({ assignmentId, discountId, rema
       let componentDiscount = 0;
 
       if (isLast) {
-        componentDiscount = Number((totalDiscountAmount - distributedDiscount).toFixed(2));
+        componentDiscount = Number(
+          (totalDiscountAmount - distributedDiscount).toFixed(2),
+        );
       } else {
         const proportionalShare =
           eligibleBaseAmount > 0
@@ -435,21 +589,30 @@ export async function applyDiscountToAssignment({ assignmentId, discountId, rema
         componentDiscount = Number(proportionalShare.toFixed(2));
         componentDiscount = Math.min(
           componentDiscount,
-          Math.max(0, currentBaseAmount - currentDiscountAmount)
+          Math.max(0, currentBaseAmount - currentDiscountAmount),
         );
       }
 
-      distributedDiscount = Number((distributedDiscount + componentDiscount).toFixed(2));
+      distributedDiscount = Number(
+        (distributedDiscount + componentDiscount).toFixed(2),
+      );
 
-      const updatedDiscountAmount = Number((currentDiscountAmount + componentDiscount).toFixed(2));
+      const updatedDiscountAmount = Number(
+        (currentDiscountAmount + componentDiscount).toFixed(2),
+      );
       const updatedNetAmount = Number(
         Math.max(
           0,
-          currentBaseAmount - updatedDiscountAmount + Number(component.fineAmount || 0)
-        ).toFixed(2)
+          currentBaseAmount -
+            updatedDiscountAmount +
+            Number(component.fineAmount || 0),
+        ).toFixed(2),
       );
       const updatedAmountDue = Number(
-        Math.max(0, updatedNetAmount - Number(component.amountPaid || 0)).toFixed(2)
+        Math.max(
+          0,
+          updatedNetAmount - Number(component.amountPaid || 0),
+        ).toFixed(2),
       );
 
       await StudentFeeAssignmentComponent.findByIdAndUpdate(
@@ -460,16 +623,17 @@ export async function applyDiscountToAssignment({ assignmentId, discountId, rema
           amountDue: updatedAmountDue,
           status: calculateComponentStatus({
             amountDue: updatedAmountDue,
-            amountPaid: component.amountPaid || 0
-          })
+            amountPaid: component.amountPaid || 0,
+          }),
         },
-        { new: true, runValidators: true, session }
+        { new: true, runValidators: true, session },
       );
     }
 
     await createStudentDiscountApplication(
       {
-        academicSessionId: assignment.academicSessionId?._id || assignment.academicSessionId,
+        academicSessionId:
+          assignment.academicSessionId?._id || assignment.academicSessionId,
         studentId: assignment.studentId?._id || assignment.studentId,
         assignmentId: assignment._id,
         discountId: discount._id,
@@ -477,24 +641,35 @@ export async function applyDiscountToAssignment({ assignmentId, discountId, rema
         appliedScope: discountAppliedScopes.ASSIGNMENT,
         discountAmount: totalDiscountAmount,
         appliedOn: new Date(),
-        remarks: remarks?.trim() || '',
-        createdBy: authUser.userId
+        remarks: remarks?.trim() || "",
+        createdBy: authUser.userId,
       },
-      { session }
+      { session },
     );
 
-    const updatedAssignment = await recalculateAssignmentHeader(assignmentId, session);
+    const updatedAssignment = await recalculateAssignmentHeader(
+      assignmentId,
+      session,
+    );
 
     await session.commitTransaction();
 
     const applications = await getStudentDiscountApplications({ assignmentId });
 
     return { assignment: updatedAssignment, applications };
-
   } catch (error) {
     await session.abortTransaction();
     throw error;
   } finally {
     await session.endSession();
   }
+}
+
+export async function deleteDiscountDataByStudentId(studentId, session) {
+  await StudentDiscountApplication.deleteMany({ studentId }, { session });
+
+  await Discount.deleteMany(
+    { targetType: 'STUDENT', studentId },
+    { session }
+  );
 }

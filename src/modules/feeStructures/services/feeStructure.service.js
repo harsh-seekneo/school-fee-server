@@ -5,6 +5,7 @@ import AppError from '../../../common/errors/app.error.js';
 import { getPagination, buildPaginationMeta } from '../../../common/utils/pagination.js';
 import { buildSort, escapeRegex } from '../../../common/utils/query.js';
 import {
+  assignmentStatuses,
   feeStructureApplicabilityTypes,
   feeStructureStatuses
 } from '../../../common/constants/enum.constants.js';
@@ -24,6 +25,13 @@ import {
   deleteFeeStructureById
 } from '../repositories/feeStructure.repository.js';
 import { createFeeStructureComponents, deleteFeeStructureComponentsByStructureId } from '../repositories/feeStructureComponent.repository.js';
+import { assignFeesToNewStudent } from '../../studentFeeAssignments/services/studentFeeAssignment.service.js';
+import Student from '../../students/models/student.model.js';
+import FeeComponent from '../../feeComponents/models/feeComponent.model.js';
+import StudentFeeAssignment from '../../studentFeeAssignments/models/studentFeeAssignment.model.js';
+import StudentFeeAssignmentComponent from '../../studentFeeAssignments/models/studentFeeAssignmentComponent.model.js';
+import StudentDiscountApplication from '../../discounts/models/studentDiscountApplication.model.js';
+import { getStudentDiscountApplications } from '../../discounts/repositories/discount.repository.js';
 
 async function validateApplicability(payload) {
   if (payload.applicabilityType === feeStructureApplicabilityTypes.CLASS) {
@@ -122,55 +130,325 @@ function calculateTotalAmount(sections) {
   }, 0);
 }
 
+async function autoAssignFeeStructureToStudents(feeStructure, academicSession, authUser) {
+
+  // CLASS type — us class ke saare active students
+  if (feeStructure.applicabilityType === feeStructureApplicabilityTypes.CLASS) {
+    const students = await Student.find({
+      classId:          feeStructure.classId,
+      academicSessionId: academicSession._id,
+      isActive:         true,
+    }).lean();
+
+    if (students.length === 0) {
+      console.info(`[autoAssign] No students found for class ${feeStructure.classId}`);
+      return;
+    }
+
+    const classItem = await getClassById(feeStructure.classId);
+
+    for (const student of students) {
+      try {
+        await assignFeesToNewStudent({ student, classItem, academicSession });
+      } catch (err) {
+        console.error(`[autoAssign] Failed for student ${student.studentId}:`, err.message);
+      }
+    }
+
+    console.info(`[autoAssign] ✅ CLASS structure assigned to ${students.length} students`);
+  }
+
+  // STUDENT type — sirf woh specific students
+  if (feeStructure.applicabilityType === feeStructureApplicabilityTypes.STUDENT) {
+    if (!feeStructure.studentIds?.length) return;
+
+    for (const studentId of feeStructure.studentIds) {
+      try {
+        const student = await getStudentById(studentId);
+        if (!student || !student.isActive) continue;
+
+        const classItem = await getClassById(student.classId);
+        if (!classItem) continue;
+
+        await assignFeesToNewStudent({ student, classItem, academicSession });
+      } catch (err) {
+        console.error(`[autoAssign] Failed for student ${studentId}:`, err.message);
+      }
+    }
+
+    console.info(`[autoAssign] ✅ STUDENT structure assigned to ${feeStructure.studentIds.length} students`);
+  }
+}
+
+async function handleFeeStructureUpdateImpact({
+  existingFeeStructure,
+  updatedFeeStructure,
+  newComponents,
+  payload,
+  authUser,
+}) {
+  const sessionId =
+    existingFeeStructure.academicSessionId?._id?.toString()
+    ?? existingFeeStructure.academicSessionId?.toString();
+
+  const academicSession = await getAcademicSessionById(sessionId);
+
+  // ── Case 1: Status INACTIVE/ARCHIVED → assignments cancel ────
+  const wasActive     = existingFeeStructure.status === feeStructureStatuses.ACTIVE;
+  const isNowInactive = ['INACTIVE', 'ARCHIVED'].includes(updatedFeeStructure.status);
+
+  if (wasActive && isNowInactive) {
+    const assignmentsToCancel = await StudentFeeAssignment.find({
+      feeStructureId: existingFeeStructure._id,
+      status:         { $nin: ['PAID', 'CANCELLED'] },
+    }).lean();
+
+    if (assignmentsToCancel.length > 0) {
+      const ids = assignmentsToCancel.map((a) => a._id);
+
+      await Promise.all([
+        StudentFeeAssignment.updateMany(
+          { _id: { $in: ids } },
+          { $set: { status: assignmentStatuses.CANCELLED } }
+        ),
+        StudentFeeAssignmentComponent.deleteMany({ assignmentId: { $in: ids } }),
+        StudentDiscountApplication.deleteMany({ assignmentId: { $in: ids } }),
+      ]);
+
+      console.info(`[feeStructureUpdate] Cancelled ${ids.length} assignments`);
+    }
+    return;
+  }
+
+  // ── Case 2: STUDENT type — studentIds change ──────────────────
+  if (updatedFeeStructure.applicabilityType === feeStructureApplicabilityTypes.STUDENT) {
+    if (payload.studentIds !== undefined) {
+      const oldIds = (existingFeeStructure.studentIds ?? []).map(String);
+      const newIds = (updatedFeeStructure.studentIds  ?? []).map(String);
+
+      const removedIds = oldIds.filter((id) => !newIds.includes(id));
+      const addedIds   = newIds.filter((id) => !oldIds.includes(id));
+
+      // Removed students → cancel
+      if (removedIds.length) {
+        const removedAssignments = await StudentFeeAssignment.find({
+          feeStructureId: existingFeeStructure._id,
+          studentId:      { $in: removedIds },
+          status:         { $nin: ['PAID', 'CANCELLED'] },
+        }).lean();
+
+        if (removedAssignments.length) {
+          const ids = removedAssignments.map((a) => a._id);
+          await Promise.all([
+            StudentFeeAssignment.updateMany(
+              { _id: { $in: ids } },
+              { $set: { status: assignmentStatuses.CANCELLED } }
+            ),
+            StudentFeeAssignmentComponent.deleteMany({ assignmentId: { $in: ids } }),
+            StudentDiscountApplication.deleteMany({ assignmentId: { $in: ids } }),
+          ]);
+          console.info(`[feeStructureUpdate] Cancelled ${ids.length} assignments for removed students`);
+        }
+      }
+
+      // Added students → assign
+      for (const studentId of addedIds) {
+        try {
+          const student   = await getStudentById(studentId);
+          const classItem = await getClassById(student?.classId);
+          if (!student?.isActive || !classItem) continue;
+          await assignFeesToNewStudent({ student, classItem, academicSession });
+        } catch (err) {
+          console.error(`[feeStructureUpdate] Assign failed for student ${studentId}:`, err.message);
+        }
+      }
+    }
+  }
+
+  // ── Case 3: Components/amount/dueDate change → recalculate ───
+  const componentsChanged = !!newComponents;
+  const dueDateChanged    = payload.dueDate !== undefined;
+
+  if (componentsChanged || dueDateChanged) {
+    const affectedAssignments = await StudentFeeAssignment.find({
+      feeStructureId: existingFeeStructure._id,
+      status:         { $nin: ['PAID', 'CANCELLED'] },
+    }).lean();
+
+    if (affectedAssignments.length === 0) return;
+
+    const currentComponents = newComponents
+      ?? await getFeeStructureComponentsByStructureId(existingFeeStructure._id);
+
+    // Parallel recalculate — ek ek sequential nahi
+    await Promise.all(
+      affectedAssignments.map((assignment) =>
+        recalculateAssignmentFromStructure({
+          assignment,
+          structureComponents: currentComponents,
+          updatedFeeStructure,
+        }).catch((err) =>
+          console.error(`[feeStructureUpdate] Recalc failed for ${assignment._id}:`, err.message)
+        )
+      )
+    );
+
+    console.info(`[feeStructureUpdate] Recalculated ${affectedAssignments.length} assignments`);
+  }
+}
+
+function calculateHeaderStatus(amountDue, amountPaid, dueDate) {
+  if (Number(amountDue) <= 0) return assignmentStatuses.PAID;
+  if (Number(amountPaid) > 0 && Number(amountDue) > 0) {
+    if (dueDate && new Date(dueDate) < new Date()) return assignmentStatuses.OVERDUE;
+    return assignmentStatuses.PARTIAL;
+  }
+  if (dueDate && new Date(dueDate) < new Date()) return assignmentStatuses.OVERDUE;
+  return assignmentStatuses.PENDING;
+}
+
+async function recalculateAssignmentFromStructure({
+  assignment,
+  structureComponents,
+  updatedFeeStructure,
+}) {
+
+  // ← Direct query — function pe depend mat karo
+  const existingApplications = await StudentDiscountApplication.find({
+    assignmentId: assignment._id,
+  }).lean();
+
+  console.log('[recalc] discount applications found:', existingApplications.length);
+
+  const lastYearBalance = Number(assignment.lastYearBalance) || 0;
+
+  const baseAmount = structureComponents.reduce(
+    (sum, c) => sum + Number(c.amount ?? c.baseAmount ?? 0), 0
+  );
+  const grossAmount = baseAmount + lastYearBalance;
+
+  const totalDiscount = existingApplications.reduce(
+    (sum, a) => sum + Number(a.discountAmount || 0), 0
+  );
+  const discountAmount = Math.min(totalDiscount, grossAmount);
+
+  const netAmount = grossAmount - discountAmount;
+  const amountDue = Math.max(0, netAmount - Number(assignment.amountPaid || 0));
+
+  console.log('[recalc] gross:', grossAmount, '| discount:', discountAmount, '| net:', netAmount, '| due:', amountDue);
+
+  // Components recreate
+  await StudentFeeAssignmentComponent.deleteMany({ assignmentId: assignment._id });
+
+  const componentDocs = structureComponents.map((comp, idx) => {
+    const compBase     = Number(comp.amount ?? comp.baseAmount ?? 0);
+    const compDiscount = grossAmount > 0
+      ? Math.round((compBase / grossAmount) * discountAmount)
+      : 0;
+    const compNet = compBase - compDiscount;
+    const compDue = Math.max(0, compNet - Number(assignment.amountPaid || 0));
+
+    return {
+      assignmentId:   assignment._id,
+      feeComponentId: comp.feeComponentId?._id ?? comp.feeComponentId,
+      componentName:  comp.componentName,
+      baseAmount:     compBase,
+      discountAmount: compDiscount,
+      fineAmount:     0,
+      netAmount:      compNet,
+      amountPaid:     0,
+      amountDue:      compDue,
+      status:         assignmentStatuses.PENDING,
+      displayOrder:   comp.displayOrder ?? idx + 1,
+    };
+  });
+
+  await StudentFeeAssignmentComponent.insertMany(componentDocs);
+
+  await StudentFeeAssignment.findByIdAndUpdate(
+    assignment._id,
+    {
+      $set: {
+        grossAmount,
+        discountAmount,
+        netAmount,
+        amountDue,
+        paymentProgressPercent: netAmount > 0
+          ? Number(Math.min(100, (Number(assignment.amountPaid || 0) / netAmount) * 100).toFixed(2))
+          : 100,
+        ...(updatedFeeStructure.dueDate && { dueDate: updatedFeeStructure.dueDate }),
+        status: calculateHeaderStatus(amountDue, assignment.amountPaid, assignment.dueDate),
+      },
+    }
+  );
+
+  console.log(`[recalc] ✅ Done — assignment ${assignment._id}`);
+}
+
 export async function createFeeStructure(payload, authUser) {
 
-  const currentSession = await getCurrentAcademicSession();
+  // ── 1. Current session + class — PARALLEL fetch ──────────────
+  const [currentSession, classItem] = await Promise.all([
+    getCurrentAcademicSession(),
+    payload.classId ? getClassById(payload.classId) : Promise.resolve(null),
+  ]);
+
   if (!currentSession) {
     throw new AppError('No active academic session found', StatusCodes.BAD_REQUEST);
   }
 
-  let className = '';
-  let classCode = '';
-  if (payload.classId) {
-    const classItem = await getClassById(payload.classId);
-    if (!classItem) throw new AppError('Class not found', StatusCodes.BAD_REQUEST);
-    className = classItem.name;
-    classCode = classItem._id;
+  if (payload.classId && !classItem) {
+    throw new AppError('Class not found', StatusCodes.BAD_REQUEST);
   }
 
- const getRandomString = (length = 5) => {
-  return Math.random().toString(36).substring(2, 2 + length);
-};
+  const className = classItem?.name ?? '';
+  const classCode = classItem?._id ?? '';
 
-const generatedName =
-  payload.applicabilityType === "STUDENT"
-    ? `${getRandomString()}_${payload.applicabilityType}_${currentSession.name}`
-    : `${className}_${payload.applicabilityType}_${currentSession.name}`;
+  // ── 2. Code + name generate karo ─────────────────────────────
+  const getRandomString = (length = 5) =>
+    Math.random().toString(36).substring(2, 2 + length);
 
-const generatedCode =
-  payload.applicabilityType === "STUDENT"
-    ? `${classCode}_${payload.applicabilityType}_${currentSession.code}_${getRandomString()}`
-    : `${classCode}_${payload.applicabilityType}_${currentSession.code}`;
+  const generatedName =
+    payload.applicabilityType === 'STUDENT'
+      ? `${getRandomString()}_${payload.applicabilityType}_${currentSession.name}`
+      : `${className}_${payload.applicabilityType}_${currentSession.name}`;
 
-const finalCode = generatedCode
-  .trim()
-  .toUpperCase()
-  .replace(/\s+/g, "_");
+  const generatedCode =
+    payload.applicabilityType === 'STUDENT'
+      ? `${classCode}_${payload.applicabilityType}_${currentSession.code}_${getRandomString()}`
+      : `${classCode}_${payload.applicabilityType}_${currentSession.code}`;
 
-  const existing = await getFeeStructureByCode(finalCode);
+  const finalCode = generatedCode.trim().toUpperCase().replace(/\s+/g, '_');
+
+  // ── 3. Duplicate check + relations validate — PARALLEL ───────
+  const [existing] = await Promise.all([
+    getFeeStructureByCode(finalCode),
+    validateRelations({ ...payload, academicSessionId: currentSession._id }),
+  ]);
+
   if (existing) {
     throw new AppError(`Fee structure already exists: ${finalCode}`, StatusCodes.CONFLICT);
   }
 
+  // ── 4. Components — EK saath fetch karo (loop nahi) ──────────
+  const componentIds = payload.components.map((c) => c.feeComponentId);
 
-  await validateRelations({ ...payload, academicSessionId: currentSession._id });
+  const feeComponentDocs = await FeeComponent.find({
+    _id:      { $in: componentIds },
+    isActive: true,
+  }).lean();
 
-  // ✅ Components validate + build karo
+  // Map banao — O(1) lookup
+  const feeComponentMap = Object.fromEntries(
+    feeComponentDocs.map((fc) => [String(fc._id), fc])
+  );
+
+  // Validate + build
   const builtComponents = [];
   for (const [index, item] of payload.components.entries()) {
-    const feeComponent = await getFeeComponentById(item.feeComponentId);
+    const feeComponent = feeComponentMap[String(item.feeComponentId)];
 
-    if (!feeComponent || !feeComponent.isActive) {
+    if (!feeComponent) {
       throw new AppError(
         `Fee component not found or inactive at index ${index + 1}`,
         StatusCodes.BAD_REQUEST
@@ -179,40 +457,40 @@ const finalCode = generatedCode
 
     builtComponents.push({
       feeComponentId: feeComponent._id,
-      componentName: feeComponent.name,
-      amount: Number(item.amount),
-      displayOrder: typeof item.displayOrder === 'number' ? item.displayOrder : index,
-      isOptional: typeof item.isOptional === 'boolean' ? item.isOptional : feeComponent.isOptional,
+      componentName:  feeComponent.name,
+      amount:         Number(item.amount),
+      displayOrder:   typeof item.displayOrder === 'number' ? item.displayOrder : index,
+      isOptional:     typeof item.isOptional === 'boolean' ? item.isOptional : feeComponent.isOptional,
     });
   }
 
   const totalAmount = builtComponents.reduce((sum, c) => sum + c.amount, 0);
 
-  // ✅ Pehle FeeStructure save karo
+  // ── 5. FeeStructure save karo ─────────────────────────────────
   const feeStructure = await createFeeStructureRecord({
-    name: generatedName,
-    code: generatedCode,
-    academicSessionId: currentSession._id,
-    applicabilityType: payload.applicabilityType,
-    classId: payload.classId || null,
-    studentIds: payload.studentIds || null,
-    frequency: payload.frequency,
+    name:               generatedName,
+    code:               generatedCode,
+    academicSessionId:  currentSession._id,
+    applicabilityType:  payload.applicabilityType,
+    classId:            payload.classId    || null,
+    studentIds:         payload.studentIds || null,
+    frequency:          payload.frequency,
     installmentAllowed: payload.installmentAllowed ?? false,
-    installmentCount: payload.installmentAllowed ? payload.installmentCount || 1 : 1,
-    dueDate: payload.dueDate || null,
+    installmentCount:   payload.installmentAllowed ? payload.installmentCount || 1 : 1,
+    dueDate:            payload.dueDate || null,
     totalAmount,
-    status: payload.status || feeStructureStatuses.DRAFT,
-    notes: payload.notes?.trim() || '',
-    createdBy: authUser.userId,
+    status:             payload.status || feeStructureStatuses.DRAFT,
+    notes:              payload.notes?.trim() || '',
+    createdBy:          authUser.userId,
   });
 
-  // ✅ Phir FeeStructureComponent collection mein save karo
-  await createFeeStructureComponents(
-    builtComponents.map((c) => ({
-      ...c,
-      feeStructureId: feeStructure._id,  // link karo
-    }))
-  );
+  // ── 6. Components + auto-assign — PARALLEL ───────────────────
+  await Promise.all([
+    createFeeStructureComponents(
+      builtComponents.map((c) => ({ ...c, feeStructureId: feeStructure._id }))
+    ),
+    autoAssignFeeStructureToStudents(feeStructure, currentSession, authUser),
+  ]);
 
   return feeStructure;
 }
@@ -295,46 +573,65 @@ export async function getFeeStructureById(feeStructureId) {
   };
 }
 
-export async function updateFeeStructure(feeStructureId, payload) {
-  // 1. Existing record fetch karo
+export async function updateFeeStructure(feeStructureId, payload, authUser) {
+
+  // ── 1. Existing record fetch ──────────────────────────────────
   const existingFeeStructure = await getFeeStructureByIdRecord(feeStructureId);
   if (!existingFeeStructure) {
     throw new AppError('Fee structure not found', StatusCodes.NOT_FOUND);
   }
 
-  // 2. Applicability validate karo
+  // ── 2. Validate relations ─────────────────────────────────────
   const mergedPayload = {
-    academicSessionId: existingFeeStructure.academicSessionId._id?.toString() || existingFeeStructure.academicSessionId,
-    applicabilityType: payload.applicabilityType || existingFeeStructure.applicabilityType,
-    classId: payload.classId !== undefined ? payload.classId : existingFeeStructure.classId?._id?.toString() || null,
-    studentIds: payload.studentIds !== undefined ? payload.studentIds : existingFeeStructure.studentIds || null,
+    academicSessionId: existingFeeStructure.academicSessionId?._id?.toString()
+      ?? existingFeeStructure.academicSessionId,
+    applicabilityType: payload.applicabilityType
+      ?? existingFeeStructure.applicabilityType,
+    classId: payload.classId !== undefined
+      ? payload.classId
+      : existingFeeStructure.classId?._id?.toString() ?? null,
+    studentIds: payload.studentIds !== undefined
+      ? payload.studentIds
+      : existingFeeStructure.studentIds ?? null,
   };
 
-  
   await validateRelations(mergedPayload);
 
-  // 3. Sirf allowed fields update karo
-  // name, code, academicSessionId — TOUCH NAHI KARNA
+  // ── 3. Update payload build karo ─────────────────────────────
   const updatePayload = {
-    ...(payload.applicabilityType !== undefined && { applicabilityType: payload.applicabilityType }),
-    ...(payload.classId !== undefined && { classId: payload.classId || null }),
-    ...(payload.studentIds !== undefined && { studentIds: payload.studentIds || null }),
-    ...(payload.frequency !== undefined && { frequency: payload.frequency }),
+    ...(payload.applicabilityType  !== undefined && { applicabilityType: payload.applicabilityType }),
+    ...(payload.classId            !== undefined && { classId: payload.classId ?? null }),
+    ...(payload.studentIds         !== undefined && { studentIds: payload.studentIds ?? null }),
+    ...(payload.frequency          !== undefined && { frequency: payload.frequency }),
     ...(payload.installmentAllowed !== undefined && { installmentAllowed: payload.installmentAllowed }),
-    ...(payload.installmentCount !== undefined && { installmentCount: payload.installmentCount }),
-    ...(payload.dueDate !== undefined && { dueDate: payload.dueDate || null }),
-    ...(payload.status !== undefined && { status: payload.status }),
-    ...(payload.notes !== undefined && { notes: payload.notes?.trim() || '' }),
+    ...(payload.installmentCount   !== undefined && { installmentCount: payload.installmentCount }),
+    ...(payload.dueDate            !== undefined && { dueDate: payload.dueDate ?? null }),
+    ...(payload.status             !== undefined && { status: payload.status }),
+    ...(payload.notes              !== undefined && { notes: payload.notes?.trim() ?? '' }),
   };
 
-  // 4. Components update karo agar aaye hain
+  // ── 4. Components update — $in se ek call mein ───────────────
+  let newComponents = null;
+
   if (payload.components?.length) {
+
+    // Loop nahi — ek saath sab fetch karo
+    const componentIds = payload.components.map((c) => c.feeComponentId);
+
+    const feeComponentDocs = await FeeComponent.find({
+      _id:      { $in: componentIds },
+      isActive: true,
+    }).lean();
+
+    const feeComponentMap = Object.fromEntries(
+      feeComponentDocs.map((fc) => [String(fc._id), fc])
+    );
+
     const builtComponents = [];
-
     for (const [index, item] of payload.components.entries()) {
-      const feeComponent = await getFeeComponentById(item.feeComponentId);
+      const feeComponent = feeComponentMap[String(item.feeComponentId)];
 
-      if (!feeComponent || !feeComponent.isActive) {
+      if (!feeComponent) {
         throw new AppError(
           `Fee component not found or inactive at index ${index + 1}`,
           StatusCodes.BAD_REQUEST
@@ -343,28 +640,35 @@ export async function updateFeeStructure(feeStructureId, payload) {
 
       builtComponents.push({
         feeComponentId: feeComponent._id,
-        componentName: feeComponent.name,
-        amount: Number(item.amount),
-        displayOrder: typeof item.displayOrder === 'number' ? item.displayOrder : index,
-        isOptional: typeof item.isOptional === 'boolean' ? item.isOptional : feeComponent.isOptional,
+        componentName:  feeComponent.name,
+        amount:         Number(item.amount),
+        displayOrder:   typeof item.displayOrder === 'number' ? item.displayOrder : index,
+        isOptional:     typeof item.isOptional === 'boolean' ? item.isOptional : feeComponent.isOptional,
       });
     }
 
     const totalAmount = builtComponents.reduce((sum, c) => sum + c.amount, 0);
     updatePayload.totalAmount = totalAmount;
 
-    // Purane components delete, naye save
     await deleteFeeStructureComponentsByStructureId(feeStructureId);
     await createFeeStructureComponents(
-      builtComponents.map((c) => ({
-        ...c,
-        feeStructureId: feeStructureId,
-      }))
+      builtComponents.map((c) => ({ ...c, feeStructureId }))
     );
+
+    newComponents = builtComponents;
   }
 
-  // 5. FeeStructure update karo
-  const updatedFeeStructure = await updateFeeStructureById(feeStructureId, updatePayload);
+  // ── 5. FeeStructure save + impact handle — PARALLEL ──────────
+  const [updatedFeeStructure] = await Promise.all([
+    updateFeeStructureById(feeStructureId, updatePayload),
+    handleFeeStructureUpdateImpact({
+      existingFeeStructure,
+      updatedFeeStructure: { ...existingFeeStructure, ...updatePayload },
+      newComponents,
+      payload,
+      authUser,
+    }),
+  ]);
 
   return updatedFeeStructure;
 }
@@ -377,4 +681,13 @@ export async function deleteFeeStructure(feeStructureId) {
   }
 
   return deleteFeeStructureById(feeStructureId);
+}
+
+
+export async function removeStudentFromFeeStructures(studentId, session) {
+  await FeeStructure.updateMany(
+    { applicabilityType: 'STUDENT', studentIds: studentId },
+    { $pull: { studentIds: studentId } },
+    { session }
+  );
 }

@@ -163,11 +163,7 @@ export async function updateStudentById(studentId, payload) {
 }
 
 export async function deleteStudentById(studentId) {
-  return Student.findByIdAndUpdate(
-    studentId,
-    { isActive: false, profileStatus: 'INACTIVE' },
-    { new: true, runValidators: true }
-  )
+  return Student.findByIdAndDelete(studentId)
     .populate('academicSessionId')
     .populate('classId');
 }
@@ -204,39 +200,39 @@ export async function getStudentByIdRecord(studentId) {
 export async function getStudentAssignmentsSummary(studentId) {
   if (!mongoose.Types.ObjectId.isValid(studentId)) {
     return {
-      totalFee: 0,
-      paidAmount: 0,
+      totalFee:       0,
+      paidAmount:     0,
       discountAmount: 0,
-      pendingAmount: 0,
-    }
+      pendingAmount:  0,
+    };
   }
 
   const result = await StudentFeeAssignment.aggregate([
     {
       $match: {
         studentId: new mongoose.Types.ObjectId(studentId),
-        status: { $ne: 'CANCELLED' },
+        status:    { $ne: 'CANCELLED' },
       },
     },
     {
       $group: {
-        _id: null,
-        totalFee: { $sum: { $ifNull: ['$netAmount', 0] } },
-        paidAmount: { $sum: { $ifNull: ['$amountPaid', 0] } },
+        _id:            null,
+        totalFee:       { $sum: { $ifNull: ['$grossAmount', 0] } },  // ← $netAmount था, $grossAmount होना चाहिए
+        paidAmount:     { $sum: { $ifNull: ['$amountPaid', 0] } },
         discountAmount: { $sum: { $ifNull: ['$discountAmount', 0] } },
-        pendingAmount: { $sum: { $ifNull: ['$amountDue', 0] } },
+        pendingAmount:  { $sum: { $ifNull: ['$amountDue', 0] } },
       },
     },
-  ])
+  ]);
 
   return (
     result[0] || {
-      totalFee: 0,
-      paidAmount: 0,
+      totalFee:       0,
+      paidAmount:     0,
       discountAmount: 0,
-      pendingAmount: 0,
+      pendingAmount:  0,
     }
-  )
+  );
 }
 
 export async function getStudentPaymentHistory(studentId) {
@@ -284,31 +280,35 @@ export async function getStudentDiscounts(studentId) {
 
 export async function getStudentFeeComponents(studentId) {
   if (!mongoose.Types.ObjectId.isValid(studentId)) {
-    return []
+    return [];
   }
 
   const assignments = await StudentFeeAssignment.find({
     studentId: new mongoose.Types.ObjectId(studentId),
+    status:    { $ne: 'CANCELLED' },  // ← cancelled wale mat dikhao
   })
     .select('_id')
-    .lean()
+    .lean();
 
-  const assignmentIds = assignments.map((item) => item._id)
+  const assignmentIds = assignments.map((item) => item._id);
 
   if (!assignmentIds.length) {
-    return []
+    return [];
   }
 
   const components = await StudentFeeAssignmentComponent.find({
     assignmentId: { $in: assignmentIds },
   })
-    .select('componentName netAmount')
-    .sort({ createdAt: 1 })
-    .lean()
+    .select('componentName baseAmount discountAmount netAmount amountDue displayOrder')
+    .sort({ displayOrder: 1 })
+    .lean();
 
   return components.map((item) => ({
-    name: item.componentName || '',
-    amount: Number(item.netAmount || 0),
+    name:           item.componentName  || '',
+    baseAmount:     Number(item.baseAmount     || 0),  // ← original amount
+    discountAmount: Number(item.discountAmount || 0),  // ← discount
+    netAmount:      Number(item.netAmount      || 0),  // ← base - discount
+    amountDue:      Number(item.amountDue      || 0),  // ← abhi baaki
     notes: '',
-  }))
+  }));
 }

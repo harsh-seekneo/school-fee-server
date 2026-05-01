@@ -11,7 +11,7 @@ import {
   createStudent as createStudentRecord,
   getStudentById as getStudentByIdRecord,
   getStudentByStudentId,
-  getStudentByAdmissionNumber,
+
   getNextStudentSequence,
   getStudentSequence,
   getHighestFormattedStudentSequence,
@@ -24,9 +24,14 @@ import {
   getStudentDiscounts,
   getStudentFeeComponents
 } from '../repositories/student.repository.js';
-import { getStudentFeeSnapshots } from '../../studentFeeAssignments/repositories/studentFeeAssignment.repository.js';
 import { normalizeFeeStatusFilter } from '../validators/student.validator.js';
 import FeeStructure from '../../feeStructures/models/feeStructure.model.js';
+import { assignFeesToNewStudent, deleteAssignmentsByStudentId, handleFeeReassignmentOnStudentUpdate } from '../../studentFeeAssignments/services/studentFeeAssignment.service.js';
+import { getStudentFeeSnapshots } from '../../studentFeeAssignments/repositories/studentFeeAssignment.repository.js';
+import { deleteDiscountDataByStudentId } from '../../discounts/services/discount.service.js';
+import { deletePaymentDataByStudentId } from '../../payments/services/payment.service.js';
+import { removeStudentFromFeeStructures } from '../../feeStructures/services/feeStructure.service.js';
+import Student from '../models/student.model.js';
 
 const STUDENT_ID_PREFIX = 'STU';
 const STUDENT_ID_SEQUENCE_KEY = 'STUDENT';
@@ -85,6 +90,10 @@ function formatStudentDetailsResponse({
       fullName: student.fullName || '',
       className: student.className || student.classId?.name || '',
       classId: student.classId?._id ?? student.classId,
+      gender: student.gender || '',
+      section: student.section || student.classId?.section || '',
+      academicSessionId: student.academicSessionId?._id ?? student.academicSessionId,
+      lastYearBalance: student.lastYearBalance || 0,
       batchYear:student.batchYear,
       rollNumber:student.rollNumber,
       admissionNumber:student.admissionNumber,
@@ -104,12 +113,14 @@ function formatStudentDetailsResponse({
       postalCode: student.postalCode || '',
     },
     feeSummary: {
-      lastYearBalance: feeSummary.lastYearBalance,
-      totalFee: feeSummary.totalFee,
-      discountAmount: feeSummary.discountAmount,
-      paidAmount: feeSummary.paidAmount,
-      pendingAmount: feeSummary.pendingAmount,
+      lastYearBalance:        feeSummary.lastYearBalance,
+      grossAmount:            feeSummary.grossAmount,       // ← original fee
+      discountAmount:         feeSummary.discountAmount,    // ← total discount
+      totalFee:               feeSummary.totalFee,          // ← net (gross - discount)
+      paidAmount:             feeSummary.paidAmount,
+      pendingAmount:          feeSummary.pendingAmount,
       paymentProgressPercent: feeSummary.paymentProgressPercent,
+      feeStatus:              feeSummary.feeStatus,
     },
     paymentHistory,
     discounts,
@@ -118,10 +129,6 @@ function formatStudentDetailsResponse({
 }
 
 export async function createStudent(payload) {
-  const existingAdmissionNumber = await getStudentByAdmissionNumber(payload.admissionNumber.toUpperCase());
-  if (existingAdmissionNumber) {
-    throw new AppError('admissionNumber already exists', StatusCodes.CONFLICT);
-  }
 
   const academicSession = await getAcademicSessionById(payload.academicSessionId);
   if (!academicSession) {
@@ -134,18 +141,28 @@ export async function createStudent(payload) {
   }
 
   if (classItem.academicSessionId._id.toString() !== payload.academicSessionId) {
-    throw new AppError('Class does not belong to the selected academic session', StatusCodes.BAD_REQUEST);
+    throw new AppError(
+      'Class does not belong to the selected academic session',
+      StatusCodes.BAD_REQUEST
+    );
   }
 
   const studentId = await generateStudentId();
 
-  return createStudentRecord({
+  // ── Create student record ────────────────────────────────────
+  const student = await createStudentRecord({
     ...payload,
     studentId,
-    admissionNumber: payload.admissionNumber.toUpperCase(),
-    className: classItem.name,
-    section: classItem.section || payload.section || '',
+    className:       classItem.name,
+    section:         classItem.section || payload.section || '',
   });
+
+  // ── Auto-assign fee structure ────────────────────────────────
+  // Non-fatal: if no active fee structure exists for this class,
+  // returns null and logs a warning. Student is still created.
+  await assignFeesToNewStudent({ student, classItem, academicSession });
+
+  return student;
 }
 
 export async function getStudents(query) {
@@ -351,10 +368,10 @@ export async function getStudentById(studentId) {
 }
 
 export async function getStudentDetails(studentId) {
-  const student = await getStudentByIdRecord(studentId)
+  const student = await getStudentByIdRecord(studentId);
 
   if (!student) {
-    throw new AppError('Student not found', StatusCodes.NOT_FOUND)
+    throw new AppError('Student not found', StatusCodes.NOT_FOUND);
   }
 
   const [assignmentSummary, paymentHistory, discounts, components] = await Promise.all([
@@ -362,33 +379,36 @@ export async function getStudentDetails(studentId) {
     getStudentPaymentHistory(studentId),
     getStudentDiscounts(studentId),
     getStudentFeeComponents(studentId),
-  ])
+  ]);
 
-  const totalFee = assignmentSummary.totalFee || 0
-  const paidAmount = assignmentSummary.paidAmount || 0
-  const discountAmount = assignmentSummary.discountAmount || 0
-  const pendingAmount = assignmentSummary.pendingAmount || 0
-  const lastYearBalance = Number(student.lastYearBalance || 0)
+  const grossAmount    = Number(assignmentSummary.totalFee      || 0);  // ← grossAmount
+  const paidAmount     = Number(assignmentSummary.paidAmount    || 0);
+  const discountAmount = Number(assignmentSummary.discountAmount || 0);
+  const pendingAmount  = Number(assignmentSummary.pendingAmount  || 0);
+  const lastYearBalance = Number(student.lastYearBalance         || 0);
 
-  let feeStatus = 'PENDING'
+  // netAmount = gross - discount
+  const netAmount = grossAmount - discountAmount;
 
-  if (pendingAmount <= 0 && paidAmount > 0) {
-    feeStatus = 'PAID'
-  } else if (paidAmount > 0 && pendingAmount > 0) {
-    feeStatus = 'PARTIAL'
-  } else if (pendingAmount > 0) {
-    feeStatus = 'PENDING'
-  }
+  let feeStatus = 'PENDING';
+  if (pendingAmount <= 0 && paidAmount > 0)       feeStatus = 'PAID';
+  else if (paidAmount > 0 && pendingAmount > 0)   feeStatus = 'PARTIAL';
+  else if (pendingAmount > 0)                     feeStatus = 'PENDING';
 
+  // Progress gross ke basis pe — ya net ke basis pe (business logic)
   const paymentProgressPercent =
-    totalFee > 0 ? Math.min(100, Math.round((paidAmount / totalFee) * 100)) : 0
+    netAmount > 0
+      ? Math.min(100, Math.round((paidAmount / netAmount) * 100))
+      : 0;
 
   return formatStudentDetailsResponse({
     student,
     feeSummary: {
       lastYearBalance,
-      totalFee,
-      discountAmount,
+      grossAmount,       // ← original full fee
+      discountAmount,    // ← total discount
+      netAmount,         // ← gross - discount
+      totalFee: netAmount, // ← jo student ko actually dena hai
       paidAmount,
       pendingAmount,
       paymentProgressPercent,
@@ -397,55 +417,60 @@ export async function getStudentDetails(studentId) {
     paymentHistory,
     discounts,
     components,
-  })
-}
-
-export async function updateStudent(studentId, payload) {
-  const existingStudent = await getStudentByIdRecord(studentId);
-
-  if (!existingStudent) {
-    throw new AppError('Student not found', StatusCodes.NOT_FOUND);
-  }
-
-  if (payload.academicSessionId) {
-    const academicSession = await getAcademicSessionById(payload.academicSessionId);
-
-    if (!academicSession) {
-      throw new AppError('Academic session not found', StatusCodes.BAD_REQUEST);
-    }
-  }
-
-  let classItem = existingStudent.classId;
-
-  if (payload.classId) {
-    const fetchedClass = await getClassById(payload.classId);
-
-    if (!fetchedClass) {
-      throw new AppError('Class not found', StatusCodes.BAD_REQUEST);
-    }
-
-    classItem = fetchedClass;
-  }
-
-  const targetAcademicSessionId = payload.academicSessionId || existingStudent.academicSessionId._id.toString();
-
-  if (classItem.academicSessionId._id.toString() !== targetAcademicSessionId) {
-    throw new AppError('Class does not belong to the selected academic session', StatusCodes.BAD_REQUEST);
-  }
-
-  return updateStudentById(studentId, {
-    ...payload,
-    className: classItem.name,
-    section: classItem.section
   });
 }
 
+export async function updateStudent(studentId, payload) {
+
+  const [student, classItem] = await Promise.all([
+    getStudentByIdRecord(studentId),   // ← yeh .lean() return karta hai — SAHI ✅
+    payload.classId ? getClassById(payload.classId) : Promise.resolve(null),
+  ]);
+
+  if (!student) throw new AppError('Student not found', StatusCodes.NOT_FOUND);
+
+  if (payload.classId && !classItem) {
+    throw new AppError('Class not found', StatusCodes.BAD_REQUEST);
+  }
+
+  if (classItem) {
+    payload.className = classItem.name;
+    payload.section   = classItem.section || payload.section || student.section || '';
+  }
+
+  const updatedStudent = await updateStudentById(studentId, payload);
+
+  // updatedStudent Mongoose document hai — plain object banao
+  const updatedStudentPlain = updatedStudent.toObject ? updatedStudent.toObject() : updatedStudent;
+
+  await handleFeeReassignmentOnStudentUpdate(student, updatedStudentPlain, payload);
+
+  return updatedStudent;
+}
+
 export async function deleteStudent(studentId) {
-  const existingStudent = await getStudentByIdRecord(studentId);
+  const existingStudent = await Student.findById(studentId).lean();
 
   if (!existingStudent) {
     throw new AppError('Student not found', StatusCodes.NOT_FOUND);
   }
 
-  return deleteStudentById(studentId);
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      // Each module cleans its own data — respects module boundaries
+      await deleteAssignmentsByStudentId(studentId, session);
+      await deleteDiscountDataByStudentId(studentId, session);
+      await deletePaymentDataByStudentId(studentId, session);
+      await removeStudentFromFeeStructures(studentId, session);
+
+      // Student deleted last — after all references are gone
+      await Student.findByIdAndDelete(studentId, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return existingStudent;
 }

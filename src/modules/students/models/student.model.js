@@ -15,13 +15,7 @@ const studentSchema = new Schema(
       trim: true,
       uppercase: true
     },
-    admissionNumber: {
-      type: String,
-      required: true,
-      unique: true,
-      trim: true,
-      uppercase: true
-    },
+   
     rollNumber: {
       type: String,
       trim: true,
@@ -146,7 +140,6 @@ const studentSchema = new Schema(
 );
 
 studentSchema.index({ studentId: 1 }, { unique: true });
-studentSchema.index({ admissionNumber: 1 }, { unique: true });
 studentSchema.index({ academicSessionId: 1, classId: 1, profileStatus: 1 });
 studentSchema.index({ fullName: 1 });
 studentSchema.index({ parentContact: 1 });

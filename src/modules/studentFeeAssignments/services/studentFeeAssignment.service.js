@@ -1,20 +1,29 @@
-import mongoose from 'mongoose';
-import { StatusCodes } from 'http-status-codes';
+import mongoose from "mongoose";
+import { StatusCodes } from "http-status-codes";
 
-import AppError from '../../../common/errors/app.error.js';
-import { getPagination, buildPaginationMeta } from '../../../common/utils/pagination.js';
-import { buildSort, escapeRegex } from '../../../common/utils/query.js';
+import AppError from "../../../common/errors/app.error.js";
+import {
+  getPagination,
+  buildPaginationMeta,
+} from "../../../common/utils/pagination.js";
+import { buildSort, escapeRegex } from "../../../common/utils/query.js";
 import {
   assignmentStatuses,
   assignmentComponentStatuses,
   installmentStatuses,
   studentFeeAssignmentSources,
-  feeStructureApplicabilityTypes
-} from '../../../common/constants/enum.constants.js';
+  feeStructureApplicabilityTypes,
+} from "../../../common/constants/enum.constants.js";
 
-import { getStudentById, getStudentsRecords } from '../../students/repositories/student.repository.js';
-import { getClassById } from '../../classes/repositories/class.repository.js';
-import { getFeeStructureById, getFeeStructureComponents } from '../../feeStructures/repositories/feeStructure.repository.js';
+import {
+  getStudentById,
+  getStudentsRecords,
+} from "../../students/repositories/student.repository.js";
+import { getClassById } from "../../classes/repositories/class.repository.js";
+import {
+  getFeeStructureById,
+  getFeeStructureComponents,
+} from "../../feeStructures/repositories/feeStructure.repository.js";
 
 import {
   createStudentFeeAssignment,
@@ -22,8 +31,19 @@ import {
   getStudentFeeAssignmentById,
   getStudentFeeAssignmentByUniqueKey,
   getStudentFeeAssignments,
-  getAssignmentComponents
-} from '../repositories/studentFeeAssignment.repository.js';
+  getAssignmentComponents,
+  getFeeAssignmentsByStudentAndSession,
+  cancelAssignmentsByIds,
+} from "../repositories/studentFeeAssignment.repository.js";
+import { daysFromNow } from "../../../common/utils/daysFromNow.js";
+import StudentFeeAssignment from "../models/studentFeeAssignment.model.js";
+import { getAcademicSessionById } from "../../academicSessions/repositories/academicSession.repository.js";
+import FeeStructure from "../../feeStructures/models/feeStructure.model.js";
+import FeeStructureComponent from "../../feeStructures/models/feeStructureComponent.model.js";
+import StudentFeeAssignmentComponent from "../models/studentFeeAssignmentComponent.model.js";
+import { getActiveDiscountsForStudent } from "../../discounts/repositories/discount.repository.js";
+import StudentDiscountApplication from "../../discounts/models/studentDiscountApplication.model.js";
+import { getFeeStructureComponentsByStructureId } from "../../feeStructures/repositories/feeStructureComponent.repository.js";
 
 function calculateAssignmentStatus({ amountDue, amountPaid, dueDate }) {
   if (amountDue <= 0) {
@@ -41,6 +61,19 @@ function calculateAssignmentStatus({ amountDue, amountPaid, dueDate }) {
   if (dueDate && new Date(dueDate) < new Date()) {
     return assignmentStatuses.OVERDUE;
   }
+
+  return assignmentStatuses.PENDING;
+}
+
+function calculateHeaderStatus(amountDue, amountPaid, dueDate) {
+  if (Number(amountDue) <= 0) return assignmentStatuses.PAID;
+
+  if (Number(amountPaid) > 0 && Number(amountDue) > 0) {
+    if (dueDate && new Date(dueDate) < new Date()) return assignmentStatuses.OVERDUE;
+    return assignmentStatuses.PARTIAL;
+  }
+
+  if (dueDate && new Date(dueDate) < new Date()) return assignmentStatuses.OVERDUE;
 
   return assignmentStatuses.PENDING;
 }
@@ -112,9 +145,12 @@ async function buildAssignmentPayload({
   structureComponents,
   authUser,
   dueDate,
-  assignmentSource
+  assignmentSource,
 }) {
-  const grossAmount = structureComponents.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const grossAmount = structureComponents.reduce(
+    (sum, item) => sum + Number(item.amount || 0),
+    0,
+  );
   const lastYearBalance = Number(student.lastYearBalance || 0);
   const discountAmount = 0;
   const fineAmount = 0;
@@ -144,21 +180,24 @@ async function buildAssignmentPayload({
     status: calculateAssignmentStatus({
       amountDue,
       amountPaid,
-      dueDate: finalDueDate
+      dueDate: finalDueDate,
     }),
-    createdBy: authUser.userId
+    createdBy: authUser.userId,
   };
 
   const componentPayloads = structureComponents.map((item) => {
     const baseAmount = Number(item.amount || 0);
     const componentDiscountAmount = 0;
     const componentFineAmount = 0;
-    const componentNetAmount = baseAmount - componentDiscountAmount + componentFineAmount;
+    const componentNetAmount =
+      baseAmount - componentDiscountAmount + componentFineAmount;
     const componentAmountPaid = 0;
     const componentAmountDue = componentNetAmount;
 
     return {
-      feeComponentId: item.feeComponentId._id ? item.feeComponentId._id : item.feeComponentId,
+      feeComponentId: item.feeComponentId._id
+        ? item.feeComponentId._id
+        : item.feeComponentId,
       componentName: item.componentName,
       baseAmount,
       discountAmount: componentDiscountAmount,
@@ -168,20 +207,23 @@ async function buildAssignmentPayload({
       amountDue: componentAmountDue,
       status: calculateComponentStatus({
         amountDue: componentAmountDue,
-        amountPaid: componentAmountPaid
-      })
+        amountPaid: componentAmountPaid,
+      }),
     };
   });
 
   const installmentPayloads = [];
 
   if (feeStructure.installmentAllowed && feeStructure.installmentCount > 1) {
-    const amounts = splitAmountIntoInstallments(netAmount, feeStructure.installmentCount);
+    const amounts = splitAmountIntoInstallments(
+      netAmount,
+      feeStructure.installmentCount,
+    );
     const baseDueDate = finalDueDate ? new Date(finalDueDate) : new Date();
 
     amounts.forEach((amount, index) => {
       const installmentDueDate =
-        feeStructure.frequency === 'MONTHLY'
+        feeStructure.frequency === "MONTHLY"
           ? addMonths(baseDueDate, index)
           : baseDueDate;
 
@@ -195,8 +237,8 @@ async function buildAssignmentPayload({
         status: calculateInstallmentStatus({
           amountDue: amount,
           amountPaid: 0,
-          dueDate: installmentDueDate
-        })
+          dueDate: installmentDueDate,
+        }),
       });
     });
   }
@@ -204,25 +246,37 @@ async function buildAssignmentPayload({
   return {
     assignmentPayload,
     componentPayloads,
-    installmentPayloads
+    installmentPayloads,
   };
 }
 
 async function validateAssignmentCandidate({ student, feeStructure }) {
   if (!student || !student.isActive) {
-    throw new AppError('Student not found or inactive', StatusCodes.BAD_REQUEST);
+    throw new AppError(
+      "Student not found or inactive",
+      StatusCodes.BAD_REQUEST,
+    );
   }
 
   if (!feeStructure) {
-    throw new AppError('Fee structure not found', StatusCodes.BAD_REQUEST);
+    throw new AppError("Fee structure not found", StatusCodes.BAD_REQUEST);
   }
 
-  if (feeStructure.status !== 'ACTIVE') {
-    throw new AppError('Only ACTIVE fee structures can be assigned', StatusCodes.BAD_REQUEST);
+  if (feeStructure.status !== "ACTIVE") {
+    throw new AppError(
+      "Only ACTIVE fee structures can be assigned",
+      StatusCodes.BAD_REQUEST,
+    );
   }
 
-  if (student.academicSessionId._id.toString() !== feeStructure.academicSessionId._id.toString()) {
-    throw new AppError('Student and fee structure academic session mismatch', StatusCodes.BAD_REQUEST);
+  if (
+    student.academicSessionId._id.toString() !==
+    feeStructure.academicSessionId._id.toString()
+  ) {
+    throw new AppError(
+      "Student and fee structure academic session mismatch",
+      StatusCodes.BAD_REQUEST,
+    );
   }
 
   if (
@@ -230,7 +284,10 @@ async function validateAssignmentCandidate({ student, feeStructure }) {
     feeStructure.classId &&
     student.classId._id.toString() !== feeStructure.classId._id.toString()
   ) {
-    throw new AppError('Student does not belong to the class mapped to fee structure', StatusCodes.BAD_REQUEST);
+    throw new AppError(
+      "Student does not belong to the class mapped to fee structure",
+      StatusCodes.BAD_REQUEST,
+    );
   }
 
   if (
@@ -238,31 +295,43 @@ async function validateAssignmentCandidate({ student, feeStructure }) {
     feeStructure.studentId &&
     student._id.toString() !== feeStructure.studentId._id.toString()
   ) {
-    throw new AppError('This fee structure is mapped to a different student', StatusCodes.BAD_REQUEST);
+    throw new AppError(
+      "This fee structure is mapped to a different student",
+      StatusCodes.BAD_REQUEST,
+    );
   }
 }
 
-export async function assignFeeStructureToStudent({ feeStructureId, studentId, dueDate }, authUser) {
+export async function assignFeeStructureToStudent(
+  { feeStructureId, studentId, dueDate },
+  authUser,
+) {
   const [student, feeStructure, structureComponents] = await Promise.all([
     getStudentById(studentId),
     getFeeStructureById(feeStructureId),
-    getFeeStructureComponents(feeStructureId)
+    getFeeStructureComponents(feeStructureId),
   ]);
 
   await validateAssignmentCandidate({ student, feeStructure });
 
   if (!structureComponents.length) {
-    throw new AppError('Fee structure has no components', StatusCodes.BAD_REQUEST);
+    throw new AppError(
+      "Fee structure has no components",
+      StatusCodes.BAD_REQUEST,
+    );
   }
 
   const existingAssignment = await getStudentFeeAssignmentByUniqueKey({
     academicSessionId: feeStructure.academicSessionId._id.toString(),
     studentId: student._id.toString(),
-    feeStructureId: feeStructure._id.toString()
+    feeStructureId: feeStructure._id.toString(),
   });
 
   if (existingAssignment) {
-    throw new AppError('Fee structure already assigned to this student', StatusCodes.CONFLICT);
+    throw new AppError(
+      "Fee structure already assigned to this student",
+      StatusCodes.CONFLICT,
+    );
   }
 
   const built = await buildAssignmentPayload({
@@ -274,7 +343,7 @@ export async function assignFeeStructureToStudent({ feeStructureId, studentId, d
     assignmentSource:
       feeStructure.applicabilityType === feeStructureApplicabilityTypes.CLASS
         ? studentFeeAssignmentSources.CLASS_STRUCTURE
-        : studentFeeAssignmentSources.STUDENT_STRUCTURE
+        : studentFeeAssignmentSources.STUDENT_STRUCTURE,
   });
 
   const session = await mongoose.startSession();
@@ -282,11 +351,14 @@ export async function assignFeeStructureToStudent({ feeStructureId, studentId, d
   try {
     session.startTransaction();
 
-    const assignment = await createStudentFeeAssignment(built.assignmentPayload, { session });
+    const assignment = await createStudentFeeAssignment(
+      built.assignmentPayload,
+      { session },
+    );
 
     const componentDocs = built.componentPayloads.map((item) => ({
       assignmentId: assignment._id,
-      ...item
+      ...item,
     }));
 
     await createStudentFeeAssignmentComponents(componentDocs, { session });
@@ -294,10 +366,8 @@ export async function assignFeeStructureToStudent({ feeStructureId, studentId, d
     if (built.installmentPayloads.length) {
       const installmentDocs = built.installmentPayloads.map((item) => ({
         assignmentId: assignment._id,
-        ...item
+        ...item,
       }));
-
-      
     }
 
     await session.commitTransaction();
@@ -311,46 +381,64 @@ export async function assignFeeStructureToStudent({ feeStructureId, studentId, d
   }
 }
 
-export async function assignFeeStructureToClass({ feeStructureId, classId, dueDate }, authUser) {
+export async function assignFeeStructureToClass(
+  { feeStructureId, classId, dueDate },
+  authUser,
+) {
   const [classItem, feeStructure, structureComponents] = await Promise.all([
     getClassById(classId),
     getFeeStructureById(feeStructureId),
-    getFeeStructureComponents(feeStructureId)
+    getFeeStructureComponents(feeStructureId),
   ]);
 
   if (!classItem || !classItem.isActive) {
-    throw new AppError('Class not found or inactive', StatusCodes.BAD_REQUEST);
+    throw new AppError("Class not found or inactive", StatusCodes.BAD_REQUEST);
   }
 
   if (!feeStructure) {
-    throw new AppError('Fee structure not found', StatusCodes.BAD_REQUEST);
+    throw new AppError("Fee structure not found", StatusCodes.BAD_REQUEST);
   }
 
   if (feeStructure.applicabilityType !== feeStructureApplicabilityTypes.CLASS) {
-    throw new AppError('Only CLASS fee structures can be assigned to a class', StatusCodes.BAD_REQUEST);
+    throw new AppError(
+      "Only CLASS fee structures can be assigned to a class",
+      StatusCodes.BAD_REQUEST,
+    );
   }
 
-  if (!feeStructure.classId || feeStructure.classId._id.toString() !== classId) {
-    throw new AppError('Fee structure does not belong to the selected class', StatusCodes.BAD_REQUEST);
+  if (
+    !feeStructure.classId ||
+    feeStructure.classId._id.toString() !== classId
+  ) {
+    throw new AppError(
+      "Fee structure does not belong to the selected class",
+      StatusCodes.BAD_REQUEST,
+    );
   }
 
   if (!structureComponents.length) {
-    throw new AppError('Fee structure has no components', StatusCodes.BAD_REQUEST);
+    throw new AppError(
+      "Fee structure has no components",
+      StatusCodes.BAD_REQUEST,
+    );
   }
 
   const { items: students } = await getStudentsRecords({
     filter: {
       academicSessionId: feeStructure.academicSessionId._id.toString(),
       classId,
-      isActive: true
+      isActive: true,
     },
     sort: { fullName: 1 },
     skip: 0,
-    limit: 5000
+    limit: 5000,
   });
 
   if (!students.length) {
-    throw new AppError('No active students found in this class', StatusCodes.BAD_REQUEST);
+    throw new AppError(
+      "No active students found in this class",
+      StatusCodes.BAD_REQUEST,
+    );
   }
 
   const assignmentsToInsert = [];
@@ -367,7 +455,7 @@ export async function assignFeeStructureToClass({ feeStructureId, classId, dueDa
       const existingAssignment = await getStudentFeeAssignmentByUniqueKey({
         academicSessionId: feeStructure.academicSessionId._id.toString(),
         studentId: student._id.toString(),
-        feeStructureId: feeStructure._id.toString()
+        feeStructureId: feeStructure._id.toString(),
       });
 
       if (existingAssignment) {
@@ -380,23 +468,26 @@ export async function assignFeeStructureToClass({ feeStructureId, classId, dueDa
         structureComponents,
         authUser,
         dueDate,
-        assignmentSource: studentFeeAssignmentSources.CLASS_STRUCTURE
+        assignmentSource: studentFeeAssignmentSources.CLASS_STRUCTURE,
       });
 
-      const assignment = await createStudentFeeAssignment(built.assignmentPayload, { session });
+      const assignment = await createStudentFeeAssignment(
+        built.assignmentPayload,
+        { session },
+      );
       createdAssignmentIds.push(assignment._id);
 
       built.componentPayloads.forEach((item) => {
         componentsToInsert.push({
           assignmentId: assignment._id,
-          ...item
+          ...item,
         });
       });
 
       built.installmentPayloads.forEach((item) => {
         installmentsToInsert.push({
           assignmentId: assignment._id,
-          ...item
+          ...item,
         });
       });
 
@@ -404,20 +495,23 @@ export async function assignFeeStructureToClass({ feeStructureId, classId, dueDa
     }
 
     if (!assignmentsToInsert.length) {
-      throw new AppError('All eligible students already have this assignment', StatusCodes.CONFLICT);
+      throw new AppError(
+        "All eligible students already have this assignment",
+        StatusCodes.CONFLICT,
+      );
     }
 
     if (componentsToInsert.length) {
-      await createStudentFeeAssignmentComponents(componentsToInsert, { session });
+      await createStudentFeeAssignmentComponents(componentsToInsert, {
+        session,
+      });
     }
-
-   
 
     await session.commitTransaction();
 
     return {
       createdCount: assignmentsToInsert.length,
-      assignmentIds: createdAssignmentIds
+      assignmentIds: createdAssignmentIds,
     };
   } catch (error) {
     await session.abortTransaction();
@@ -431,7 +525,10 @@ export async function getStudentFeeAssignmentDetail(assignmentId) {
   const assignment = await getStudentFeeAssignmentById(assignmentId);
 
   if (!assignment) {
-    throw new AppError('Student fee assignment not found', StatusCodes.NOT_FOUND);
+    throw new AppError(
+      "Student fee assignment not found",
+      StatusCodes.NOT_FOUND,
+    );
   }
 
   const components = await getAssignmentComponents(assignmentId);
@@ -472,33 +569,473 @@ export async function getStudentFeeAssignmentList(query) {
   }
 
   if (query.search) {
-    const searchRegex = new RegExp(escapeRegex(query.search), 'i');
-    filter.$or = [
-      { status: searchRegex }
-    ];
+    const searchRegex = new RegExp(escapeRegex(query.search), "i");
+    filter.$or = [{ status: searchRegex }];
   }
 
   const sort = buildSort(query.sortBy, query.sortOrder, [
-    'assignedOn',
-    'dueDate',
-    'grossAmount',
-    'netAmount',
-    'amountPaid',
-    'amountDue',
-    'status',
-    'createdAt',
-    'updatedAt'
+    "assignedOn",
+    "dueDate",
+    "grossAmount",
+    "netAmount",
+    "amountPaid",
+    "amountDue",
+    "status",
+    "createdAt",
+    "updatedAt",
   ]);
 
   const { items, total } = await getStudentFeeAssignments({
     filter,
     sort,
     skip,
-    limit
+    limit,
   });
+
+  console.log("getStudentFeeAssignmentList - filter:", items[4]);
 
   return {
     items,
-    meta: buildPaginationMeta({ page, limit, total })
+    meta: buildPaginationMeta({ page, limit, total }),
   };
+}
+
+export async function cancelStudentFeeAssignments(
+  studentId,
+  academicSessionId,
+) {
+  const assignments = await getFeeAssignmentsByStudentAndSession(
+    studentId,
+    academicSessionId,
+  );
+
+  if (!assignments.length) return;
+
+  const assignmentIds = assignments.map((a) => a._id);
+
+  await cancelAssignmentsByIds(assignmentIds);
+
+  console.info(
+    `[assignFees] Cancelled ${assignments.length} assignment(s) for student ${studentId}`,
+  );
+}
+
+export async function assignFeesToNewStudent({
+  student,
+  classItem,
+  academicSession,
+}) {
+  // ── 1. Active class-level FeeStructure dhundo ────────────────
+
+  const [primaryStructure, activeDiscounts] = await Promise.all([
+  FeeStructure.findOne({
+    academicSessionId: academicSession._id,
+    applicabilityType: "CLASS",
+    classId: classItem._id,
+    status: "ACTIVE",
+  }).lean(),
+  getActiveDiscountsForStudent(academicSession._id, classItem._id, student._id),
+]);
+
+  if (!primaryStructure) {
+    console.warn(
+      `[assignFees] No active CLASS fee structure for "${classItem.name}" ` +
+        `(session: ${academicSession.name}). Student ${student.studentId} skipped.`,
+    );
+    return null;
+  }
+
+  // ── 2. Student-specific add-on structures dhundo ─────────────
+  const additionalStructures = await FeeStructure.find({
+    academicSessionId: academicSession._id,
+    applicabilityType: "STUDENT",
+    studentIds: student._id,
+    status: "ACTIVE",
+  }).lean();
+
+  // ── 3. Components fetch karo ─────────────────────────────────
+  const [primaryComponents, additionalComponents] = await Promise.all([
+  FeeStructureComponent.find({ feeStructureId: primaryStructure._id })
+    .sort({ displayOrder: 1 })
+    .lean(),
+
+  additionalStructures.length > 0
+    ? FeeStructureComponent.find({
+        feeStructureId: { $in: additionalStructures.map((s) => s._id) },
+      }).sort({ displayOrder: 1 }).lean()
+    : Promise.resolve([]),
+]);
+
+  // ── 4. Merge — primary wins, duplicates skip ─────────────────
+  const seen = new Set();
+  const mergedComponents = [
+    ...primaryComponents,
+    ...additionalComponents,
+  ].filter((comp) => {
+    const key = String(comp.feeComponentId);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
+  if (mergedComponents.length === 0) {
+    console.warn(
+      `[assignFees] FeeStructure "${primaryStructure.code}" has no components. ` +
+        `Student ${student.studentId} skipped.`,
+    );
+    return null;
+  }
+
+  // ── 5. Active discounts fetch karo ───────────────────────────
+  
+
+  // ── 6. Amounts + discount calculate karo ─────────────────────
+  const lastYearBalance = student.lastYearBalance || 0;
+  const baseAmount = mergedComponents.reduce(
+    (sum, c) => sum + Number(c.amount || 0),
+    0,
+  );
+  const grossAmount = baseAmount + lastYearBalance;
+
+  let discountAmount = 0;
+
+  for (const discount of activeDiscounts) {
+    let computed = 0;
+
+    if (discount.discountType === "PERCENTAGE") {
+      computed = Math.round((discount.value / 100) * grossAmount);
+    } else if (discount.discountType === "FLAT") {
+      computed = discount.value;
+    }
+
+    if (discount.maxDiscountAmount && computed > discount.maxDiscountAmount) {
+      computed = discount.maxDiscountAmount;
+    }
+
+    discountAmount += computed;
+  }
+
+  // Discount grossAmount se zyada kabhi nahi ho sakta
+  discountAmount = Math.min(discountAmount, grossAmount);
+
+  const netAmount = grossAmount - discountAmount;
+  const amountDue = netAmount;
+
+  // ── 7. StudentFeeAssignment upsert ───────────────────────────
+  const assignment = await StudentFeeAssignment.findOneAndUpdate(
+    {
+      studentId: student._id,
+      academicSessionId: academicSession._id,
+      feeStructureId: primaryStructure._id,
+    },
+    {
+      $set: {
+        academicSessionId: academicSession._id,
+        studentId: student._id,
+        classId: classItem._id,
+        feeStructureId: primaryStructure._id,
+        additionalFeeStructureIds: additionalStructures.map((s) => s._id),
+        assignmentSource: "CLASS_STRUCTURE",
+        assignedOn: new Date(),
+        dueDate: primaryStructure.dueDate ?? daysFromNow(15),
+        lastYearBalance,
+        grossAmount,
+        discountAmount,
+        fineAmount: 0,
+        netAmount,
+        amountPaid: 0,
+        amountDue,
+        paymentProgressPercent: 0,
+        status: assignmentStatuses.PENDING,
+        lastPaymentDate: null,
+      },
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true },
+  );
+
+  // ── 8. Components delete + re-create (idempotent) ────────────
+  await StudentFeeAssignmentComponent.deleteMany({
+    assignmentId: assignment._id,
+  });
+
+  const componentDocs = mergedComponents.map((comp, idx) => {
+    const compBase = Number(comp.amount || 0);
+
+    // Discount proportionally split — har component ka hissa
+    const componentDiscount =
+      grossAmount > 0
+        ? Math.round((compBase / grossAmount) * discountAmount)
+        : 0;
+
+    const componentNet = compBase - componentDiscount;
+
+    return {
+      assignmentId: assignment._id,
+      feeComponentId: comp.feeComponentId,
+      componentName: comp.componentName,
+      baseAmount: compBase,
+      discountAmount: componentDiscount,
+      fineAmount: 0,
+      netAmount: componentNet,
+      amountPaid: 0,
+      amountDue: componentNet,
+      status: assignmentStatuses.PENDING,
+      displayOrder: comp.displayOrder ?? idx + 1,
+    };
+  });
+
+  const components =
+    await StudentFeeAssignmentComponent.insertMany(componentDocs);
+
+  // ── 9. DiscountApplication insert — audit trail ──────────────
+  // assignment._id Step 7 ke baad available hai isliye Step 9 yahan hai
+  if (activeDiscounts.length > 0) {
+  const discountApplications = [];
+
+  for (const discount of activeDiscounts) {
+    // ── Duplicate check — pehle se apply hai toh skip karo ──
+    const alreadyApplied = await StudentDiscountApplication.findOne({
+      assignmentId:  assignment._id,
+      discountId:    discount._id,
+      feeComponentId: null,
+    });
+
+    if (alreadyApplied) {
+      console.info(
+        `[assignFees] Discount ${discount.code ?? discount._id} already applied — skipping`
+      );
+      continue;
+    }
+
+    let applied = 0;
+
+    if (discount.discountType === 'PERCENTAGE') {
+      applied = Math.round((discount.value / 100) * grossAmount);
+    } else if (discount.discountType === 'FLAT') {
+      applied = discount.value;
+    }
+
+    if (discount.maxDiscountAmount && applied > discount.maxDiscountAmount) {
+      applied = discount.maxDiscountAmount;
+    }
+
+    discountApplications.push({
+      academicSessionId: academicSession._id,
+      studentId:         student._id,
+      assignmentId:      assignment._id,
+      discountId:        discount._id,
+      feeComponentId:    null,
+      appliedScope:      'ASSIGNMENT',
+      discountAmount:    applied,
+      appliedOn:         new Date(),
+      remarks:           'Auto-applied on student creation',
+      createdBy:         discount.createdBy,
+    });
+  }
+
+  if (discountApplications.length > 0) {
+    await StudentDiscountApplication.insertMany(discountApplications);
+  }
+}
+
+  console.info(
+    `[assignFees] ✅ ${student.studentId} — ` +
+      `${components.length} components | ` +
+      `gross ₹${grossAmount.toLocaleString("en-IN")} | ` +
+      `discount ₹${discountAmount.toLocaleString("en-IN")} | ` +
+      `net ₹${netAmount.toLocaleString("en-IN")}`,
+  );
+
+  return { assignment, components };
+}
+
+export async function handleFeeReassignmentOnStudentUpdate(oldStudent, updatedStudent, payload) {
+
+    console.log('=== handleFeeReassignment called ===');
+  console.log('payload.lastYearBalance:', payload.lastYearBalance);
+  console.log('oldStudent.lastYearBalance:', oldStudent.lastYearBalance);
+  console.log('updatedStudent.lastYearBalance:', updatedStudent.lastYearBalance);
+  console.log('oldStudent._id:', oldStudent._id);
+  console.log('updatedStudent._id:', updatedStudent._id);
+
+
+
+
+
+  const classChanged = payload.classId &&
+    String(oldStudent.classId?._id ?? oldStudent.classId) !== 
+    String(updatedStudent.classId?._id ?? updatedStudent.classId);
+
+  const sessionChanged = payload.academicSessionId &&
+    String(oldStudent.academicSessionId?._id ?? oldStudent.academicSessionId) !== 
+    String(updatedStudent.academicSessionId?._id ?? updatedStudent.academicSessionId);
+
+  const balanceChanged = payload.lastYearBalance !== undefined &&
+    Number(payload.lastYearBalance) !== Number(oldStudent.lastYearBalance);
+
+      console.log('balanceChanged:', balanceChanged);
+
+  // Kuch relevant change nahi hua toh return
+  if (!classChanged && !sessionChanged && !balanceChanged) return;
+
+  const academicSessionId =
+    updatedStudent.academicSessionId?._id?.toString() ??
+    String(updatedStudent.academicSessionId);
+
+  const academicSession = await getAcademicSessionById(academicSessionId);
+  if (!academicSession) {
+    throw new AppError('Academic session not found', StatusCodes.BAD_REQUEST);
+  }
+
+  // ── Balance change — sirf recalculate karo, cancel mat karo ──
+  if (balanceChanged && !classChanged && !sessionChanged) {
+    const activeAssignments = await StudentFeeAssignment.find({
+  studentId:         new mongoose.Types.ObjectId(String(updatedStudent._id)),
+  academicSessionId: new mongoose.Types.ObjectId(String(academicSession._id)),
+  status:            { $nin: ["PAID", "CANCELLED"] },
+}).lean();
+
+    if (activeAssignments.length === 0) {
+      console.info('[feeReassign] No active assignments to recalculate for balance change');
+      return;
+    }
+
+    for (const assignment of activeAssignments) {
+      const structureComponents = await getFeeStructureComponentsByStructureId(
+        assignment.feeStructureId
+      );
+
+      if (!structureComponents?.length) continue;
+
+      // lastYearBalance updated student se lo
+      const lastYearBalance = Number(updatedStudent.lastYearBalance || 0);
+      const baseAmount = structureComponents.reduce(
+        (sum, c) => sum + Number(c.amount ?? c.baseAmount ?? 0), 0
+      );
+      const grossAmount = baseAmount + lastYearBalance;
+
+      const existingApplications = await StudentDiscountApplication.find({
+        assignmentId: assignment._id,
+      }).lean();
+
+      const discountAmount = Math.min(
+        existingApplications.reduce((sum, a) => sum + Number(a.discountAmount || 0), 0),
+        grossAmount
+      );
+
+      const netAmount = grossAmount - discountAmount;
+      const amountDue = Math.max(0, netAmount - Number(assignment.amountPaid || 0));
+
+      // Components recreate
+      await StudentFeeAssignmentComponent.deleteMany({ assignmentId: assignment._id });
+
+      const componentDocs = structureComponents.map((comp, idx) => {
+        const compBase     = Number(comp.amount ?? comp.baseAmount ?? 0);
+        const compDiscount = grossAmount > 0
+          ? Math.round((compBase / grossAmount) * discountAmount)
+          : 0;
+        const compNet = compBase - compDiscount;
+        const compDue = Math.max(0, compNet - Number(assignment.amountPaid || 0));
+
+        return {
+          assignmentId:   assignment._id,
+          feeComponentId: comp.feeComponentId?._id ?? comp.feeComponentId,
+          componentName:  comp.componentName,
+          baseAmount:     compBase,
+          discountAmount: compDiscount,
+          fineAmount:     0,
+          netAmount:      compNet,
+          amountPaid:     0,
+          amountDue:      compDue,
+          status:         assignmentStatuses.PENDING,
+          displayOrder:   comp.displayOrder ?? idx + 1,
+        };
+      });
+
+      await StudentFeeAssignmentComponent.insertMany(componentDocs);
+
+      await StudentFeeAssignment.findByIdAndUpdate(assignment._id, {
+        $set: {
+          grossAmount,
+          discountAmount,
+          netAmount,
+          amountDue,
+          lastYearBalance,
+          paymentProgressPercent: netAmount > 0
+            ? Number(Math.min(100, (Number(assignment.amountPaid || 0) / netAmount) * 100).toFixed(2))
+            : 100,
+          status: calculateHeaderStatus(amountDue, assignment.amountPaid, assignment.dueDate),
+        },
+      });
+
+      console.info(`[feeReassign] ✅ Balance recalculated for assignment ${assignment._id} — gross: ${grossAmount}`);
+    }
+
+    return; // balance change handle ho gaya
+  }
+
+  // ── Class/Session change — full cancel + reassign ─────────────
+  const allOldAssignments = await StudentFeeAssignment.find({
+  studentId:         new mongoose.Types.ObjectId(String(oldStudent._id)),
+  academicSessionId: new mongoose.Types.ObjectId(
+    String(oldStudent.academicSessionId?._id ?? oldStudent.academicSessionId)
+  ),
+}).lean();
+
+  if (allOldAssignments.length > 0) {
+    const nonPaidIds = allOldAssignments
+      .filter((a) => a.status !== 'PAID')
+      .map((a) => a._id);
+
+    if (nonPaidIds.length > 0) {
+      await StudentFeeAssignment.updateMany(
+        { _id: { $in: nonPaidIds } },
+        { $set: { status: assignmentStatuses.CANCELLED } }
+      );
+      await StudentFeeAssignmentComponent.deleteMany({ assignmentId: { $in: nonPaidIds } });
+      await StudentDiscountApplication.deleteMany({ assignmentId: { $in: nonPaidIds } });
+
+      console.info(`[feeReassign] Cleaned ${nonPaidIds.length} old assignments`);
+    }
+  }
+
+  const newClassId = updatedStudent.classId?._id?.toString() ?? String(updatedStudent.classId);
+  const classItem  = await getClassById(newClassId);
+
+  if (!classItem) {
+    console.warn(`[feeReassign] Class not found for student ${updatedStudent.studentId}`);
+    return;
+  }
+
+  await assignFeesToNewStudent({ student: updatedStudent, classItem, academicSession });
+
+  console.info(`[feeReassign] ✅ Reassigned fees for student ${updatedStudent.studentId} → ${classItem.name}`);
+}
+
+
+/**
+ * Called by deleteStudent cascade — cleans all assignments + their components.
+ * Returns the list of deleted assignment IDs (for downstream use if needed).
+ */
+export async function deleteAssignmentsByStudentId(studentId, session) {
+  const assignments = await StudentFeeAssignment.find(
+    { studentId },
+    { _id: 1 }
+  ).lean().session(session);
+
+  const assignmentIds = assignments.map((a) => a._id);
+
+  if (assignmentIds.length > 0) {
+    await StudentFeeAssignmentComponent.deleteMany(
+      { assignmentId: { $in: assignmentIds } },
+      { session }
+    );
+
+    await StudentFeeAssignment.deleteMany(
+      { _id: { $in: assignmentIds } },
+      { session }
+    );
+  }
+
+  return assignmentIds;
 }
