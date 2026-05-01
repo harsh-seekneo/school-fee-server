@@ -408,7 +408,6 @@ async function seedStudents(currentSession, classDocs) {
       {
         $set: {
           studentId: `STU${String(i).padStart(4, "0")}`,
-          admissionNumber: `ADM${String(1000 + i)}`,
           rollNumber: `${i}`,
           fullName: `${firstName} ${lastName}`,
           gender,

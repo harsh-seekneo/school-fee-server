@@ -431,7 +431,6 @@ export async function getDefaulterReport(matchFilter = {}) {
               assignmentId: '$_id',
               studentId: '$studentInfo._id',
               studentName: { $ifNull: ['$studentInfo.fullName', 'Unknown Student'] },
-              admissionNumber: { $ifNull: ['$studentInfo.admissionNumber', '—'] },
               className: { $ifNull: ['$classInfo.name', 'Unknown'] },
               section: { $ifNull: ['$classInfo.section', ''] },
               dueDate: '$dueDate',

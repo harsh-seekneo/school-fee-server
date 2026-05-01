@@ -21,9 +21,7 @@ export async function getStudentByStudentId(studentId) {
   return Student.findOne({ studentId });
 }
 
-export async function getStudentByAdmissionNumber(admissionNumber) {
-  return Student.findOne({ admissionNumber });
-}
+
 
 export async function getNextStudentSequence(sequenceKey) {
   return StudentSequence.findOneAndUpdate(

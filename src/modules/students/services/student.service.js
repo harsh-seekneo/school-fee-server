@@ -96,7 +96,6 @@ function formatStudentDetailsResponse({
       lastYearBalance: student.lastYearBalance || 0,
       batchYear:student.batchYear,
       rollNumber:student.rollNumber,
-      admissionNumber:student.admissionNumber,
       transportRouteCode:student.transportRouteCode,
       section: student.section || student.classId?.section || '',
       feeStatus: feeSummary.feeStatus,
@@ -202,7 +201,6 @@ export async function getStudents(query) {
     filter.$or = [
       { fullName: searchRegex },
       { studentId: searchRegex },
-      { admissionNumber: searchRegex },
       { rollNumber: searchRegex },
       { parentName: searchRegex },
       { parentContact: searchRegex },
@@ -229,7 +227,6 @@ export async function getStudents(query) {
   const sort = buildSort(query.sortBy, query.sortOrder, [
     'fullName',
     'studentId',
-    'admissionNumber',
     'rollNumber',
     'createdAt',
     'updatedAt',
@@ -331,7 +328,6 @@ export async function getStudents(query) {
       _id:                   student._id,
       studentId:             student.studentId,
       fullName:              student.fullName,
-      admissionNumber:       student.admissionNumber,
       classId:               student.classId?._id ?? student.classId,
       className:             student.className || student.classId?.name || '',
       section:               student.section   || student.classId?.section || '',

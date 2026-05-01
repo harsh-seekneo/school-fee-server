@@ -73,7 +73,6 @@ export async function getStudentsByFeeComponentRecord(feeComponentId, { search, 
     filterConditions.$or = [
       { 'student.fullName':     { $regex: search.trim(), $options: 'i' } },
       { 'student.studentId':    { $regex: search.trim(), $options: 'i' } },
-      { 'student.admissionNumber': { $regex: search.trim(), $options: 'i' } },
       { 'student.parentContact':{ $regex: search.trim(), $options: 'i' } }
     ];
   }
