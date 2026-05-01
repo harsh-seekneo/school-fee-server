@@ -7,9 +7,28 @@ import { loginValidator } from '../validators/auth.validator.js';
 
 const router = express.Router();
 
-router.post('/login', loginValidator, validateMiddleware, authController.login);
-router.post('/refresh-token', authController.refreshToken);
+// ==========================
+// 🔐 AUTH ROUTES
+// ==========================
+
+// LOGIN
+router.post(
+  '/login',
+  loginValidator,
+  validateMiddleware,
+  authController.login
+);
+
+// ==========================
+// 🔄 REFRESH TOKEN (FIXED)
+// ==========================
+// ⚠️ IMPORTANT: frontend expects /auth/refresh
+
+router.post("/refresh-token", authController.refreshToken)
+// LOGOUT
 router.post('/logout', authController.logout);
+
+// CURRENT USER
 router.get('/me', authMiddleware, authController.me);
 
 export default router;

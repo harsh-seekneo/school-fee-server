@@ -77,63 +77,70 @@ export const upsertSchoolSettingHandler = asyncHandler(async (req, res) => {
 
 
 // ==========================
-// 🔐 GET PERMISSIONS (FIXED)
+// 🔐 GET PERMISSIONS (DB → UI)
 // ==========================
 export const getPermissionsHandler = asyncHandler(async (req, res) => {
-  const settings = await SchoolSetting.findOne();
+  const settings = await SchoolSetting.findOne().lean(); // 🔥 IMPORTANT
+
+  const permissionsArray = settings?.permissions || [];
+
+  const formatted = {
+    admin: {},
+    accounts: {},
+  };
+
+  permissionsArray.forEach((perm) => {
+    const roleKey =
+      perm.role?.toLowerCase() === "admin" ? "admin" : "accounts";
+
+    const access = perm.access || {};
+
+    Object.entries(access).forEach(([module, value]) => {
+      formatted[roleKey][module] = value;
+    });
+  });
+
+  console.log("📤 PERMISSIONS SENT TO UI:", formatted);
 
   return sendSuccess(
     res,
-    settings?.permissions || [],
-    'Permissions fetched successfully',
+    formatted,
+    "Permissions fetched successfully",
     StatusCodes.OK
   );
 });
 
 
 // ==========================
-// 🔐 UPDATE PERMISSIONS (FIXED)
+// 🔐 UPDATE PERMISSIONS (UI → DB)
 // ==========================
 export const updatePermissionsHandler = asyncHandler(async (req, res) => {
-  const permissions = req.body;
+  console.log("🔥 INCOMING DATA (UI):", req.body);
 
-  // ✅ Validate array
-  if (!Array.isArray(permissions)) {
-    throw new AppError(
-      'Permissions must be an array',
-      StatusCodes.BAD_REQUEST
-    );
+  if (!req.body || typeof req.body !== "object") {
+    throw new AppError("Invalid permissions format", StatusCodes.BAD_REQUEST);
   }
 
-  // ✅ Validate structure
-  const validAccessValues = ['full', 'view', 'none'];
+  const roles = ["admin", "accounts"];
 
-  const isValid = permissions.every((p) => {
-    if (!p.role || typeof p.role !== 'string') return false;
-    if (!p.access || typeof p.access !== 'object') return false;
+  const permissionsArray = roles.map((role) => ({
+    role,
+    access: req.body[role] || {},
+  }));
 
-    return Object.values(p.access).every((val) =>
-      validAccessValues.includes(val)
-    );
-  });
+  console.log("🧠 CONVERTED FOR DB:", permissionsArray);
 
-  if (!isValid) {
-    throw new AppError(
-      'Invalid permissions format',
-      StatusCodes.BAD_REQUEST
-    );
-  }
-
-  // ✅ Save in DB
   const updated = await SchoolSetting.findOneAndUpdate(
     {},
-    { permissions },
-    { new: true, upsert: true }
+    { permissions: permissionsArray },
+    { returnDocument: "after", upsert: true } // ✅ FIXED
   );
+
+  console.log("✅ SAVED IN DB:", updated.permissions);
 
   return sendSuccess(
     res,
-    updated.permissions,
+    updated.permissions, // ✅ return actual DB data
     'Permissions updated successfully',
     StatusCodes.OK
   );

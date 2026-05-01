@@ -13,24 +13,45 @@ import discountRoutes from '../modules/discounts/routes/discount.routes.js';
 import paymentRoutes from '../modules/payments/routes/payment.routes.js';
 import schoolSettingRoutes from '../modules/settings/routes/schoolSetting.routes.js';
 import reportRoutes from '../modules/reports/routes/report.routes.js';
-import settingsRoutes from "../modules/settings/routes/schoolSetting.routes.js";
-
 
 const router = express.Router();
 
+// ==========================
+// 🔐 AUTH
+// ==========================
 router.use('/auth', authRoutes);
+
+// ==========================
+// 👤 USERS / ROLES
+// ==========================
 router.use('/users', userRoutes);
 router.use('/roles', roleRoutes);
+
+// ==========================
+// 🎓 ACADEMIC
+// ==========================
 router.use('/academic-sessions', academicSessionRoutes);
 router.use('/classes', classRoutes);
 router.use('/students', studentRoutes);
+
+// ==========================
+// 💰 FEES
+// ==========================
 router.use('/fee-components', feeComponentRoutes);
 router.use('/fee-structures', feeStructureRoutes);
 router.use('/student-fee-assignments', studentFeeAssignmentRoutes);
 router.use('/discounts', discountRoutes);
 router.use('/payments', paymentRoutes);
+
+// ==========================
+// ⚙️ SETTINGS (FIXED - ONLY ONCE)
+// ==========================
 router.use('/settings', schoolSettingRoutes);
+
+// ==========================
+// 📊 REPORTS
+// ==========================
 router.use('/reports', reportRoutes);
-router.use("/settings", settingsRoutes);
+
 
 export default router;

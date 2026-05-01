@@ -1,70 +1,59 @@
-import SchoolSetting from '../../modules/settings/models/schoolSetting.model.js';
-import AppError from '../errors/app.error.js';
-import { StatusCodes } from 'http-status-codes';
+import AppError from "../errors/app.error.js";
+import { StatusCodes } from "http-status-codes";
 
-const permissionMiddleware = (moduleKey, required = 'full') => {
-  return async (req, res, next) => {
+const permissionMiddleware = (module, action = "full") => {
+  return (req, res, next) => {
     try {
-      // ✅ Get user role
-      const user = req.user;
+      // ==========================
+      // 📦 GET PERMISSIONS FROM AUTH
+      // ==========================
+      const permissions = req.auth?.permissions || [];
 
-      if (!user || !user.role) {
-        throw new AppError('Unauthorized', StatusCodes.UNAUTHORIZED);
+      console.log("🔐 REQUIRED:", module, action);
+      console.log("👤 USER PERMISSIONS:", permissions);
+
+      // ==========================
+      // ✅ SUPER ADMIN ACCESS
+      // ==========================
+      if (permissions.includes("*")) {
+        console.log("✅ FULL ACCESS GRANTED (*)");
+        return next();
       }
 
-      const role = user.role.toUpperCase(); // ✅ FIXED (case safe)
-
-      // ✅ Fetch permissions
-      const setting = await SchoolSetting.findOne();
-
-      if (!setting || !setting.permissions) {
-        throw new AppError(
-          'Permissions not configured',
-          StatusCodes.INTERNAL_SERVER_ERROR
+      // ==========================
+      // ❌ NO PERMISSIONS
+      // ==========================
+      if (!permissions.length) {
+        return next(
+          new AppError("Unauthorized - No permissions", StatusCodes.UNAUTHORIZED)
         );
       }
 
-      // ✅ Find role permissions
-      const roleData = setting.permissions.find(
-        (p) => p.role === role
-      );
+      // ==========================
+      // ✅ NORMAL PERMISSION CHECK
+      // ==========================
+      const hasPermission = permissions.some((perm) => {
+        return (
+          perm.module === module &&
+          (perm.access === action || perm.access === "full")
+        );
+      });
 
-      if (!roleData) {
-        throw new AppError(
-          `Role '${role}' not found`,
-          StatusCodes.FORBIDDEN
+      if (!hasPermission) {
+        console.log("❌ ACCESS DENIED");
+        return next(
+          new AppError("Unauthorized", StatusCodes.UNAUTHORIZED)
         );
       }
 
-      // ✅ Validate module key
-      const access = roleData.access?.[moduleKey];
-
-      if (access === undefined) {
-        throw new AppError(
-          `Invalid module '${moduleKey}'`,
-          StatusCodes.BAD_REQUEST
-        );
-      }
-
-      // ✅ ACCESS LOGIC (FIXED)
-      let allowed = false;
-
-      if (required === 'view') {
-        allowed = access === 'view' || access === 'full';
-      } else if (required === 'full') {
-        allowed = access === 'full';
-      }
-
-      if (!allowed) {
-        throw new AppError(
-          `Access denied for ${moduleKey}`,
-          StatusCodes.FORBIDDEN
-        );
-      }
-
+      console.log("✅ ACCESS GRANTED");
       next();
-    } catch (err) {
-      next(err);
+    } catch (error) {
+      console.error("PERMISSION MIDDLEWARE ERROR:", error);
+
+      return next(
+        new AppError("Permission check failed", StatusCodes.UNAUTHORIZED)
+      );
     }
   };
 };

@@ -18,22 +18,22 @@ import {
 const router = express.Router();
 
 // ==========================
-// 🔐 ALL ROUTES REQUIRE AUTH
+// 🔐 GLOBAL AUTH (applies to ALL routes below)
 // ==========================
 router.use(authMiddleware);
 
 // ==========================
-// 🏫 SYSTEM / SCHOOL SETTINGS
+// 🏫 SCHOOL SETTINGS
 // ==========================
 
-// ✅ GET SETTINGS
+// GET SETTINGS
 router.get(
   "/",
   permissionMiddleware("feeStructure", "view"),
   getSchoolSettingHandler
 );
 
-// ✅ CREATE / UPDATE (FULL UPDATE)
+// FULL UPDATE SETTINGS
 router.put(
   "/",
   permissionMiddleware("feeStructure", "full"),
@@ -42,7 +42,7 @@ router.put(
   upsertSchoolSettingHandler
 );
 
-// ✅ PARTIAL UPDATE
+// PARTIAL UPDATE SETTINGS
 router.patch(
   "/",
   permissionMiddleware("feeStructure", "full"),
@@ -50,17 +50,17 @@ router.patch(
 );
 
 // ==========================
-// 🔐 ROLES & PERMISSIONS
+// 🔐 PERMISSIONS
 // ==========================
 
-// ✅ GET PERMISSIONS (FROM DB)
+// GET PERMISSIONS
 router.get(
   "/permissions",
   permissionMiddleware("reports", "view"),
   getPermissionsHandler
 );
 
-// ✅ UPDATE PERMISSIONS (FIXED)
+// UPDATE PERMISSIONS
 router.put(
   "/permissions",
   permissionMiddleware("reports", "full"),
