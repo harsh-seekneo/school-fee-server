@@ -303,8 +303,7 @@ export async function getDiscountRuleList(query) {
     filter.$or = [{ code: searchRegex }, { name: searchRegex }];
   }
 
-  if (query.academicSessionId)
-    filter.academicSessionId = query.academicSessionId;
+ 
   if (query.classId) filter.classId = query.classId;
   if (query.studentId) filter.studentId = query.studentId;
   if (query.targetType) filter.targetType = query.targetType;

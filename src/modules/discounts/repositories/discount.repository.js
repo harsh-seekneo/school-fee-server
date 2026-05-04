@@ -19,20 +19,113 @@ export async function getDiscountByCode(code) {
 }
 
 export async function getDiscounts({ filter, sort, skip, limit }) {
-  const [items, total] = await Promise.all([
-    Discount.find(filter)
-      .populate('academicSessionId')
-      .populate('classId')
-      .populate('studentId')
-      .populate('feeComponentId')
-      .populate('createdBy')
-      .sort(sort)
-      .skip(skip)
-      .limit(limit),
-    Discount.countDocuments(filter)
-  ]);
+  const result = await Discount.aggregate([
+    { $match: filter },
 
-  return { items, total };
+    {
+      $facet: {
+        items: [
+          { $sort: sort },
+          { $skip: skip },
+          { $limit: limit },
+
+          // ===== EXISTING POPULATES =====
+
+          {
+            $lookup: {
+              from: 'academicsessions',
+              localField: 'academicSessionId',
+              foreignField: '_id',
+              as: 'academicSessionId'
+            }
+          },
+          { $unwind: { path: '$academicSessionId', preserveNullAndEmptyArrays: true } },
+
+          {
+            $lookup: {
+              from: 'classes',
+              localField: 'classId',
+              foreignField: '_id',
+              as: 'classId'
+            }
+          },
+          { $unwind: { path: '$classId', preserveNullAndEmptyArrays: true } },
+
+          {
+            $lookup: {
+              from: 'students',
+              localField: 'studentId',
+              foreignField: '_id',
+              as: 'studentId'
+            }
+          },
+          { $unwind: { path: '$studentId', preserveNullAndEmptyArrays: true } },
+
+          {
+            $lookup: {
+              from: 'feecomponents',
+              localField: 'feeComponentId',
+              foreignField: '_id',
+              as: 'feeComponentId'
+            }
+          },
+          { $unwind: { path: '$feeComponentId', preserveNullAndEmptyArrays: true } },
+
+          {
+            $lookup: {
+              from: 'users',
+              localField: 'createdBy',
+              foreignField: '_id',
+              as: 'createdBy'
+            }
+          },
+          { $unwind: { path: '$createdBy', preserveNullAndEmptyArrays: true } },
+
+          // ===== NEW LOGIC (MERGED) =====
+
+          {
+            $lookup: {
+              from: 'studentdiscountapplications',
+              localField: '_id',
+              foreignField: 'discountId',
+              as: 'detail'
+            }
+          },
+          { $unwind: { path: '$detail', preserveNullAndEmptyArrays: true } },
+
+          {
+            $lookup: {
+              from: 'studentfeeassignments',
+              localField: 'detail.assignmentId',
+              foreignField: '_id',
+              as: 'result'
+            }
+          },
+          { $unwind: { path: '$result', preserveNullAndEmptyArrays: true } },
+
+          {
+            $addFields: {
+              before: '$result.grossAmount',
+              after: '$result.amountDue'
+            }
+          }
+        ],
+
+        total: [{ $count: 'count' }]
+      }
+    },
+
+    {
+      $project: {
+        items: 1,
+        total: { $ifNull: [{ $arrayElemAt: ['$total.count', 0] }, 0] }
+      }
+    }
+  ]);
+ 
+  console.log(result);
+
+  return result[0] || { items: [], total: 0 };
 }
 
 export async function updateDiscountById(discountId, payload) {

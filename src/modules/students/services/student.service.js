@@ -32,6 +32,7 @@ import { deleteDiscountDataByStudentId } from '../../discounts/services/discount
 import { deletePaymentDataByStudentId } from '../../payments/services/payment.service.js';
 import { removeStudentFromFeeStructures } from '../../feeStructures/services/feeStructure.service.js';
 import Student from '../models/student.model.js';
+import mongoose from 'mongoose';
 
 const STUDENT_ID_PREFIX = 'STU';
 const STUDENT_ID_SEQUENCE_KEY = 'STUDENT';

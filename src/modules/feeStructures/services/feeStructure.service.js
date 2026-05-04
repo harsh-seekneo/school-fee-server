@@ -32,6 +32,7 @@ import StudentFeeAssignment from '../../studentFeeAssignments/models/studentFeeA
 import StudentFeeAssignmentComponent from '../../studentFeeAssignments/models/studentFeeAssignmentComponent.model.js';
 import StudentDiscountApplication from '../../discounts/models/studentDiscountApplication.model.js';
 import { getStudentDiscountApplications } from '../../discounts/repositories/discount.repository.js';
+import FeeStructure from '../models/feeStructure.model.js';
 
 async function validateApplicability(payload) {
   if (payload.applicabilityType === feeStructureApplicabilityTypes.CLASS) {
