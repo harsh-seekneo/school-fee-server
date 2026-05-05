@@ -1,0 +1,47 @@
+name: Deploy School Fee Backend
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    name: Deploy to EC2
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          envs: ENV_FILE
+          script: |
+            cd /home/ubuntu/school-fee-backend
+
+            # Latest code pull
+            git pull origin main
+
+            # .env update
+            echo "$ENV_FILE" > .env.production
+
+            # Old container stop
+            docker stop school-fee-backend || true
+            docker rm school-fee-backend || true
+
+            # Build & Run
+            docker build -t school-fee-backend .
+            docker run -d \
+              --name school-fee-backend \
+              --restart unless-stopped \
+              -p 5000:5000 \
+              --env-file .env.production \
+              school-fee-backend
+
+            # Verify
+            sleep 5
+            docker ps | grep school-fee-backend
+            echo "✅ Deployed!"

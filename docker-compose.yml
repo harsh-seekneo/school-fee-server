@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  backend:
+    image: ${ECR_IMAGE}
+    container_name: school-fee-backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    env_file:
+      - .env.production
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    driver: bridge
