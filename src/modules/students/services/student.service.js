@@ -22,7 +22,9 @@ import {
   getStudentAssignmentsSummary,
   getStudentPaymentHistory,
   getStudentDiscounts,
-  getStudentFeeComponents
+  getStudentFeeComponents,
+  getHighestSequenceForClass,
+  getNextStudentSequenceForClass
 } from '../repositories/student.repository.js';
 import { normalizeFeeStatusFilter } from '../validators/student.validator.js';
 import FeeStructure from '../../feeStructures/models/feeStructure.model.js';
@@ -45,6 +47,24 @@ function formatGeneratedStudentId(sequenceNumber) {
   )}`;
 }
 
+async function generateStudentIdForClass(classNumber) {
+  // ✅ Yahan bhi pad karo
+  const paddedClassNum = String(classNumber).padStart(2, '0')
+
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const sequence = await getNextStudentSequenceForClass(paddedClassNum)
+    const paddedSeq = String(sequence.seq).padStart(3, '0')
+    const studentId = `C${paddedClassNum}-${paddedSeq}`  // ✅ C05-001
+
+    const existingStudent = await getStudentByStudentId(studentId)
+    if (!existingStudent) {
+      return studentId
+    }
+  }
+
+  throw new AppError('Unable to generate a unique student ID', StatusCodes.INTERNAL_SERVER_ERROR)
+}
+
 async function generateStudentId() {
   for (let attempt = 0; attempt < 20; attempt += 1) {
     const sequence = await getNextStudentSequence(STUDENT_ID_SEQUENCE_KEY);
@@ -62,18 +82,28 @@ async function generateStudentId() {
   );
 }
 
-export async function getNextStudentIdPreview() {
-  const [sequence, highestExistingSequence] = await Promise.all([
-    getStudentSequence(STUDENT_ID_SEQUENCE_KEY),
-    getHighestFormattedStudentSequence()
-  ]);
+export async function getNextStudentIdPreview(classNumber) {
+  if (!classNumber) {
+    throw new Error('classNumber is required to generate student ID')
+  }
 
-  const nextSequence = Math.max(sequence?.seq || 0, highestExistingSequence) + 1;
+  // ✅ Class number pad karo — "5" → "05", "10" → "10"
+  const paddedClassNum = String(classNumber).padStart(2, '0')
+  const key = `STUDENT_SEQ_C${paddedClassNum}`
+
+  const [sequence, highestExistingSequence] = await Promise.all([
+    getStudentSequence(key),
+    getHighestSequenceForClass(paddedClassNum)  // ✅ padded pass karo
+  ])
+
+  const nextSequence = Math.max(sequence?.seq || 0, highestExistingSequence) + 1
+  const paddedSeq = String(nextSequence).padStart(3, '0')
+  const studentId = `C${paddedClassNum}-${paddedSeq}`  // ✅ C05-001
 
   return {
-    studentId: formatGeneratedStudentId(nextSequence),
-    format: `${STUDENT_ID_PREFIX}${'0'.repeat(STUDENT_ID_SEQUENCE_WIDTH - 1)}1`
-  };
+    studentId,
+    format: `C${paddedClassNum}-001`
+  }
 }
 
 
@@ -147,7 +177,12 @@ export async function createStudent(payload) {
     );
   }
 
-  const studentId = await generateStudentId();
+  const classNumber = classItem.name.match(/\d+/)?.[0]
+if (!classNumber) {
+  throw new AppError('Could not extract class number from class name', StatusCodes.BAD_REQUEST)
+}
+
+
 
   console.log(payload );
 

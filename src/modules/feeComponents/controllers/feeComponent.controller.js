@@ -26,8 +26,7 @@ export const createFeeComponentHandler = asyncHandler(async (req, res) => {
 export const getFeeComponentsHandler = asyncHandler(async (req, res) => {
   const result = await getFeeComponents(req.query);
 
-  console.log(result);
-  
+ 
 
   return sendSuccess(
     res,

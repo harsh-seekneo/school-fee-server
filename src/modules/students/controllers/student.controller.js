@@ -12,6 +12,7 @@ import {
   getStudentDetails,
   getNextStudentIdPreview
 } from '../services/student.service.js';
+import ClassModel from '../../classes/models/class.model.js';
 
 export const createStudentHandler = asyncHandler(async (req, res) => {
   const student = await createStudent(req.body);
@@ -59,7 +60,29 @@ export const updateStudentHandler = asyncHandler(async (req, res) => {
 });
 
 export const getNextStudentIdHandler = asyncHandler(async (req, res) => {
-  const result = await getNextStudentIdPreview();
+    const { classId } = req.query
+
+  if (!classId) {
+    return res.status(400).json({ message: 'classId is required' })
+  }
+
+  // classId se class fetch karo — name se number nikalo
+  const classDoc = await ClassModel.findById(classId).lean()
+  if (!classDoc) {
+    return res.status(404).json({ message: 'Class not found' })
+  }
+
+  // "Class 10" → "10"
+  const match = classDoc.name.match(/\d+/)
+  if (!match) {
+    return res.status(400).json({ message: 'Could not extract class number from class name' })
+  }
+
+  
+
+  const classNumber = match[0]
+
+  const result = await getNextStudentIdPreview(classNumber);
 
   return sendSuccess(
     res,

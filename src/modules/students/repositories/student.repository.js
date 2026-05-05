@@ -310,3 +310,50 @@ export async function getStudentFeeComponents(studentId) {
     notes: '',
   }));
 }
+
+
+export async function getNextStudentSequenceForClass(classNumber) {
+  const key = `STUDENT_SEQ_C${classNumber}`
+  return StudentSequence.findOneAndUpdate(
+    { key },
+    { $inc: { seq: 1 } },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  ).lean()
+}
+
+export async function getStudentSequenceForClass(classNumber) {
+  const key = `STUDENT_SEQ_C${classNumber}`
+  return StudentSequence.findOne({ key }).lean()
+}
+
+// ✅ Class-wise highest existing sequence nikalo
+export async function getHighestSequenceForClass(classNumber) {
+  // classNumber already padded aayega — "05", "10" etc.
+  const prefix = `C${classNumber}-`
+  const prefixLen = prefix.length
+
+  const [result] = await Student.aggregate([
+    {
+      $match: {
+        studentId: { $regex: `^C${classNumber}-\\d+$` }  // ✅ "^C05-\d+$"
+      }
+    },
+    {
+      $project: {
+        sequenceNumber: {
+          $toInt: {
+            $substrCP: [
+              '$studentId',
+              prefixLen,
+              { $subtract: [{ $strLenCP: '$studentId' }, prefixLen] }
+            ]
+          }
+        }
+      }
+    },
+    { $sort: { sequenceNumber: -1 } },
+    { $limit: 1 }
+  ])
+
+  return result?.sequenceNumber || 0
+}
