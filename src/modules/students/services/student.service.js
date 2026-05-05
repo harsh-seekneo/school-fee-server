@@ -149,10 +149,11 @@ export async function createStudent(payload) {
 
   const studentId = await generateStudentId();
 
+  console.log(payload );
+
   // ── Create student record ────────────────────────────────────
   const student = await createStudentRecord({
     ...payload,
-    studentId,
     className:       classItem.name,
     section:         classItem.section || payload.section || '',
   });

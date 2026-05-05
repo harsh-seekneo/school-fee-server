@@ -175,15 +175,13 @@ export async function updateFeeStructureById(
 }
 
 export async function deleteFeeStructureById(feeStructureId) {
-  return FeeStructure.findByIdAndUpdate(
-    feeStructureId,
-    { status: "ARCHIVED" },
-    { new: true, runValidators: true },
-  )
+  const deletedDoc = await FeeStructure.findByIdAndDelete(feeStructureId)
     .populate("academicSessionId")
     .populate("classId")
     .populate("studentIds")
     .populate("createdBy");
+
+  return deletedDoc;
 }
 
 export const getFeeStructureComponents = async (feeStructureId) => {

@@ -25,7 +25,7 @@ import {
   deleteFeeStructureById
 } from '../repositories/feeStructure.repository.js';
 import { createFeeStructureComponents, deleteFeeStructureComponentsByStructureId } from '../repositories/feeStructureComponent.repository.js';
-import { assignFeesToNewStudent } from '../../studentFeeAssignments/services/studentFeeAssignment.service.js';
+import { assignFeesToNewStudent, assignStudentSpecificFeeStructure } from '../../studentFeeAssignments/services/studentFeeAssignment.service.js';
 import Student from '../../students/models/student.model.js';
 import FeeComponent from '../../feeComponents/models/feeComponent.model.js';
 import StudentFeeAssignment from '../../studentFeeAssignments/models/studentFeeAssignment.model.js';
@@ -160,25 +160,30 @@ async function autoAssignFeeStructureToStudents(feeStructure, academicSession, a
   }
 
   // STUDENT type — sirf woh specific students
-  if (feeStructure.applicabilityType === feeStructureApplicabilityTypes.STUDENT) {
-    if (!feeStructure.studentIds?.length) return;
+   if (feeStructure.applicabilityType === feeStructureApplicabilityTypes.STUDENT) {
+  if (!feeStructure.studentIds?.length) return;
 
-    for (const studentId of feeStructure.studentIds) {
-      try {
-        const student = await getStudentById(studentId);
-        if (!student || !student.isActive) continue;
+  for (const studentId of feeStructure.studentIds) {
+    try {
+      const student = await getStudentById(studentId);
+      if (!student || !student.isActive) continue;
 
-        const classItem = await getClassById(student.classId);
-        if (!classItem) continue;
+      // ✅ classId properly extract karo — populated ya raw dono handle
+      const rawClassId = student.classId?._id ?? student.classId;
+      const classItem  = await getClassById(rawClassId);
+      if (!classItem) continue;
 
-        await assignFeesToNewStudent({ student, classItem, academicSession });
-      } catch (err) {
-        console.error(`[autoAssign] Failed for student ${studentId}:`, err.message);
-      }
+      // ✅ assignFeesToNewStudent — ab yeh STUDENT structure bhi
+      //    additionalStructures mein dhundh ke merge karega automatically
+      await assignFeesToNewStudent({ student, classItem, academicSession });
+
+    } catch (err) {
+      console.error(`[autoAssign] Failed for student ${studentId}:`, err.message);
     }
-
-    console.info(`[autoAssign] ✅ STUDENT structure assigned to ${feeStructure.studentIds.length} students`);
   }
+
+  console.info(`[autoAssign] ✅ STUDENT structure assigned to ${feeStructure.studentIds.length} students`);
+}
 }
 
 async function handleFeeStructureUpdateImpact({
@@ -474,24 +479,30 @@ export async function createFeeStructure(payload, authUser) {
     academicSessionId:  currentSession._id,
     applicabilityType:  payload.applicabilityType,
     classId:            payload.classId    || null,
-    studentIds:         payload.studentIds || null,
+    studentIds:         payload.studentIds || [],
     frequency:          payload.frequency,
     installmentAllowed: payload.installmentAllowed ?? false,
     installmentCount:   payload.installmentAllowed ? payload.installmentCount || 1 : 1,
     dueDate:            payload.dueDate || null,
     totalAmount,
-    status:             payload.status || feeStructureStatuses.DRAFT,
+    status:             feeStructureStatuses.ACTIVE,
     notes:              payload.notes?.trim() || '',
     createdBy:          authUser.userId,
   });
 
   // ── 6. Components + auto-assign — PARALLEL ───────────────────
-  await Promise.all([
-    createFeeStructureComponents(
-      builtComponents.map((c) => ({ ...c, feeStructureId: feeStructure._id }))
-    ),
-    autoAssignFeeStructureToStudents(feeStructure, currentSession, authUser),
-  ]);
+ await createFeeStructureComponents(
+    builtComponents.map((c) => ({ ...c, feeStructureId: feeStructure._id }))
+  );
+
+  // ── Step 7: Sirf ACTIVE status pe auto-assign karo ──
+  // ✅ FIX: PARALLEL nahi — pehle components save, PHIR assign
+  // ✅ FIX: Status ACTIVE ho tabhi assign karo
+  if (feeStructure.status === feeStructureStatuses.ACTIVE) {
+    await autoAssignFeeStructureToStudents(feeStructure, currentSession, authUser);
+  } else {
+    console.info(`[createFeeStructure] Status is ${feeStructure.status} — auto-assign skipped`);
+  }
 
   return feeStructure;
 }

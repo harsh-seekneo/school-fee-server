@@ -45,6 +45,8 @@ export async function createClass(payload) {
 export async function getClasses(query) {
   const { page, limit, skip } = getPagination(query);
 
+
+
   const filter = {};
 
   if (query.academicSessionId) {
@@ -76,7 +78,7 @@ export async function getClasses(query) {
     filter,
     sort,
     skip,
-    limit
+    
   });
 
   return {

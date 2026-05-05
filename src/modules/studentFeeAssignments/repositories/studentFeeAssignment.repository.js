@@ -24,6 +24,8 @@ export async function getStudentFeeAssignmentById(assignmentId) {
 }
 
 export async function getStudentFeeAssignmentByUniqueKey({ academicSessionId, studentId, feeStructureId }) {
+console.log('getStudentFeeAssignmentByUniqueKey called with:', { academicSessionId, studentId, feeStructureId });
+
   return StudentFeeAssignment.findOne({
     academicSessionId,
     studentId,

@@ -1,0 +1,871 @@
+Student Full Name,Gender,Student ID,Date of Birth,Class,Section,Last Year Balance,Admission Date,Select Batch Year,Parent/Guardian Name,Mother Name,Parent Contact,Address,Mother Contact,City,State,Postal Code,Transport Opted,Transport Route Code
+A YOKSHITHA,Female,0,04-01-2024,UKG,A,0,01-06-2025,25-26,A Saigopalkrishna,A Bindhushri,9900981477,Devapur cross,0,Shorapur,Karnataka,585224,Yes,T2
+ADRIJA MONDAL,Female,0,25-06-2024,UKG,A,0,01-06-2025,25-26,Rahul Mondal,Rumpa Mondal,7003531445,Nagaral,0,Shorapur,Karnataka,585224,Yes,T2
+ADRUSHTA,Female,0,08-07-2024,UKG,A,0,01-06-2025,25-26,Ninganna,Renuka K,9008162264,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+AJAYA KUMAR,Male,0,28-05-2025,UKG,A,0,01-06-2025,25-26,Gangappa,Bhimamma,9844499273,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+Anirudh,Male,0,03-06-2025,UKG,A,0,01-06-2025,25-26,Bheemanna ,Kashibai,9591385057,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+ANVIKA,Female,0,29-05-2025,UKG,A,0,01-06-2025,25-26,Chandrashekar,Rajalaxmi,7676671928,Sheligi,0,Shorapur,Karnataka,585224,No,
+ARJUN NAYAK,Male,0,07-04-2025,UKG,A,0,01-06-2025,25-26,Basavaraj,Bharati,9632095928,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+ASHOK,Male,0,02-06-2025,UKG,A,0,01-06-2025,25-26,Shivanna,Nagamma,9731965351,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+ASHWINI,Female,0,20-05-2024,UKG,A,0,01-06-2025,25-26,Basavaraj,Kaveri,9902383339,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+AVYUKT PAUL,Male,0,14-06-2025,UKG,A,0,01-06-2025,25-26,Samdarshi Paul,Rajnee Kumari,8340106734,Kumberpeth,0,Shorapur,Karnataka,585224,Yes,T3
+BHARATH,Male,0,26-05-2025,UKG,A,0,01-06-2025,25-26,Ambresh,Pavitra,9972828305,Sheligi,0,Shorapur,Karnataka,585224,No,
+BHUVANKUMAR,Male,0,03-06-2025,UKG,A,0,01-06-2025,25-26,Basavaraj,Manjula,8747947509,Kumberpeth,0,Shorapur,Karnataka,585224,Yes,T3
+BINDUSHREE,Female,0,10-06-2024,UKG,A,0,01-06-2025,25-26,Rajashekhar  ,Bhagyashree,9538555244,Old Bus stand,0,Shorapur,Karnataka,585224,Yes,T1
+BRITHIKHA REDDY,Female,0,05-04-2024,UKG,A,0,01-06-2025,25-26,Raghavendra Reddy,Lohija,8904137989,Sainagar,0,Shorapur,Karnataka,585224,Yes,T2
+C H KARTHIKEYA,Male,0,27-04-2024,UKG,A,0,01-06-2025,25-26,CH Krishna,CH Monika,9900449091,Mushtalli,0,Shorapur,Karnataka,585224,No,
+CHIRAG,Male,0,20-04-2024,UKG,A,0,01-06-2025,25-26,Chetty Amaresh Channabasappa,Laxmi Chetty,7829559006,Rukmapur,0,Shorapur,Karnataka,585224,Yes,T1
+DAKSHIT,Male,0,17-04-2024,UKG,A,0,01-06-2025,25-26,Vinod  ,Pooja,9741157772,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+DAKSHITH SAI M,Male,0,06-03-2024,UKG,A,0,01-06-2025,25-26,M Raghavendra,Geetha,8951195722,Arlahalli,0,Shorapur,Karnataka,585224,Yes,T1
+DHRUVA,Male,0,12-04-2025,UKG,A,0,01-06-2025,25-26,Sharanabasappa,Vijayalaxmi,9611553206,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+H S PRAKRUTHI,Female,0,27-05-2025,UKG,A,0,01-06-2025,25-26,Siddalingappa,Bhagyashree,8296393974,Krishnapur,0,Shorapur,Karnataka,585224,Yes,T1
+HANUMAGOUDA,Male,0,02-05-2025,UKG,A,0,01-06-2025,25-26,Bheemana Gowda,Rangamma,6366284235,Halgera,0,Shorapur,Karnataka,585224,No,
+HARSHA KONTHAM,Male,0,04-03-2024,UKG,A,0,01-06-2025,25-26,Ravichandra,Padmavati,9900973393,Kumbarpet,0,Shorapur,Karnataka,585224,Yes,T3
+ISHANI,Female,0,27-05-2025,UKG,A,0,01-06-2025,25-26,Prashanth,Vinaya,9845656846,Dakini Mohalla,0,Shorapur,Karnataka,585224,Yes,T1
+KAVERI,Female,0,27-05-2025,UKG,A,0,01-06-2025,25-26,Mallikarjun  ,Eramma,8971353143,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+KHUSHI,Female,0,04-04-2024,UKG,A,0,01-06-2025,25-26,Arihant kumar,Ankita Jain,7090150093,Bharat Medical,0,Shorapur,Karnataka,585224,Yes,T1
+KRUSHANA PARAMESHWAR GAVALI,Male,0,28-05-2025,UKG,A,0,01-06-2025,25-26,Parameshwar Dattatray Gavali,Sudharani,9021125316,Sp College,0,Shorapur,Karnataka,585224,Yes,T1
+LIKHANA,Female,0,01-04-2025,UKG,A,0,01-06-2025,25-26,Adappa,Siddamma,9663424736,Aralhalli,0,Shorapur,Karnataka,585224,Yes,T1
+MAHAMAD MUSTAF,Male,0,15-04-2025,UKG,A,0,01-06-2025,25-26,Sofisab,Khasim bee,9900522640,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+MALINGARAYA,Male,0,02-06-2025,UKG,A,0,01-06-2025,25-26,Ningappa,Sharanamma,8660100832,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+MANOJ,Male,0,15-04-2025,UKG,A,0,01-06-2025,25-26,Veeresh,Parimala,9900172914,Bachimatti,0,Shorapur,Karnataka,585224,Yes,T1
+MANVEER,Male,0,30-03-2024,UKG,A,0,01-06-2025,25-26,Bhimappa,Suma,9611099897,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+MANVITH,Male,0,29-05-2025,UKG,A,0,01-06-2025,25-26,Mouneshwar,Savita,9663722362,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+MEGHANASRI K,Female,0,20/005/2024,UKG,A,0,01-06-2025,25-26,Shivakrishna K,K Tejadevi,9148253832,Tintini,0,Shorapur,Karnataka,585224,Yes,T1
+Mudunuri Nishika Varma,Female,0,06-06-2025,UKG,A,0,01-06-2025,25-26,Mudunuri Yesuraj,Tejarani,8125622217,Aralhalli,0,Shorapur,Karnataka,585224,Yes,T1
+Nagaraj,Male,0,10-06-2024,UKG,A,0,01-06-2025,25-26,Govind,Rajeshwari,9611430402,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Nagaratna,Female,0,05-04-2025,UKG,A,0,01-06-2025,25-26,Shashikumar,Jyothi,8197317209,Medagalli,0,Shorapur,Karnataka,585224,Yes,T1
+Nihal,Male,0,15-04-2025,UKG,A,0,01-06-2025,25-26,Devindrappa,Devamma,9535669497,Machgundal,0,Shorapur,Karnataka,585224,Yes,T1
+Nitinkumar,Male,0,05-04-2025,UKG,A,0,01-06-2025,25-26,Nagappa,Radhabai,9148133951,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+PRADEEP,Male,0,04-04-2024,UKG,A,0,01-06-2025,25-26,Adivayya,Kavita,9663103332,Rukmapur,0,Shorapur,Karnataka,585224,Yes,T1
+PRANAV,Male,0,03-05-2025,UKG,A,0,01-06-2025,25-26,Virbhadrayya,Shweta,9902982224,Aralhalli,0,Shorapur,Karnataka,585224,Yes,T1
+PREM,Male,0,29-05-2024,UKG,A,0,01-06-2025,25-26,Devappa,Ashwini,8867664644,SP College ,0,Shorapur,Karnataka,585224,Yes,T1
+PRITHVI KUMAR,Male,0,04-04-2025,UKG,A,0,01-06-2025,25-26,Venkatesh,Renuka,7204535434,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+PRUTHVI,Female,0,03-06-2025,UKG,A,0,01-06-2025,25-26,Ramesh,Nagaratna,9901006221,Gandhingar,0,Shorapur,Karnataka,585224,Yes,T1
+Renuka,Female,0,03-04-2025,UKG,A,0,01-06-2025,25-26,Ningayya,Kavita,9611854295,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+RUTHVIK,Male,0,09-06-2025,UKG,A,0,01-06-2025,25-26,Basavanagouda,Meghashree,9945556618,S.D.Gonal,0,Shorapur,Karnataka,585224,Yes,T2
+SANIKSHA,Female,0,06-07-2024,UKG,A,0,01-06-2025,25-26,Mahantesh,Iramma,8660642822,Shellegi,0,Shorapur,Karnataka,585224,No,
+SANVI,Female,0,04-12-2024,UKG,A,0,01-06-2025,25-26,Devendra,Yallarishwari,9535766492,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SARTHAK,Male,0,20-05-2024,UKG,A,0,01-06-2025,25-26,Mallikarjun Nayak,Bhoomika,9108719743,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+SATWIK DESAI,Male,0,12-06-2025,UKG,A,0,01-06-2025,25-26,Balabhimaraya,Nagaratna,9108070682,Church Road,0,Shorapur,Karnataka,585224,Yes,T1
+Shayan Sandeep Malligawad,Male,0,04-03-2024,UKG,A,0,01-06-2025,25-26,Sandeep Malligawad,Spoorti Malligawad,9148206504,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SHIVASHANKAR,Male,0,14-06-2025,UKG,A,0,01-06-2025,25-26,Eranna,Shashikala,9606556416,Krishnapur,0,Shorapur,Karnataka,585224,Yes,T1
+SHREE PRAGNA,Female,0,04-01-2024,UKG,A,0,01-06-2025,25-26,Venkatanagadurga Prasad,A Vijayadurga,9900981477,Devapur cross,0,Shorapur,Karnataka,585224,Yes,T2
+SHREEHARI,Male,0,26-05-2025,UKG,A,0,01-06-2025,25-26,Pravina,Sona,6362707079,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+SHRINIDHI NAYAK,Female,0,06-06-2024,UKG,A,0,01-06-2025,25-26,Shivamanya,Priyanka,9611301695,Hasnapur camp,0,Shorapur,Karnataka,585224,Yes,T1
+Shrinivas Rohit Patil,Male,0,04-04-2025,UKG,A,0,01-06-2025,25-26,Rohit Patil,Sunita Rohit Patil,9420949417,Deevalgudda,0,Shorapur,Karnataka,585224,Yes,T1
+SIYA,Female,0,28-05-2024,UKG,A,0,01-06-2025,25-26,Rahul jain,Varshitha kumar,8050123445,Darbar,0,Shorapur,Karnataka,585224,Yes,T1
+SUDEEKSHA S NAYAK,Female,0,26-03-2024,UKG,A,0,01-06-2025,25-26,Sandeep,Vijayalaxmi,8861852824,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+SURABIREDDY,Female,0,23-05-2024,UKG,A,0,01-06-2025,25-26,Sharanagouda,Bhagirathi,8904853226,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+TARUNYA,Female,0,09-06-2025,UKG,A,0,01-06-2025,25-26,Laxman,Kaveri,7760591296,Siddarth lodge,0,Shorapur,Karnataka,585224,Yes,T1
+TEJAS BHAJANTRI,Male,0,03-06-2025,UKG,A,0,01-06-2025,25-26,Tippanna,Manjula Bhajantri,8105571432,Rukmapur,0,Shorapur,Karnataka,585224,Yes,T1
+THRISHA NAYAK,Female,0,04-03-2024,UKG,A,0,01-06-2025,25-26,Manappa,Umadevi,9741092676,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+TIPPANNA,Male,0,02-06-2025,UKG,A,0,01-06-2025,25-26,Paramanna,Akshata,8296784165,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+TRISHUL,Male,0,26-05-2025,UKG,A,0,01-06-2025,25-26,Ramu,Sujatha,7338256612,Medargalli,0,Shorapur,Karnataka,585224,Yes,T1
+UDAY KUMAR,Male,0,06-01-2024,UKG,A,0,01-06-2025,25-26,Yankappa,Mallamma,9449538885,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+VARUN PATIL,Male,0,03-06-2025,UKG,A,0,01-06-2025,25-26,Sangangouda,Gangamma,9535999894,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+VASISHTHA JOSHI,Male,0,02-04-2025,UKG,A,0,01-06-2025,25-26,Harish Joshi,Sahana Joshi,9148405932,Maregamma Temple,0,Shorapur,Karnataka,585224,Yes,T1
+VENUGOPAL,Male,0,04-04-2025,UKG,A,0,01-06-2025,25-26,Govind,Nagaratna,9449718181,Vasu petrol pump,0,Shorapur,Karnataka,585224,Yes,T3
+VIJAYAGOUDA,Male,0,26-05-2025,UKG,A,0,01-06-2025,25-26,Basanagouda,Kaveri,9900840950,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+VIRAT VINODKUMAR SALUNKE,Male,0,06-08-2024,UKG,A,0,01-06-2025,25-26,Vinoda kumar,Prameela ,8861975828,Havinal,0,Shorapur,Karnataka,585224,Yes,T2
+Y SHREERAM,Male,0,04-04-2024,UKG,A,0,01-06-2025,25-26,Manikanta,Y Sailaxmi,9019536845,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+G Charanya,Female,0,12-09-2022,Nursery,A,0,01-06-2025,25-26,G Mahesh,G Prema Sindhu,9353552352,Sainagar,0,Shorapur,Karnataka,585224,Yes,T2
+Akshara P,Female,0,15-12-2021,LKG,A,0,01-06-2025,25-26,P Charanakumar,Dakshayani,9611169333,Aditi hotal ,0,Shorapur,Karnataka,585224,Yes,T1
+Anirudh,Male,0,02-06-2021,LKG,A,0,01-06-2025,25-26,Tippanna,Bharati,9980609111,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+Anushree,Female,0,20-10-2021,LKG,A,0,01-06-2025,25-26,Narayana Singh,Rathnakala,8197730395,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+Anwita,Female,0,30-03-2022,LKG,A,0,01-06-2025,25-26,Prashanthkumar Tukaram Jadhav,Renuka,9353696635,Havinal,0,Shorapur,Karnataka,585224,Yes,T2
+Drithi,Female,0,25-01-2022,LKG,A,0,01-06-2025,25-26,Laxman,Kaveri,7760737760,Siddarth lodge,0,Shorapur,Karnataka,585224,Yes,T1
+Harshika,Female,0,24-10-2021,LKG,A,0,01-06-2025,25-26,Raghavendrasing,Susma,9108744951,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+Jayanth,Male,0,18-10-2021,LKG,A,0,01-06-2025,25-26,Anilkumar,Nagaratna,9739788809,Krishnapur,0,Shorapur,Karnataka,585224,Yes,T1
+Jnansri Nemani,Female,0,22-11-2021,LKG,A,0,01-06-2025,25-26,Harikrishna N,Charishma D,9591390666,Devapur cross,0,Shorapur,Karnataka,585224,Yes,T2
+Likhith,Male,0,24-05-2022,LKG,A,0,01-06-2025,25-26,Malappa,Sujata naik,9008932895,Gas company,0,Shorapur,Karnataka,585224,Yes,T1
+Mandara,Female,0,17-08-2021,LKG,A,0,01-06-2025,25-26,Bhimashappa,Anusuya,9113227473,Divulgudda,0,Shorapur,Karnataka,585224,Yes,T1
+Manvitha,Female,0,12-10-2021,LKG,A,0,01-06-2025,25-26,Prasanna Kumar,Sandhya,9535999579,Petrol Pump,0,Shorapur,Karnataka,585224,Yes,T1
+Revathi N,Female,0,20-06-2021,LKG,A,0,01-06-2025,25-26,Nagaraj,Seetamma,9972081111,"Thasi road, Near church",0,Shorapur,Karnataka,585224,Yes,T1
+Shravani,Female,0,18-07-2021,LKG,A,0,01-06-2025,25-26,Rajendra,Anitamma,9535653685,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+Srihaan,Male,0,29-04-2022,LKG,A,0,01-06-2025,25-26,Srinath Mudgal,Ambika,9986299500,Valmiki Circle,0,Shorapur,Karnataka,585224,Yes,T1
+Srisha,Female,0,09-09-2021,LKG,A,0,01-06-2025,25-26,Monayya,Renuka,9902660032,Sp College (Devargonal),0,Shorapur,Karnataka,585224,Yes,T1
+Suchit,Male,0,15-05-2022,LKG,A,0,01-06-2025,25-26,Mouneshwar,Savita,9663722362,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+Tasvik Nayak,Male,0,09-10-2021,LKG,A,0,01-06-2025,25-26,Mahesh,Deepika,9148242837,Church Road,0,Shorapur,Karnataka,585224,Yes,T1
+Vaaruni,Female,0,28-08-2021,LKG,A,0,01-06-2025,25-26,Pranesha Kulkarni,Bhagyshree,6362794852,Shalegi,0,Shorapur,Karnataka,585224,No,
+Zaheer Ayaan,Male,0,02-09-2021,LKG,A,0,01-06-2025,25-26,Maiboob,Gousiya begum,9844494490,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+ABHISHEK T WASTER,Male,0,30-01-2012,9,A,0,01-06-2025,25-26,Tippanna (Late),Geeta,7760737760,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+AISHWARYA,Female,0,01-01-2013,9,A,33000,01-06-2025,25-26,Anand Kajgar,Chaitra,7829111093,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+AKASH,Male,0,29-04-2012,9,A,11000,01-06-2025,25-26,Raghavendra,Prema,8123207164,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+Akshata,Female,0,28/12/2012,9,A,0,01-06-2025,25-26,Malappa,Laxmi,9945373847,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+AKSHATHA,Female,0,03-12-2012,9,A,0,01-06-2025,25-26,Pani Kishor,Durgabhavani,9742490765,SAINAGAR CAMP,0,Shorapur,Karnataka,585224,Yes,T2
+AMRUTA,Female,0,23-01-2012,9,A,0,01-06-2025,25-26,Hanamantharaya,Renuka,9591278785,Havinal,0,Shorapur,Karnataka,585224,Yes,T2
+ANANYA,Female,0,14-07-2012,9,A,0,01-06-2025,25-26,Rajshekar,Pushpa,7022064030,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ANNAPURNA,Female,0,28-01-2011,9,A,0,01-06-2025,25-26,Basanagouda ,Madivalamma,8105356531,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+BHAVANI PATIL,Female,0,13-08-2012,9,A,0,01-06-2025,25-26,Devaraj Patil,Basamma,9741606091,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+BHAVISHYA KARNA,Female,0,03-07-2012,9,A,0,01-06-2025,25-26,Malaydreddy,Vijaylakshmi,9686761382,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+BODDETTI UMA VIGNESHWARI SRI,Female,0,04-10-2012,9,A,0,01-06-2025,25-26,Raju,Nandhini,9449535080,GUDIHALL,0,Shorapur,Karnataka,585224,No,
+Charakuri Geetashree,Female,0,09/06/2012,9,A,32000,01-06-2025,25-26,Charakuri Mohankumar,Charakuri Yamuna,9632500277,Shellegi,0,Shorapur,Karnataka,585224,No,
+DILIP,Male,0,07-11-2009,9,A,33000,01-06-2025,25-26,Tirupati,rajeshwari,9632958581,bijaspur,0,Shorapur,Karnataka,585224,Yes,T1
+FARHAN,Male,0,09-12-2011,9,A,0,01-06-2025,25-26,Irfan,Shaminabegum,9845990914,DEVAPUR,0,Shorapur,Karnataka,585224,Yes,T2
+G AJAY,Male,0,07-07-2012,9,A,0,01-06-2025,25-26,G. Manikanta,Pavanalaxmi,9844538008,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+Gopalkrishna,Male,0,23/12/2012,9,A,0,01-06-2025,25-26,Shankara Rao,Anjana,9901369761,Machgundal,0,Shorapur,Karnataka,585224,Yes,T5
+Guruprasad,Male,0,14/10/2012,9,A,0,01-06-2025,25-26,Amaresh,Kavita,9986835551,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Harshagajanana,Male,0,29/08/2011,9,A,22000,01-06-2025,25-26,Kalyanagiri Jadhava,Chitrakala Suryavanshi,9916147654,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+HARSHAVARDHAN,Male,0,17-06-2012,9,A,0,01-06-2025,25-26,Ningaraj,Mahadevi,8722222022,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+HARSHIT,Male,0,12-01-2012,9,A,0,01-06-2025,25-26,Shivaram,Kavita,9980533555,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+HEMALATA,Female,0,05-03-2012,9,A,0,01-06-2025,25-26,Ranganath,Mahalaxmi,9902425047,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+Jeevan,Male,0,21/07/2012,9,A,0,01-06-2025,25-26,Doddappa Talawar,Laxmi,9980234222,Janata Quters,0,Shorapur,Karnataka,585224,Yes,T1
+KHUSHI JAIN,Female,0,25-12-2012,9,A,0,01-06-2025,25-26,Ganapat Kumar,Chetna Jain,9480462464,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+LAHARIKA,Female,0,11-07-2012,9,A,0,01-06-2025,25-26,Umesh J Yadav,Vijayalaxmi,9886985442,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+LALPATEL,Male,0,25-03-2012,9,A,0,01-06-2025,25-26,Babapatel,Jubedha,9449120505,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+MAHESH,Male,0,17-02-2012,9,A,0,01-06-2025,25-26,Bhimaraya,Manamma Arakeri,9986276918,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Manoj,Male,0,20/09/2013,9,A,0,01-06-2025,25-26,Yankappa,Nagaratna,6366176207,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+MANOJ,Male,0,13/02/2012,9,A,0,01-06-2025,25-26,Suryakanth,Kalavathi,9449718191,Divalagudda,0,Shorapur,Karnataka,585224,Yes,T1
+MOHAMMED KAIF,Male,0,09-10-2012,9,A,0,01-06-2025,25-26,Mohammed Arif,Asma Parveen,8431190819,Rangampeth,0,Shorapur,Karnataka,585224,Yes,T1
+MOHAMMED TAUHID,Male,0,31-10-2012,9,A,0,01-06-2025,25-26,Toufiq Ahmed,Naziya Tabassum,9886761560,DEVULAGUDDA,0,Shorapur,Karnataka,585224,Yes,T1
+MUHAMMAD FARIS KARIGAR,Male,0,21-10-2012,9,A,0,01-06-2025,25-26,Akheel Ahmed,Afshan Begum,9449382271,Krishnapur,0,Shorapur,Karnataka,585224,Yes,T1
+NAGARAJ,Male,0,13-02-2012,9,A,0,01-06-2025,25-26,Sharanabasappa,Kavitha,9611791103,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+NAMAN JADGI,Male,0,06-05-2012,9,A,0,01-06-2025,25-26,Gurunath Jadgi,Archana,8296264711,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+NAMITA,Female,0,30-10-2012,9,A,0,01-06-2025,25-26,Basavaraj,Saavitri,8904214478,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+NIKHIL,Male,0,17-06-2012,9,A,0,01-06-2025,25-26,Rayappa,Basamma,9731943465,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+NIKHIL,Male,0,03-06-2012,9,A,0,01-06-2025,25-26,Ravi,Ramya laxmi,8310397766,Mustahalli,0,Shorapur,Karnataka,585224,No,
+NIKHIL KUMAR PYATI,Male,0,06-04-2012,9,A,0,01-06-2025,25-26,Eshwarappa,Vijaylaxmi,9731369930,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+Nikhita,Female,0,04-06-2012,9,A,0,01-06-2025,25-26,Ambresh Jahirabad,Kavitha,9902139810,Rangampeth,0,Shorapur,Karnataka,585224,Yes,T1
+NISHTA,Female,0,26-07-2012,9,A,0,01-06-2025,25-26,Ameet anchaliya,Priya,8904210720,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PANCHAKSHARI,Male,0,09-07-2011,9,A,0,01-06-2025,25-26,Ramesh,Kanyakumari,9449619194,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PANKAJ KUMAR,Male,0,18-09-2012,9,A,0,01-06-2025,25-26,Vijayareddy,Sangeeta,9611767999,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PARASHURAM,Male,0,27-06-2012,9,A,0,01-06-2025,25-26,N Mallikarjun,Tayamma,9008700585,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PAVANKUMAR,Male,0,07-11-2012,9,A,0,01-06-2025,25-26,Jogappa,Pavitra,9731044759,Kumberpeth,0,Shorapur,Karnataka,585224,Yes,T3
+Pavitra,Female,0,19/05/2011,9,A,0,01-06-2025,25-26,Mallikarjun,Renuka,9380421223,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+POOJA,Female,0,04-09-2012,9,A,20000,01-06-2025,25-26,Ningappa Nayak,Renuka,9902396829,Bijaspur,0,Shorapur,Karnataka,585224,Yes,T1
+PRAJANYA,Female,0,01-07-2012,9,A,0,01-06-2025,25-26,Digambar Babre,Deepali,9886939787,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PRATIK,Male,0,27-04-2011,9,A,0,01-06-2025,25-26,Nagaraj Ganamuki,Padmavati,8971112625,Gandhi chowk,0,Shorapur,Karnataka,585224,Yes,T1
+RAKSHITA JAIN,Female,0,02-06-2012,9,A,0,01-06-2025,25-26,Sumith Jain,Samatha Jain,9482678945,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+RAMESH,Male,0,06-06-2011,9,A,0,01-06-2025,25-26,Rangappa,Honnamma,9731814115,Aralahalli,0,Shorapur,Karnataka,585224,Yes,T1
+RUSHDA,Female,0,02-01-2013,9,A,0,01-06-2025,25-26,Shakeel Ahmed,Shamashad Begum,9880212976,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SALMA,Female,0,11-11-2011,9,A,36000,01-06-2025,25-26,Husenbasha,Bibi fathima,7338333299,DEVAPUR,0,Shorapur,Karnataka,585224,Yes,T2
+SAMARTH,Male,0,15-08-2012,9,A,0,01-06-2025,25-26,Vaibhava Kumar,Amruta,9036347347,Havinal,0,Shorapur,Karnataka,585224,Yes,T2
+SAMEERA BANU,Female,0,07-01-2012,9,A,0,01-06-2025,25-26,Mohammed Shareef,Khanis Begum,9886993150,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Sanika,Female,0,26/06/2012,9,A,0,01-06-2025,25-26,Goudappagouda,Manjula,9972007188,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Sanika Madivalar,Female,0,01/01/2013,9,A,0,01-06-2025,25-26,Yallappa,Shreedevi,7483228066,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+SANJANA S PATIL,Female,0,12/12/2011,9,A,0,01-06-2025,25-26,Sharanagouda,Geeta,8792307163,SD Gonal,0,Shorapur,Karnataka,585224,Yes,T2
+SHARANABASAVA,Male,0,27-09-2011,9,A,0,01-06-2025,25-26,Mallappa  ,Manjamma,9972170913,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+SHREERAKSHA,Female,0,13-05-2012,9,A,0,01-06-2025,25-26,Vishwaraj,Mamata  ,8494809594,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SHWETA,Female,0,05/01/2012,9,A,0,01-06-2025,25-26,Hanamantraya,Kavita,9845107958,Nagarhal,0,Shorapur,Karnataka,585224,Yes,T2
+Sneha S Shahapurkar,Female,0,25/06/2018,9,A,0,01-06-2025,25-26,Sharanabasava Shahapurkar,Jayanti,7338499347,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SPOORTHI R,Female,0,31-10-2012,9,A,0,01-06-2025,25-26,Rajkumar S,Rajeshwari B,6362450768,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Srinivas,Male,0,14-07-2012,9,A,0,01-06-2025,25-26,Sriranga Mudgal,Radhika,9880416512,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SRUSHTI,Female,0,01-09-2012,9,A,0,01-06-2025,25-26,Channabasava,Shakunthala,9845107432,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Suresh,Male,0,01/01/2012,9,A,0,01-06-2025,25-26,Veerapannagouda,Saraswati,9803803666,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+TEJAS P JAIN,Male,0,14-02-2012,9,A,0,01-06-2025,25-26,Pavan Kumar Jain,Neeta P Jain,9342594410,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+TEJASHWINI PATIL,Female,0,26-06-2012,9,A,0,01-06-2025,25-26,Devindrappa,Nilamma,9008652077,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+TULASI RAM CH,Male,0,09-04-2012,9,A,0,01-06-2025,25-26,Satish,Bhavani,9945557829,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+VANDANA,Female,0,02-02-2012,9,A,0,01-06-2025,25-26,Thippanna,Sumithra,9900853773,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+VEERESH KAJAGAR,Male,0,07-04-2013,9,A,35000,01-06-2025,25-26,Sangappa Kajgaar,Shruti,7338698265,Hasanapur camp,0,Shorapur,Karnataka,585224,Yes,T1
+VIDYASHREE,Female,0,15-09-2011,9,A,0,01-06-2025,25-26,Ayyanna,Channamma Ayyppa,9972772446,Havinal,0,Shorapur,Karnataka,585224,Yes,T2
+VIJAYAKRISHNA,Male,0,21-05-2012,9,A,1000,01-06-2025,25-26,Gopal,Archana,9449115106,DEVPUR,0,Shorapur,Karnataka,585224,Yes,T2
+YASH RAJ JAIN,Male,0,15-11-2012,9,A,0,01-06-2025,25-26,Anand Jain,Harsha Jain,9448986105,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Yashoda,Female,0,18/09/2012,9,A,0,01-06-2025,25-26,Gururaj,Shashikala,9972555761,Machgundal,0,Shorapur,Karnataka,585224,Yes,T5
+YOGESH R DARAK,Male,0,05-06-2012,9,A,0,01-06-2025,25-26,Ramswaroop Darak,Vandana Darak,9448490721,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ABDUL RAHEMAN SHAIKH,Male,0,28-05-2013,8,A,13000,01-06-2025,25-26,Zakir hussain Shaikh,Asha Nasarin Faridi,8197350010,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+AFSANA,Female,0,09-06-2013,8,A,8000,01-06-2025,25-26,Hussainsa,Chandabi,7619174818,Bijaspur,0,Shorapur,Karnataka,585224,Yes,T1
+Akash,Male,0,19/08/2013,8,A,0,01-06-2025,25-26,Veerupanna,Vijayalaxmi,9741801606,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+AKASH,Male,0,14-06-2013,8,A,0,01-06-2025,25-26,Sharanappa,Laxmi,9880673077,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+ANAND,Male,0,03-03-2013,8,A,0,01-06-2025,25-26,Vaijanath,Sharanamma,9844707807,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+ANAND SAHUKAR,Male,0,18-06-2013,8,A,0,01-06-2025,25-26,Ravichandra,Bhagyashree,9844441013,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+ANEESH,Male,0,13-07-2013,8,A,0,01-06-2025,25-26,Dheerendra,Sharada,9448405703,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ANUSHREE,Female,0,14-08-2012,8,A,0,01-06-2025,25-26,Prakash Hosamani,Rajeshwari,9448786697,Bijaspur,0,Shorapur,Karnataka,585224,Yes,T1
+ARADHYA,Female,0,28-08-2013,8,A,0,01-06-2025,25-26,Mahanthappa,Renuka,9591185870,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ARHAM JAIN,Male,0,25-08-2013,8,A,0,01-06-2025,25-26,Ujwal Jain,sruthi,9448577352,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ATEEFA BEGUM,Female,0,14-05-2013,8,A,0,01-06-2025,25-26,Mohammed Shafi,Noor jahan begum,9449693894,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+BASAVARAJ,Male,0,10-05-2013,8,A,0,01-06-2025,25-26,Ninganna,Sharanamma,9743721097,Devapur,0,Shorapur,Karnataka,585224,Yes,T1
+BRUNDA,Female,0,06-08-2013,8,A,0,01-06-2025,25-26,Ashok Kumar,NAGARATHNAM,9448595114,DEVAPUR  ,0,Shorapur,Karnataka,585224,Yes,T2
+CHANDRASHEKAR,Male,0,09-02-2013,8,A,33000,01-06-2025,25-26,Siddappa,hanamanthi,9353118625,Sathempet,0,Shorapur,Karnataka,585224,Yes,T2
+CHETAN,Male,0,08-01-2013,8,A,3000,01-06-2025,25-26,Sharanappa,Shobha,9916126290,Rangampet,0,Shorapur,Karnataka,585224,Yes,T2
+Chetan,Male,0,12/12/2013,8,A,0,01-06-2025,25-26,Tippanna,Mamata,9008970545,Medha galli,0,Shorapur,Karnataka,585224,Yes,T1
+Dharani,Female,0,18/06/2013,8,A,0,01-06-2025,25-26,M Raghavendra,M Sudharani,8660600895,Haralahalli,0,Shorapur,Karnataka,585224,Yes,T1
+DHRUVA S PATTAR,Male,0,04-08-2013,8,A,0,01-06-2025,25-26,Shivakumar Pattar,Rajeshwari,8050187501,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+G NIHARIKA,Female,0,03-10-2013,8,A,0,01-06-2025,25-26,G.Veerababu,G.Saritha,9945036073,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+G PALLAVI,Female,0,27-07-2013,8,A,0,01-06-2025,25-26,G. Srinivas,PRATHYUSHA,9481000024,HARALAHALLI ,0,Shorapur,Karnataka,585224,Yes,T1
+GAGAN,Male,0,05-08-2013,8,A,0,01-06-2025,25-26,Gurunath Jadgi,archana,8296264711,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+GIRISH,Male,0,26-01-2013,8,A,0,01-06-2025,25-26,Yankoba,devamma,9901367360,karnal,0,Shorapur,Karnataka,585224,No,
+KARTHIK N,Male,0,10-12-2013,8,A,0,01-06-2025,25-26,Veerendra,Keerthi,9632778884,Mustahalli,0,Shorapur,Karnataka,585224,No,
+KONDEPATI KOUSHIK,Male,0,23-11-2013,8,A,0,01-06-2025,25-26,K Suresh,Nagamani,6363095849,Kumberpeth,0,Shorapur,Karnataka,585224,Yes,T3
+Krutika,Female,0,10/12/2012,8,A,0,01-06-2025,25-26,Kotresh,Nagaratna,8088346286,Satyampet,0,Shorapur,Karnataka,585224,Yes,T1
+Mahalakshmi,Female,0,01/05/2012,8,A,0,01-06-2025,25-26,Raju,Rekha,8904062427,Satyampet,0,Shorapur,Karnataka,585224,Yes,T1
+MAHESH,Male,0,27-11-2013,8,A,0,01-06-2025,25-26,Saheb Gouda,parvati,9901367360,karnal,0,Shorapur,Karnataka,585224,No,
+MAHESHWARI,Female,0,16-05-2013,8,A,0,01-06-2025,25-26,Ningana Gouda,Vijayalaxmi,9901367360,karnal,0,Shorapur,Karnataka,585224,No,
+Mallamma,Female,0,30/09/2012,8,A,0,01-06-2025,25-26,Prabhugouda,Rekha,9945475641,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+MALLIKARJUN,Male,0,22-08-2013,8,A,21000,01-06-2025,25-26,Amaresh,Erama,9845932541,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+MALLIKARJUN,Male,0,30-06-2013,8,A,0,01-06-2025,25-26,Vijaykumar,Bhimabai,9880001333,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+MANASA,Female,0,20-09-2013,8,A,0,01-06-2025,25-26,Shanta Gouda,Renuka,9632926365,S D GONAL,0,Shorapur,Karnataka,585224,Yes,T2
+MARALINGAMMA,Female,0,13-07-2013,8,A,0,01-06-2025,25-26,Govindappa,sushila,9901367360,karnal,0,Shorapur,Karnataka,585224,No,
+MEGHA,Female,0,29-01-2013,8,A,0,01-06-2025,25-26,Gopal Badiger,Nagaratna,9686648258,Sattempet,0,Shorapur,Karnataka,585224,Yes,T1
+Meghana ,Female,0,21-09-2013,8,A,0,01-06-2025,25-26,Shrinivas Bannigida,Mahalaxmi,9448169666,Kabadagera,0,Shorapur,Karnataka,585224,Yes,T1
+Mohammed Yousuf,Male,0,27-04-2013,8,A,13000,01-06-2025,25-26,Wasem Akram,Reshma Tabhasum,9686343707,SBR School,0,Shorapur,Karnataka,585224,Yes,T1
+Mohit,Male,0,01-04-2013,8,A,0,01-06-2025,25-26,Basavaraj,Sujata,6366176207,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+MUHAMMAD SHUJAT ALI,Male,0,16-12-2013,8,A,0,01-06-2025,25-26,Abid Ali,TASNEEM FATIMA,9980201044,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+N K CHAND,Male,0,20-12-2012,8,A,6000,01-06-2025,25-26,Khasim Sab,Najma Begum,9632757635,Nagaral,0,Shorapur,Karnataka,585224,Yes,T2
+NAGA SRAVEEN CHITTE,Male,0,03-06-2013,8,A,0,01-06-2025,25-26,Chitte Nagarjuna,Shirisha,8151013931,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Nikita,Female,0,19-08-2013,8,A,0,01-06-2025,25-26,Vasudev,Bhagyashree,9448169666,Kabadagera,0,Shorapur,Karnataka,585224,Yes,T1
+NINGAYYA,Male,0,14-01-2013,8,A,0,01-06-2025,25-26,Hanamanth,Mallamma,8197699483,Kumberpeth,0,Shorapur,Karnataka,585224,No,
+Pankaj,Male,0,30/10/2011,8,A,0,01-06-2025,25-26,Ningappa,Renuka,9008843274,DEVAPUR  ,0,Shorapur,Karnataka,585224,Yes,T2
+PRATIKSHA,Female,0,27-09-2013,8,A,0,01-06-2025,25-26,Rajashekhar P,SARASWATI,9449661612,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PREETAM,Male,0,10-10-2012,8,A,0,01-06-2025,25-26,Prashanth,Nagaveni,9902274181,Satempet,0,Shorapur,Karnataka,585224,Yes,T1
+R BHARGAVI,Female,0,22-01-2013,8,A,0,01-06-2025,25-26,Venkatesh Rao,Bhavani,9449214189,KAWDIMATTI,0,Shorapur,Karnataka,585224,No,
+RAHUL,Male,0,15-12-2013,8,A,0,01-06-2025,25-26,Ravi,RAMYA,9900445338,MUStahalli,0,Shorapur,Karnataka,585224,No,
+RAJESH,Male,0,28-02-2013,8,A,0,01-06-2025,25-26,Saibanna,Mallamma,9972355357,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+RISHITHA,Female,0,15-12-2013,8,A,0,01-06-2025,25-26,Ravi,RAMYA,9900445338,Mustahalli,0,Shorapur,Karnataka,585224,No,
+RUMAISA SAFOORA SHAHAJAN,Female,0,22-09-2013,8,A,0,01-06-2025,25-26,Shahajan,Ruksana Begum,6363058149,Police station,0,Shorapur,Karnataka,585224,Yes,T1
+SAMRUDDHI,Female,0,13-08-2013,8,A,0,01-06-2025,25-26,Shivaram,kavita,9980533555,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SHAHISTA GHAZALA,Female,0,23-02-2013,8,A,0,01-06-2025,25-26,Naseer Ahmed Gogi,Arshiya Sultana,9980428680,Petrol pump,0,Shorapur,Karnataka,585224,Yes,T1
+SHANTARAM,Male,0,26-07-2013,8,A,0,01-06-2025,25-26,Narasappa,pavitra,9686222887,kawadimatti,0,Shorapur,Karnataka,585224,No,
+SHREEKANTH GOUDA,Male,0,27-03-2013,8,A,0,01-06-2025,25-26,Ramanagouda,Chandrakala,8197489443,Bachmatti,0,Shorapur,Karnataka,585224,Yes,T1
+Shreyas,Male,0,24/02/2013,8,A,13000,01-06-2025,25-26,Basavaraj Naikodi,Kavita Naikodi,8095409683,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Shweta,Female,0,01-01-2012,8,A,0,01-06-2025,25-26,Mallikarjun,Renuka,9844893655,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+SIDDHARTH,Male,0,07/07/2013,8,A,15000,01-06-2025,25-26,Basavaraj,Sumangala,9480942705,Kumberpeth,0,Shorapur,Karnataka,585224,Yes,T3
+Sinchana,Female,0,04/05/2013,8,A,1500,01-06-2025,25-26,Laxman,B Renukamma,9945010879,ZP Office,0,Shorapur,Karnataka,585224,Yes,T1
+SINCHANA,Female,0,04-09-2012,8,A,0,01-06-2025,25-26,Mahanthayya,shilpa,9845383848,satyampet,0,Shorapur,Karnataka,585224,Yes,T1
+SRIRAM,Male,0,01-01-2013,8,A,0,01-06-2025,25-26,Parashuram (Staff) ,deepa,9743955593,kawadimatti,0,Shorapur,Karnataka,585224,No,
+SURESH PYATI,Male,0,24-08-2013,8,A,0,01-06-2025,25-26,Eshwarappa,Vijayalaxmi,7795316010,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+SWATHI SRIKANTH V,Male,0,22-04-2013,8,A,0,01-06-2025,25-26,Ramesh,MANGALAXMI,9916065798,KAWDIMATTI,0,Shorapur,Karnataka,585224,No,
+TANU,Female,0,26-09-2012,8,A,0,01-06-2025,25-26,Devappa,SUNITA,9686648258,Sathempet,0,Shorapur,Karnataka,585224,Yes,T1
+UBAIDUR RAHMAN,Male,0,27-05-2013,8,A,0,01-06-2025,25-26,Habeebur Rahman,RUKSANA BEGUM,9632294421,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+VANDANA,Female,0,21-12-2013,8,A,0,01-06-2025,25-26,Bheemaraya Havaldhar,Ashwini,6362226102,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+VARSHA,Female,0,14-11-2012,8,A,0,01-06-2025,25-26,Govind,Nagaratna,9449718181,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+VARUN,Female,0,14-07-2013,8,A,0,01-06-2025,25-26,Nagaraj Rumala,chandrakala,9986242880,rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+VINEETH KUMAR,Male,0,15-06-2013,8,A,0,01-06-2025,25-26,Sharanabasava,URMILA,9886028513,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+VRUNDA KULAKARNI,Female,0,30-01-2014,8,A,0,01-06-2025,25-26,Tirumal Rao,Jayamala,8660704627,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+YASHFEEN YALNAAZ ANSARI,Female,0,26-05-2013,8,A,0,01-06-2025,25-26,Riyazur Rahaman Ansari,razia sultana ansari,9481638392,shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+YUVARAJ,Male,0,09-01-2013,8,A,0,01-06-2025,25-26,Suryakanth,Kalavathi,9449718191,Divalagudda,0,Shorapur,Karnataka,585224,Yes,T1
+Abhay,Male,0,13/11/2016,5,A,0,01-06-2025,25-26,Ashok,Basamma Ashok,9902481158,Rangampeth,0,Shorapur,Karnataka,585224,Yes,T1
+ADITYA,Male,0,30-05-2016,5,A,0,01-06-2025,25-26,Laxmana,Priyanka,9448898799,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ADOKASH JOSHI,Male,0,02-01-2016,5,A,0,01-06-2025,25-26,Vijaykumar Joshi,Shantha,9900721846,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+AKANKSHA,Female,0,16-01-2017,5,A,0,01-06-2025,25-26,Shivaraj,Geeta,9972953555,Gandhi chowk,0,Shorapur,Karnataka,585224,Yes,T1
+ALOK KUMAR V NAYAK,Male,0,20-03-2016,5,A,0,01-06-2025,25-26,Venkatesh Nayak,Sneha,8951234195,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ANANTH KRISHNA,Male,0,04-09-2015,5,A,0,01-06-2025,25-26,Ramachandra,Jyothi,9449115106,Devpur,0,Shorapur,Karnataka,585224,Yes,T2
+ARPITHA,Female,0,10-02-2016,5,A,0,01-06-2025,25-26,Ningareddy,Vishalakshi,9008646090,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+ARUN KUMAR,Male,0,18-01-2016,5,A,0,01-06-2025,25-26,Mahesh (Staff),Sujatha,7022578880,Kawdimatti,0,Shorapur,Karnataka,585224,No,
+ASEELA SWALEHA,Female,0,03-04-2016,5,A,0,01-06-2025,25-26,Maheboob pasha,Naswale shamembanu sharmuddin,7899811023,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ATHARV NIDAGUNDI,Male,0,06-06-2016,5,A,0,01-06-2025,25-26,Bhojaraj Nidagundi,Trupti,9449230747,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+AYESHA RUHI,Female,0,14-01-2016,5,A,0,01-06-2025,25-26,Naseer Ahmed Gogi,Arshiya Sultana,9980428680,Petrol pump,0,Shorapur,Karnataka,585224,Yes,T1
+BHUVAN,Male,0,13-02-2016,5,A,0,01-06-2025,25-26,Rajashekhar Bari,Akshata,9535602555,Gandhi chowk,0,Shorapur,Karnataka,585224,Yes,T1
+BRINDHA,Female,0,28-06-2016,5,A,0,01-06-2025,25-26,Nagaraj,Kavita,9916040888,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+C H DEVAANSH,Male,0,21/03/2014,5,A,28000,01-06-2025,25-26,Charakuri Mohankumar,Charakuri Yamuna,9632500277,Shellegi,0,Shorapur,Karnataka,585224,No,
+C H PRANEET,Male,0,23-12-2016,5,A,0,01-06-2025,25-26,Satish,Bhavani,9945557829,Kavadimatti,0,Shorapur,Karnataka,585224,No,
+Chandpasha,Male,0,19/05/2016,5,A,0,01-06-2025,25-26,Sileman,Ameena Bee,9972449665,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+CHANVI,Female,0,23-08-2016,5,A,0,01-06-2025,25-26,Ujwal Jain,Shruti,9448577352,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+CHIRAYU NAYAK,Male,0,09-12-2015,5,A,0,01-06-2025,25-26,Eshwar,Rajeshwari ,8861393945,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+DAIVIK V KAMATAGI,Male,0,13-12-2016,5,A,3550,01-06-2025,25-26,Vivek Kamatagi,Manjula kamatagi,7022555106,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Diksha,Female,0,25/02/2016,5,A,0,01-06-2025,25-26,Raghavendra,Madhu,9731221615,Gandhi chowk,0,Shorapur,Karnataka,585224,Yes,T1
+DISHA,Female,0,04-05-2016,5,A,0,01-06-2025,25-26,Sandeep Jain,Neema,9449399948,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+DIVYASHREE,Female,0,17-08-2016,5,A,0,01-06-2025,25-26,Devendrappa,Bhagyashree,9448357158,Aralhalli,0,Shorapur,Karnataka,585224,Yes,T1
+G HEMASRI,Female,0,08-09-2016,5,A,0,01-06-2025,25-26,G.Veerababu,G.Saritha,9945036073,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+KAHEKASHA TABASSUM,Female,0,05-06-2016,5,A,29000,01-06-2025,25-26,Wajid Ali,Parveen Begum,9902657420,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+KAHKASHAN MAHEEN,Female,0,06-05-2016,5,A,0,01-06-2025,25-26,Mohammad Mehraj Bisti,Yasmin,9341912470,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+KARUNA,Female,0,04-10-2016,5,A,0,01-06-2025,25-26,Sriranga Mudgal,Radhika,9880416512,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+KEERTANA,Female,0,02-06-2016,5,A,0,01-06-2025,25-26,Srinivas,Sudharani,96116 17444,Hasanapur,0,Shorapur,Karnataka,585224,Yes,T1
+LOHIT,Male,0,24-05-2016,5,A,0,01-06-2025,25-26,Malappa,Girija,8861917775,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+M JAGAT,Male,0,12-09-2016,5,A,0,01-06-2025,25-26,M Satish,M Prashanthi,7676152527,Kavadimatti,0,Shorapur,Karnataka,585224,No,
+M SAI SATWIK,Male,0,04-12-2016,5,A,0,01-06-2025,25-26,M Suresh,M Yamuna,97406 45256,Devapur Crass,0,Shorapur,Karnataka,585224,Yes,T2
+Mahera Anam,Female,0,26/11/2016,5,A,0,01-06-2025,25-26,Mohammed Irfan,Asma Begum,9886900914,Gandhi nagar,0,Shorapur,Karnataka,585224,Yes,T1
+Manoj Bsha,Male,0,24/09/2013,5,A,0,01-06-2025,25-26,Bhaash,Sharanamma,9008610090,Bijaspur,0,Shorapur,Karnataka,585224,Yes,T1
+MANVITH,Male,0,14-03-2016,5,A,0,01-06-2025,25-26,Mahesh,Soumya,9480070406,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Manvith ,Male,0,10/12/2016,5,A,0,01-06-2025,25-26,Basavaraj,Marilingamma,9901063666,Uppar Mohalla,0,Shorapur,Karnataka,585224,Yes,T1
+Meghana,Female,0,03/10/2016,5,A,0,01-06-2025,25-26,Chandrakanth,Shivubai,9731936556,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+MRITIKA,Female,0,22-05-2016,5,A,0,01-06-2025,25-26,Anand  ,Rekha,9731769990,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MUHAMMAD AREEB KARIGAR,Male,0,09-05-2016,5,A,0,01-06-2025,25-26,Akheel Ahmed,Afshan Begum,9449382271,Krishnapur,0,Shorapur,Karnataka,585224,Yes,T1
+MUHAMMAD YOUSUF ALI,Male,0,20-12-2016,5,A,29000,01-06-2025,25-26,Abid Ali,Tasneem Fatima,9731756654,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MYRA ARFA,Female,0,04-09-2016,5,A,0,01-06-2025,25-26,Shakil Ahamad,Shamashada Begum,9880212976,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+NEMANI VAISHNAVI,Female,0,17-11-2016,5,A,0,01-06-2025,25-26,Nemani Adinarayana,Nemani Soujanya,8722822289,Sainagar,0,Shorapur,Karnataka,585224,Yes,T2
+NIDHI,Female,0,18-12-2015,5,A,0,01-06-2025,25-26,Uday kumar,Sudharani,9686598656,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+NIKHIL,Male,0,21-10-2016,5,A,0,01-06-2025,25-26,Yamanappa,Neelamma,8197014650,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+NINGARAJ,Male,0,30-05-2016,5,A,0,01-06-2025,25-26,Ayyanna,Channamma Ayyappa,9972772446,Havinal,0,Shorapur,Karnataka,585224,Yes,T2
+NITEESH KUMAR V DIWAN,Male,0,15-07-2016,5,A,0,01-06-2025,25-26,Vijaykumar,Sucheta,9591960450,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Parvathi,Female,0,03/01/2017,5,A,0,01-06-2025,25-26,Hanamanth,Mallamma,8197699483,Musturdoddi,0,Shorapur,Karnataka,585224,No,
+PAVAN KUMAR,Male,0,15-12-2015,5,A,0,01-06-2025,25-26,Venkatesh,Padmavathi,99721 78767,Kavadimatti,0,Shorapur,Karnataka,585224,No,
+PRAJVAL RAMESH KURI,Male,0,20-10-2015,5,A,0,01-06-2025,25-26,Ramesh Kuri,Kanyakumari,9449619194,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PRATEEKSHA,Female,0,08-07-2016,5,A,0,01-06-2025,25-26,Prakash Patil,Jaishree,99010 25582,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PRATIKSHA PATIL,Female,0,03-09-2016,5,A,0,01-06-2025,25-26,Iranna Dambal,Lalita,9880364074,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PREETHAM,Male,0,05-02-2016,5,A,0,01-06-2025,25-26,Adivayya,kavita,9731155575,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+RAJSURYA,Male,0,26-11-2015,5,A,0,01-06-2025,25-26,Saibanna,Mallamma  ,9972355357,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+RAVIKUMAR,Male,0,29-04-2016,5,A,0,01-06-2025,25-26,Devindrappa,Shobha,9741971048,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+RISHABH,Male,0,19-05-2015,5,A,0,01-06-2025,25-26,Hanamayya,Shreedevi (Late),6360462778,Halgere,0,Shorapur,Karnataka,585224,No,
+SAMANTHA GONAL,Female,0,14-09-2016,5,A,0,01-06-2025,25-26,Sharanappa  ,Ashvini,8971152799,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Sannidhi,Female,0,28/01/2016,5,A,0,01-06-2025,25-26,Siddappa,Bhagyashri,8861556965,Darbar road,0,Shorapur,Karnataka,585224,Yes,T1
+SANVITH,Male,0,07-08-2016,5,A,0,01-06-2025,25-26,Mahantayya,Shilpa,9845383848,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SATWIK,Male,0,26-02-2016,5,A,0,01-06-2025,25-26,Manjunath,Gangamma,9606377585,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SHALINI,Female,0,13-03-2016,5,A,0,01-06-2025,25-26,Shivaputra,Laxmi,9901827900,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+SHALVI,Female,0,13-01-2016,5,A,0,01-06-2025,25-26,Gopal Mansa Gujlar,Renuka  ,8879266263,Divalagudda,0,Shorapur,Karnataka,585224,Yes,T1
+SHANKAR,Male,0,16-07-2016,5,A,0,01-06-2025,25-26,Manjunath,Pushpa,9886444700,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+Shreya,Female,0,03/03/2016,5,A,0,01-06-2025,25-26,Shivaraj,Dandamma,6260538319,Laxmipur,0,Shorapur,Karnataka,585224,Yes,T1
+SHRIRAKSHA,Female,0,21-07-2015,5,A,0,01-06-2025,25-26,Ashok,Ragamma,9591092761,Bijaspur,0,Shorapur,Karnataka,585224,Yes,T1
+Shubham,Male,0,06/02/2016,5,A,0,01-06-2025,25-26,Jayaram Chawan,Sunanda V Rathod,7022065448,Satyampet,0,Shorapur,Karnataka,585224,Yes,T1
+SIDDARTH,Male,0,15-10-2015,5,A,0,01-06-2025,25-26,Sanna ningappa,Renuka,9686665277,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+SINDUSHREE PURANIK,Female,0,28-03-2016,5,A,0,01-06-2025,25-26,Shekharayya,Sanjeevini,9731133168,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Spandana,Female,0,04/11/2016,5,A,0,01-06-2025,25-26,Raghavendra,Maheshwari,9945922274,Rangampeth,0,Shorapur,Karnataka,585224,Yes,T1
+SRISHANT,Male,0,27-04-2016,5,A,0,01-06-2025,25-26,Srinath Mudgal,Ambika,9986299500,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SRUJAN,Male,0,26-01-2017,5,A,0,01-06-2025,25-26,Sharanabasappa,Seema,7349515650,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+SRUJAN S KULKARNI,Male,0,06-06-2016,5,A,0,01-06-2025,25-26,Srinivas,Roopalaxmi,9448462063,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SUCHIT R NAYAK,Male,0,23-10-2016,5,A,0,01-06-2025,25-26,Rajkumar S,Rajeshwari B,6362450768,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+T JISHNU ADVIK,Male,0,10-10-2016,5,A,0,01-06-2025,25-26,T. Shrinivas,T.Swathi,81500 04440,Devapur ,0,Shorapur,Karnataka,585224,Yes,T2
+TANMAY,Male,0,02-10-2016,5,A,0,01-06-2025,25-26,Shankar,Shrimati Nirmala,9448595375,Krishnapur,0,Shorapur,Karnataka,585224,Yes,T1
+TANMAY JAIN,Male,0,04-10-2016,5,A,0,01-06-2025,25-26,Arihant Jain,Ankita Jain,7090150093,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+V NALINI,Female,0,23-09-2016,5,A,0,01-06-2025,25-26,V Raghavendra Rao,V Bhavani,93539 46009,Kavadimatti,0,Shorapur,Karnataka,585224,No,
+VARSHINI ,Female,0,24-09-2015,5,A,0,01-06-2025,25-26,Ranganath,Renukadevi,9481479207,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+VENKAT REDDY,Male,0,28-11-2016,5,A,0,01-06-2025,25-26,Mallikarjun,Sumangal,6364131537,Bijaspur,0,Shorapur,Karnataka,585224,Yes,T1
+Vishal,Male,0,13/03/2016,5,A,0,01-06-2025,25-26,Prashanth,Nagaveni,9902274181,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+AARADHYA,Female,0,05-07-2017,4,A,0,01-06-2025,25-26,Mahesh Nagappa Talwar,Ashwini Talawar,8747958338,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ADYA,Female,0,13-01-2017,4,A,0,01-06-2025,25-26,Chetty Amaresh,Laxmi Chetty,9035148933,Rukmapur,0,Shorapur,Karnataka,585224,Yes,T1
+AISHWARYA,Female,0,07-03-2016,4,A,0,01-06-2025,25-26,Govind,Rajeshwari,9611430402,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+AKSHAYAKUMAR,Male,0,22-04-2017,4,A,0,01-06-2025,25-26,Mahesh,Parvati,9008955501,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+AKSHYA BHARATHI,Female,0,04-08-2017,4,A,0,01-06-2025,25-26,Kumar,Sharada,8971102351,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+AMBRESH,Male,0,28-09-2017,4,A,0,01-06-2025,25-26,Govind,Nagaratna,9449718181,Vasu petrol,0,Shorapur,Karnataka,585224,Yes,T3
+AMOGHA,Male,0,17-10-2017,4,A,0,01-06-2025,25-26,Mallikarjun,Channamma,8105805344,Kumberpet Circle,0,Shorapur,Karnataka,585224,Yes,T3
+AMRUTH,Male,0,17-06-2017,4,A,0,01-06-2025,25-26,Sudhakar,Narasamma,9900211580,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+AMRUTHA,Female,0,07-12-2017,4,A,0,01-06-2025,25-26,Channabasava,Shakunthala,9845107432,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Anam,Female,0,19/11/2016,4,A,0,01-06-2025,25-26,Hasan,Husenabi,7349673602,Bijaspur,0,Shorapur,Karnataka,585224,Yes,T1
+ANIRUDH,Male,0,03-04-2017,4,A,0,01-06-2025,25-26,Venkatesh  ,Sushma,9742058888,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ANMOL RATHI,Male,0,18-10-2017,4,A,0,01-06-2025,25-26,Madhusudan rathi,Uma rathi,8618199462,Vegetable Market,0,Shorapur,Karnataka,585224,Yes,T1
+ANVITA,Female,0,24-12-2016,4,A,0,01-06-2025,25-26,Hanamappa,Devamma,9686635346,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+APURVA,Female,0,07-11-2017,4,A,0,01-06-2025,25-26,Veeresh,Shridevi,9972014627,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+Arpita,Female,0,13/06/2017,4,A,0,01-06-2025,25-26,Venkatesh,Hampamma Chawalkar,9741853338,Medargalli,0,Shorapur,Karnataka,585224,Yes,T1
+ARYAN,Male,0,27-03-2017,4,A,14000,01-06-2025,25-26,Basavaraj Naikodi,Kavitha Naikodi,8971360683,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ARYAN SAJJAN,Male,0,17-06-2016,4,A,0,01-06-2025,25-26,Girish Sajjan,Shreedevi Sajjan,9845591392,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+ASHVIKA NEHA SHIVAM M,Female,0,12-07-2017,4,A,0,01-06-2025,25-26,Mahesh B,Sowmya T M,8660596548,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+AYESHA BANU,Female,0,16-03-2017,4,A,0,01-06-2025,25-26,Mohammed Shareef,Khanis Begum,9886993150,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+BASKAR,Male,0,16-11-2017,4,A,0,01-06-2025,25-26,Bhimanna,Mahantamma,9901364890,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+BHIMANAGOUDA,Male,0,16-10-2016,4,A,0,01-06-2025,25-26,Sharanagouda,Geeta,9448413136,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+BRUNDA,Female,0,01-06-2017,4,A,0,01-06-2025,25-26,Sharanabasava Jalahalli,Smitha,9481638143,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+CHARITH SAI AAPAPATI,Male,0,02-02-2017,4,A,0,01-06-2025,25-26,Venkatanaga Durga Prasad,Vijay Durga,96320 94654,Devapur Crass,0,Shorapur,Karnataka,585224,Yes,T2
+DEEPA,Female,0,06-11-2016,4,A,0,01-06-2025,25-26,Mallanagouda Malipatil,Jayashree,9900454131,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+DEVINDRAPPA,Male,0,24-09-2017,4,A,32000,01-06-2025,25-26,Chandrashekar,Sharanamma,9591374450,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+DEVIPRIYA,Female,0,04-11-2017,4,A,0,01-06-2025,25-26,Srikanth,Saavitri,9449387451,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+DHATHREYA NANDAN MANNE,Male,0,25-12-2017,4,A,22000,01-06-2025,25-26,Ravi kumar,Alaikya,7348903785,Sai Nagar,0,Shorapur,Karnataka,585224,Yes,T2
+DRUVIKA,Female,0,06-02-2017,4,A,32000,01-06-2025,25-26,Mounesh,Mallamma,9008049486,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+ESHANKA,Female,0,14-08-2017,4,A,0,01-06-2025,25-26,Amaresh gouda,Surekha,7353031010,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+G MEGHANA,Female,0,19-11-2017,4,A,0,01-06-2025,25-26,Prasad G,G Navya,8660014480,Sainagar,0,Shorapur,Karnataka,585224,Yes,T2
+HARSHAVARDHAN,Male,0,15-08-2017,4,A,0,01-06-2025,25-26,Venkatesh,Roopa,9731481405,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+HATEESH,Male,0,15-05-2016,4,A,0,01-06-2025,25-26,Ambresh,Sridevi,9632013268,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+IQRANAAZ,Female,0,30-08-2016,4,A,0,01-06-2025,25-26,Habeeb Ur Rahman,Ruksana Begum,9632294421,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+M SHREYAS REDDY,Male,0,12-05-2017,4,A,0,01-06-2025,25-26,Maktal Sidram reddy,Bharati,7019384353,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MADHUSHREE,Female,0,03-02-2017,4,A,0,01-06-2025,25-26,Nijalingappa,Shiva Kanthamma,9901225557,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+MANIKANT,Male,0,08-06-2016,4,A,0,01-06-2025,25-26,Balayya,Yallamma  ,9845914804,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+MANOJ,Male,0,04-02-2016,4,A,18000,01-06-2025,25-26,Yallappa,Maralingamma,7204254675,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+MANSI,Female,0,20-06-2017,4,A,0,01-06-2025,25-26,Vinod Awanti,Pooja,9741157772,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MANVIT,Male,0,20-05-2017,4,A,0,01-06-2025,25-26,Manappa,Renuka,9663305997,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MANVITH S PATTAR,Male,0,22-07-2017,4,A,0,01-06-2025,25-26,Shivakumar Pattar,Rajeshwari,8050187501,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MOHAMMED AYAAN,Male,0,18-06-2017,4,A,0,01-06-2025,25-26,Alawaddin Arekeri,Kousar Banu,8861031609,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MOHAN KUMAR,Male,0,14-07-2016,4,A,0,01-06-2025,25-26,Venkatesh  ,Mamata,9591017077,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+NANDAKISHORE,Male,0,14-04-2017,4,A,27000,01-06-2025,25-26,Gopal,Archana,9900169935,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+NIHARIKA,Female,0,08-06-2017,4,A,0,01-06-2025,25-26,Ranganath,Renukadevi,9481479207,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+OMKAR,Male,0,11-01-2017,4,A,0,01-06-2025,25-26,Ravindra M Yadrami,Mahadevi Moolimani,9844675987,Bus depo,0,Shorapur,Karnataka,585224,Yes,T1
+PADMAVATI,Female,0,12-10-2016,4,A,0,01-06-2025,25-26,Ramakrishna,Mahadevi  ,9740466114,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+PALLAVI,Female,0,31-01-2017,4,A,0,01-06-2025,25-26,Mahantesh,Savita,9986243206,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+Pavan Kumar,Male,0,21/03/2017,4,A,34000,01-06-2025,25-26,Mallanna  ,Purnima,9845339401,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Poornima,Female,0,09/08/2017,4,A,0,01-06-2025,25-26,Manayya Mithayi,Bhimabai,9008700384,Medagalli,0,Shorapur,Karnataka,585224,Yes,T1
+PRABUGOUDA,Male,0,13-10-2016,4,A,0,01-06-2025,25-26,Yanka Reddy,Siddamma,9901268099,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+PRARTHANA,Female,0,30-05-2017,4,A,0,01-06-2025,25-26,Nagaraj S Girani,Savita N Girani,9880745255,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PRASAD RAMESH KURI,Male,0,23-11-2017,4,A,0,01-06-2025,25-26,Ramesh Kuri,Kanyakumari,9449619194,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PRATAP DESAI,Male,0,21-02-2017,4,A,0,01-06-2025,25-26,Vijay kumar desai,Pooja,8105215196,Bijaspur,0,Shorapur,Karnataka,585224,Yes,T1
+PREETAM,Male,0,31-05-2017,4,A,4000,01-06-2025,25-26,Balabhima ,Monika Nayak,9731860096,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Preetam,Male,0,21/09/2017,4,A,0,01-06-2025,25-26,Mallikarjun Angedi,Shweta,9731481158,Machgundal,0,Shorapur,Karnataka,585224,Yes,T5
+PRITAM,Male,0,20-07-2017,4,A,0,01-06-2025,25-26,devappa,Ashwini,9741097273,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Prutivraj,Male,0,12/06/2018,4,A,0,01-06-2025,25-26,Raju,Rekha,8904062427,Satyampet,0,Shorapur,Karnataka,585224,Yes,T1
+RADHANA,Female,0,06-06-2017,4,A,0,01-06-2025,25-26,Mounesh,Neelanbika,9632528889,Near BSNL Office,0,Shorapur,Karnataka,585224,Yes,T1
+RAGHAVENDRA,Male,0,19-02-2016,4,A,27000,01-06-2025,25-26,Gopal krishna Kulkarni,Venkubayi,9980781014,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+RAVIKUMAR,Male,0,28-10-2016,4,A,0,01-06-2025,25-26,Manappa Jambaldinni,Renuka,9980596265,Havinal,0,Shorapur,Karnataka,585224,Yes,T2
+RITIK DESAI,Male,0,07-01-2017,4,A,0,01-06-2025,25-26,Balabhimaraya,Nagaratna,9108070682,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Rutvik Prakash Biradar,Male,0,27/11/2016,4,A,0,01-06-2025,25-26,Prakash,Vijayalaxmi,9902251988,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Saikoushik,Male,0,03/11/2016,4,A,0,01-06-2025,25-26,Kotresh,Nagaratna,8088346286,Satyampet,0,Shorapur,Karnataka,585224,Yes,T1
+SANVI,Female,0,13-06-2017,4,A,0,01-06-2025,25-26,Siddappa,Savita,9945371151,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SHAIK MOHAMMED AAHIL,Male,0,17-03-2017,4,A,0,01-06-2025,25-26,Shaik Mohammed Khasim,Asma banu,8197156211,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SHAIKH ZEYAN ALI,Male,0,10-05-2017,4,A,6000,01-06-2025,25-26,Sayeed Ali,Anis Fatima,9611217726,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SHIVAKUMAR,Male,0,31-01-2017,4,A,0,01-06-2025,25-26,Sharabhayya,Hampamma,7353650398,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+SHRAVANI,Female,0,18-12-2016,4,A,0,01-06-2025,25-26,Shankrappa,Shreedevi,9741138443,Devalaguda,0,Shorapur,Karnataka,585224,Yes,T1
+Shreyas,Male,0,28/02/2017,4,A,0,01-06-2025,25-26,Devindra,Kalpana,6361308669,Rangampeth,0,Shorapur,Karnataka,585224,Yes,T1
+SHREYAS,Male,0,24-06-2016,4,A,0,01-06-2025,25-26,Laxman ,Mamatha,9880495217,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+SHREYASGOUDA,Male,0,24-08-2017,4,A,0,01-06-2025,25-26,Basanagouda,Laxmi  ,8088930818,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+SHRINIVAS,Male,0,13-03-2017,4,A,0,01-06-2025,25-26,Ningayya,Kavita,9611854295,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+SPOORTHY,Female,0,25-02-2017,4,A,0,01-06-2025,25-26,Pradeep kumar,Surekha,9901034511,KEB Nagarhal,0,Shorapur,Karnataka,585224,Yes,T2
+TANUSHREE,Female,0,03-04-2017,4,A,0,01-06-2025,25-26,Malappa,Girija,7259354661,Machgundal,0,Shorapur,Karnataka,585224,Yes,T5
+Tanvi Thakur,Male,0,17/02/2017,4,A,0,01-06-2025,25-26,Anantram Singh,Amrutha,9740323330,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+TATVA JAIN,Male,0,16-03-2017,4,A,0,01-06-2025,25-26,Bhoormal Jain,Fancy Bai Jain,9686607774,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+UDAYAKUMAR,Male,0,28-01-2017,4,A,0,01-06-2025,25-26,Sharanappa,Roopa ,9900460716,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+VAISHNAV JOSHI,Male,0,21-06-2017,4,A,0,01-06-2025,25-26,Bhimasenacharya Joshi,Ashwini Joshi,9060010032,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+VAMSHI KUMAR,Male,0,18-08-2016,4,A,0,01-06-2025,25-26,Anil kumar,Nagarathna,9739788809,Bijaspur,0,Shorapur,Karnataka,585224,Yes,T1
+VANSH,Male,0,02-06-2017,4,A,0,01-06-2025,25-26,Gonesh Pulse,Pragati,9008297656,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+YADVEER,Male,0,20-11-2017,4,A,0,01-06-2025,25-26,Shrikant,Gayatri,9972303038,Rangampeth,0,Shorapur,Karnataka,585224,Yes,T1
+YASHASHWINI ,Female,0,24-01-2017,4,A,0,01-06-2025,25-26,C H Krishna,C H Mounika,9900449091,Mustahalli,0,Shorapur,Karnataka,585224,No,
+ZOHA MAHAMMADI,Female,0,05-05-2017,4,A,0,01-06-2025,25-26,Abdul Basha,Shabana Begum,9448166928,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+AISHWARYA,Female,0,29-07-2018,3,A,0,01-06-2025,25-26,Nijalingappa,Shivakantamma,9901225557,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+AMAN PATEL,Male,0,31-05-2018,3,A,0,01-06-2025,25-26,Khadar patel,Ayesha Parvin,9845104240,RVN Chowk,0,Shorapur,Karnataka,585224,Yes,T1
+ANIKA SURBHI JHAWAR,Female,0,21-12-2018,3,A,0,01-06-2025,25-26,Abhishek,Anushree Jhawar,9480906125,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ARFA ANJUM,Female,0,06-01-2018,3,A,30000,01-06-2025,25-26,Irfan,Shamina Begum,9845990914,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Arshad,Male,0,10/02/2018,3,A,0,01-06-2025,25-26,Husen Pattel,Krushida Begum,9901110744,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+AYUSHYA,Female,0,08-10-2017,3,A,0,01-06-2025,25-26,Parashuram,Deepa,9448276888,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+BHANVIKA,Female,0,15-09-2018,3,A,0,01-06-2025,25-26,Anand Kumar Mustur,Parvati,9482236809,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+BHAVANA,Female,0,16-12-2017,3,A,0,01-06-2025,25-26,Gururaj  ,Ashwini,9741221935,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+BHUMIKA,Female,0,19-09-2017,3,A,0,01-06-2025,25-26,Vinaykumar,Savitri,9901369090,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+BHUVAN,Male,0,05-04-2018,3,A,0,01-06-2025,25-26,Ningareddy,Vishalakshi,9008646090,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+BHUVANASHREE,Female,0,31-05-2018,3,A,0,01-06-2025,25-26,Chandrakant  ,Renuka,9591020017,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+CHANDAN,Male,0,24-05-2018,3,A,0,01-06-2025,25-26,Shrinivas M Pujari,Manjamma,9535845765,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+CHANDRASHEKHAR,Male,0,05-02-2017,3,A,2000,01-06-2025,25-26,Mallayya,Nagaratna,9353567499,Satyampet,0,Shorapur,Karnataka,585224,Yes,T1
+CHARVI,Female,0,08-06-2018,3,A,0,01-06-2025,25-26,Chandrakantha,Gowramma,9945302734,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+CHINMAY,Male,0,27-01-2018,3,A,0,01-06-2025,25-26,Chandragiri,Kavita,9591096919,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+CHIRAG,Male,0,10-08-2018,3,A,0,01-06-2025,25-26,Shivamanya,Priyanka,9611301695,Hasnapur,0,Shorapur,Karnataka,585224,Yes,T1
+DHANUSHREE,Female,0,16-11-2017,3,A,0,01-06-2025,25-26,Shivaraj,Sumitra,7353044518,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+DIKSHA,Female,0,21-08-2018,3,A,0,01-06-2025,25-26,Basavaraj,Kaveri,9902383339,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+DIKSHA,Female,0,01-09-2018,3,A,0,01-06-2025,25-26,Ambresh,Sridevi,9611430402,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+DRUVA DESAI,Male,0,30-08-2018,3,A,0,01-06-2025,25-26,Balabhimaraya,Nagaratna,9108070682,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+G DAKSHA,Female,0,26-12-2018,3,A,0,01-06-2025,25-26,G. Ravi,G.Suryavati,9980273734,Sainagar,0,Shorapur,Karnataka,585224,Yes,T2
+Gopanna,Male,0,02/12/2017,3,A,0,01-06-2025,25-26,Balabhima,Laxmi,9972179715,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+GOUTAMI,Female,0,08-05-2018,3,A,0,01-06-2025,25-26,Basalingappa,Shilpa,9945343774,Arlahalli,0,Shorapur,Karnataka,585224,Yes,T1
+HARISH,Male,0,05-11-2017,3,A,0,01-06-2025,25-26,Chandappa,Padma,9060500300,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+HARSHAVARDHAN NAYAK,Male,0,21-08-2017,3,A,0,01-06-2025,25-26,Shravan Kumar,Soniya,9731626365,Devargonal,0,Shorapur,Karnataka,585224,Yes,T1
+HARSHITA,Female,0,08-08-2018,3,A,0,01-06-2025,25-26,Devindrappa,Devamma,9611699591,Machgundal,0,Shorapur,Karnataka,585224,Yes,T1
+JAYARAJ,Male,0,15-07-2018,3,A,0,01-06-2025,25-26,Shrinivas,Chandrakala,9035065618,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+K SANVI,Female,0,16-11-2018,3,A,0,01-06-2025,25-26,K Satish,Gouthami,9972559188,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+KANAKA RATHI,Female,0,05-09-2018,3,A,0,01-06-2025,25-26,Manmohan Rathi,Manisha Rathi,9035257361,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+KANNIKA,Female,0,19-01-2018,3,A,0,01-06-2025,25-26,Veeresh,Pooja ,9008117272,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Keerthi V,Female,0,13/03/2018,3,A,0,01-06-2025,25-26,Vasanth Kumar,Vidya,9008068193,Devargonal,0,Shorapur,Karnataka,585224,Yes,T1
+LAKSHIT,Male,0,31-08-2018,3,A,0,01-06-2025,25-26,Ameet Jain,Priya,8618058437,Bharath Medical,0,Shorapur,Karnataka,585224,Yes,T1
+M HAMSINI REDDY,Female,0,15-11-2018,3,A,0,01-06-2025,25-26,Maktal Sidram reddy,Bharati,7019384353,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MAHESHWARI,Female,0,24-11-2017,3,A,0,01-06-2025,25-26,Sharanappa Kallimani,Renuka,7676895702,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MANASA,Female,0,03-10-2018,3,A,0,01-06-2025,25-26,Devaraj,Channamma,9535619881,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MANOJ,Male,0,20-02-2018,3,A,0,01-06-2025,25-26,Shashi kumar,Jyoti,9945533209,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MANVITA,Female,0,27-04-2018,3,A,0,01-06-2025,25-26,Devendra,Yallareshwari,9900456890,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Mohammadi Raafia,Female,0,16/05/2018,3,A,0,01-06-2025,25-26,Shahajan,Ruksana Begum,9110490852,Mulla Mohalla,0,Shorapur,Karnataka,585224,Yes,T1
+MOHAMMED SHAHEZAD,Male,0,29-08-2017,3,A,0,01-06-2025,25-26,Naseer Ahmed Gogi,Arshiya Sultana,9980428680,Petrol pump,0,Shorapur,Karnataka,585224,Yes,T1
+MOHANARAJ,Male,0,28-06-2017,3,A,6000,01-06-2025,25-26,Ranganath,Mahalaxmi,9902425047,Kawadimatti,0,Shorapur,Karnataka,585224,Yes,T1
+MUTTURAJ,Male,0,24-07-2018,3,A,0,01-06-2025,25-26,Venkatesh,Roopa,9731481405,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+NAGAUJWALA,Female,0,26-01-2018,3,A,0,01-06-2025,25-26,Chitte Nagarjuna,Shirisha,8151013931,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+NIHAL,Male,0,08-11-2017,3,A,0,01-06-2025,25-26,Budeppa,Gangamma  ,9449986298,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Nihal Gouda,Male,0,05/10/2017,3,A,0,01-06-2025,25-26,Bhimana Goud,Savita,9380095279,Shelligi,0,Shorapur,Karnataka,585224,No,
+PRAJWAL,Male,0,03-11-2017,3,A,0,01-06-2025,25-26,Devaraj,Yallamma N,7090064494,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PRATHIKSHA,Female,0,08-04-2018,3,A,0,01-06-2025,25-26,Adivayya,Kavita,9731155575,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Preetam A Patil,Male,0,05/03/2018,3,A,0,01-06-2025,25-26,Aravind,Mahadevi,7353929146,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+PRUTHVI NAYAK,Male,0,28-10-2017,3,A,0,01-06-2025,25-26,Bheemaraya,Eshwaramma,9945779050,Devargonal,0,Shorapur,Karnataka,585224,Yes,T1
+PURVIKA,Female,0,14-11-2017,3,A,0,01-06-2025,25-26,Manjunath,Gangamma,9741569999,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+RANJIT,Male,0,05-12-2018,3,A,0,01-06-2025,25-26,Sidramappa,Vithabai,8971543113,Rukmapur,0,Shorapur,Karnataka,585224,Yes,T1
+ROHITHKRISHNA K,Male,0,29-04-2018,3,A,0,01-06-2025,25-26,Shivakrishna K,Tejadevi K,9480189998,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+RUDRAGOUDA,Male,0,23-05-2018,3,A,0,01-06-2025,25-26,Basavareddy,Nirmala,9731937931,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Rudragouda,Male,0,25/02/2018,3,A,0,01-06-2025,25-26,Basanagouda,Kaveri,9900840950,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+RUTVIK CHIKMETY,Male,0,06-12-2017,3,A,0,01-06-2025,25-26,Hanamayya,Shreedevi (Late),6360462778,Halgere,0,Shorapur,Karnataka,585224,Yes,T1
+S SHIVAMSH,Male,0,21-04-2018,3,A,0,01-06-2025,25-26,Basavaraj,Saavitri,8904214478,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+Saanvi,Female,0,05/09/2017,3,A,0,01-06-2025,25-26,Sharanappa,Vidya,9901063666,Uppar Mohalla,0,Shorapur,Karnataka,585224,Yes,T1
+SAMPATH,Male,0,19-07-2018,3,A,0,01-06-2025,25-26,Ashok,Vanitha,9739163349,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SANGANA GOUDA,Male,0,12-07-2018,3,A,0,01-06-2025,25-26,Mallanagouda Malipatil,Jayashree,9900454131,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+SANGANABASAVA,Male,0,12-02-2018,3,A,0,01-06-2025,25-26,Mahantesh,Iramma,8660642822,Sellagi,0,Shorapur,Karnataka,585224,Yes,T1
+SANGEETHA,Female,0,09-05-2018,3,A,0,01-06-2025,25-26,Brahmaji,Kumari,9535289608,Gudihal,0,Shorapur,Karnataka,585224,Yes,T1
+SANTOSH,Male,0,27-11-2017,3,A,0,01-06-2025,25-26,Bheemanna,Radha,9902589443,Devargonal,0,Shorapur,Karnataka,585224,Yes,T1
+SANVI BAGODI,Female,0,23-01-2018,3,A,0,01-06-2025,25-26,Gangadhar Bagodi,Shashikala,9986090846,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SHARANYA,Female,0,29-07-2018,3,A,0,01-06-2025,25-26,Santosh Kumar,Chetana,9964941585,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Sharatkumar,Male,0,19/04/2018,3,A,0,01-06-2025,25-26,Yallappa,Kavita,9731746774,Near ZP Office,0,Shorapur,Karnataka,585224,Yes,T1
+SHREESHAILA,Male,0,14-05-2018,3,A,0,01-06-2025,25-26,Vishwanath,Laxmi,7899210148,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+SHREYAS,Male,0,19-07-2017,3,A,0,01-06-2025,25-26,Baburao,Laxmi ,9880060500,Kawadimatti,0,Shorapur,Karnataka,585224,Yes,T3
+SNEHA,Female,0,13-02-2018,3,A,0,01-06-2025,25-26,Rajendra,Anithamma,9535653685,Kawadimatti,0,Shorapur,Karnataka,585224,Yes,T1
+SOMASHEKHAR,Male,0,03-05-2018,3,A,0,01-06-2025,25-26,Basanagouda,Vijayalaxmi,7026006858,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+SPANDANA,Female,0,19-01-2018,3,A,0,01-06-2025,25-26,Pradeep kumar,Surekha,9901034511,KEB Nagarahal,0,Shorapur,Karnataka,585224,Yes,T1
+SUKRUTH,Male,0,22-08-2017,3,A,0,01-06-2025,25-26,Bheemaraya Havaldhar,Ashwini,9953260621,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+SURVI JAIN,Female,0,06-06-2018,3,A,0,01-06-2025,25-26,Shrenik kumar Jain,Mamta Jain,9449230263,Kabadgera Street,0,Shorapur,Karnataka,585224,Yes,T1
+TANUSHREE,Female,0,22-07-2018,3,A,0,01-06-2025,25-26,Subhash,Malasri,9980306555,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+TARUN ,Male,0,23-08-2018,3,A,0,01-06-2025,25-26,Malappa,Girija,7259354661,Machgundal,0,Shorapur,Karnataka,585224,Yes,T1
+VAIBHAV REDDY,Male,0,09-12-2017,3,A,0,01-06-2025,25-26,Eranna,Renuka,9740402223,Hasnapur,0,Shorapur,Karnataka,585224,Yes,T1
+VEERAMANI,Male,0,31-10-2017,3,A,0,01-06-2025,25-26,Mahanandayya,Basamma,9900639252,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+Vinayak,Male,0,15/09/2018,3,A,0,01-06-2025,25-26,Hanamantraya,Vijayalaxmi,9686461112,Chowdeshwrihal(Own),0,Shorapur,Karnataka,585224,No,
+WARIS ALI,Male,0,10-02-2018,3,A,27000,01-06-2025,25-26,Wajid Ali,Parveen Begum,9902657420,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+YASHAS,Male,0,08-10-2017,3,A,0,01-06-2025,25-26,Arvind kumar,Malashree,9611668070,Hasnapur,0,Shorapur,Karnataka,585224,Yes,T1
+YASHVITA NAYAK,Female,0,22-06-2018,3,A,0,01-06-2025,25-26,Timanna,Savita Bai,9900222758,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+YUG KUMAR JAIN,Male,0,24-10-2017,3,A,0,01-06-2025,25-26,Nilesh kumar,Preeti jain,9620704424,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+AAGAM JAIN,Male,0,04-05-2011,10,A,0,01-06-2025,25-26,Vikram Jain,MANJU JAIN,9448456954,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+ABHISHEK B,Male,0,23-08-2011,10,A,0,01-06-2025,25-26,Basanagouda,Chandrakala,9900170176,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+ABHISHEK S,Male,0,29-06-2011,10,A,0,01-06-2025,25-26,Siddhapa,Sabitha,9945371151,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+Aishwarya,Female,0,17/09/2011,10,A,0,01-06-2025,25-26,Shreedar kakasgeri,Shakuntala,9902155509,Divulgudda,0,Shorapur,Karnataka,585224,Yes,T1
+ALIYA FARHEEN,Female,0,05-03-2012,10,A,6000,01-06-2025,25-26,Abid Ali,TASNEEM FATIMA,9980201044,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+ANAND,Male,0,19-01-2011,10,A,0,01-06-2025,25-26,Manjunath,SHILA,7259541222,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+ANANDI BAI,Female,0,09-10-2010,10,A,0,01-06-2025,25-26,Vaijanath,SHARANAMMA,9844707807,ALDHAL,0,Shorapur,Karnataka,585224,Yes,T2
+ANU,Female,0,20-12-2010,10,A,0,01-06-2025,25-26,Devappa,SUNITHA,9686648258,SATYAMPET,0,Shorapur,Karnataka,585224,Yes,T1
+APEKSHA,Female,0,16-03-2011,10,A,0,01-06-2025,25-26,Shivaraj,Geeta,9972953555,Gandhi chowk,0,Shorapur,Karnataka,585224,Yes,T1
+ASHWINI,Female,0,27-03-2012,10,A,0,01-06-2025,25-26,Timmanna,Laxmi,9845906994,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+BANDU PATIL,Male,0,12/09/2010,10,A,8000,01-06-2025,25-26,Pradeep Patil,Pratima,9902044123,Bijaspur,0,Shorapur,Karnataka,585224,Yes,T1
+BHAGYASHREE PATIL,Female,0,22-07-2011,10,A,0,01-06-2025,25-26,Shivaraj Patil,Annapurna,8971848479,Kumberpeth,0,Shorapur,Karnataka,585224,Yes,T3
+CHAITRA,Female,0,10-04-2011,10,A,0,01-06-2025,25-26,Tirupathi,SUDHA  ,9611606241,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+CHAITYA JAIN,Male,0,02-05-2011,10,A,0,01-06-2025,25-26,Badal Prakashchand,HEMALATHA,9342594445,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+DHIRANSH JAIN,Male,0,11-08-2011,10,A,0,01-06-2025,25-26,Praveen Kumar Jain,payal jain,9060701306,shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Eshwari,Female,0,29/05/2011,10,A,0,01-06-2025,25-26,Nagappa Mitta ,Gayitri,9986441342,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+G SHASHANK SAI,Male,0,,10,A,0,01-06-2025,25-26,G Sitaram ,Vani,9980427842,aldal,0,Shorapur,Karnataka,585224,Yes,T2
+HANSIKA,Female,0,26-05-2011,10,A,0,01-06-2025,25-26,Kantaveer,Bhagyalaxmi,9900646496,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+KARNA MITHIL REDDY,Male,0,21-03-2011,10,A,0,01-06-2025,25-26,Karna Malyadri reddy,VIJAYA LAKSHMI,9686761382,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+KARTHIK,Male,0,02-12-2010,10,A,0,01-06-2025,25-26,Nagaraj Ganamuki,Padmavati,8971112625,Gandhi chowk,0,Shorapur,Karnataka,585224,Yes,T1
+KARUNAKAR M,Male,0,30-06-2011,10,A,0,01-06-2025,25-26,Sai Krishna M,ARUNA M,9900169992,Saingar camp,0,Shorapur,Karnataka,585224,Yes,T2
+LAKSHMI VENKATA SAI,Male,0,06-04-2011,10,A,0,01-06-2025,25-26,Pani Kishor,Durgabhavani,9742490765,Saingar camp,0,Shorapur,Karnataka,585224,Yes,T2
+M K SHREENIDHI,Female,0,01-04-2011,10,A,0,01-06-2025,25-26,K.N Mohan,kalpana,9900675728,shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MADHUSUDHAN,Male,0,26-11-2011,10,A,22000,01-06-2025,25-26,Ningaraj,MAHADEVI,8722222022,KAWDIMATTI,0,Shorapur,Karnataka,585224,No,
+MALLIKARJUN,Male,0,08-06-2011,10,A,0,01-06-2025,25-26,Nagaraja,Nagaratna,9900438697,Bus Depo RVN Chowk ,0,Shorapur,Karnataka,585224,Yes,T1
+Manoj,Male,0,27/10/2011,10,A,0,01-06-2025,25-26,Chandrakanth,Budemma,7760202800,Hanuman talkies,0,Shorapur,Karnataka,585224,Yes,T1
+Manu,Male,0,14/10/2011,10,A,0,01-06-2025,25-26,Kantappa,Renuka,8197418319,Venkatapur,0,Shorapur,Karnataka,585224,Yes,T2
+MOHAMMED AQEEL,Male,0,30-10-2011,10,A,0,01-06-2025,25-26,Mohammed Shafi,Noor jahan begum,9449693894,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+NAGARAJ,Male,0,17-07-2011,10,A,0,01-06-2025,25-26,Hanamanta ,Basamma,7619130651,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+NANDI,Male,0,08-04-2011,10,A,0,01-06-2025,25-26,Channabasappa,Shankramma,9741111388,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+NAVYA,Female,0,23-12-2011,10,A,0,01-06-2025,25-26,Mallikarjun,Sumangal,6364131537,Krishnapur,0,Shorapur,Karnataka,585224,Yes,T1
+NEHA,Female,0,09-06-2011,10,A,0,01-06-2025,25-26,Gopalkrishna Joshi,Sharada,9845238446,Nagaral,0,Shorapur,Karnataka,585224,Yes,T2
+NIRAJ,Male,0,22-03-2011,10,A,0,01-06-2025,25-26,Vijay Kumar,VIJAYA LAKSHMI,9900660430,Devaur,0,Shorapur,Karnataka,585224,Yes,T2
+NITIN,Male,0,21-03-2011,10,A,10000,01-06-2025,25-26,Shivasharan,DEEPA,9986028090,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+NIVEDITA E,Female,0,15-05-2011,10,A,0,01-06-2025,25-26,Eshappa,Sangeeta,8792232946,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+PRAHTIK M NAYAK,Male,0,03-05-2011,10,A,0,01-06-2025,25-26,Mareppa,Renuka,9900441617,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Prajwal,Male,0,19/05/2012,10,A,0,01-06-2025,25-26,Sharanabasappa,Boramma,8095763809,Jain mandhir,0,Shorapur,Karnataka,585224,Yes,T1
+PRAMODKUMAR,Male,0,01-01-2011,10,A,0,01-06-2025,25-26,Sayabanna,siddalingamma,9591451673,shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PRATHAM,Male,0,24-05-2011,10,A,13000,01-06-2025,25-26,B Umakanth,Rukmini,9035233884,shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PRAVEEN,Male,0,20-11-2011,10,A,0,01-06-2025,25-26,Sulappa Divan,Shivabayi,9945394234,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PRITAMPRASAD,Male,0,29-08-2011,10,A,0,01-06-2025,25-26,Prabhudev ,Jayashree ,9900969442,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PRIYA,Female,0,10-11-2010,10,A,0,01-06-2025,25-26,Gurunath Reddy,MAHADEVI,8105174108,BACHIMATI,0,Shorapur,Karnataka,585224,Yes,T1
+PRIYANKA,Female,0,25-11-2011,10,A,33000,01-06-2025,25-26,Ambresh,Sharada,9902208222,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+RAMANGOUDA,Male,0,01-10-2011,10,A,0,01-06-2025,25-26,Saheb Gouda,Parvati,9901367360,karnal,0,Shorapur,Karnataka,585224,Yes,T1
+RAMESH,Male,0,14-04-2011,10,A,0,01-06-2025,25-26,Ningangouda,vijayalaxmi,9901367360,karnal,0,Shorapur,Karnataka,585224,Yes,T1
+ROHIT,Male,0,19-07-2010,10,A,12000,01-06-2025,25-26,Vidyayya,Roopa,7899655525,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+ROHITH,Male,0,27-06-2010,10,A,0,01-06-2025,25-26,Ashok ,AMBAMMA,8296139416,HRALAHALLI,0,Shorapur,Karnataka,585224,Yes,T1
+Ronak Jain,male,0,02-09-2011,10,A,0,01-06-2025,25-26,Ashwin Jain,Swetha jain,9880007667,shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Sajeeda Kausar,Female,0,09/11/2011,10,A,13000,01-06-2025,25-26,Davalsa,Salima Begum,9535211279,Petrol Pump,0,Shorapur,Karnataka,585224,Yes,T1
+SAMANVITA,Female,0,27-10-2011,10,A,0,01-06-2025,25-26,Manjunatha Mudgal ,VIJAYA LAKSHMI,9886569815,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+SAMARTHGOUDA PATIL,Male,0,21-11-2011,10,A,0,01-06-2025,25-26,Siddanagouda Patil,sunita patil,9591627200,devpur,0,Shorapur,Karnataka,585224,Yes,T2
+SANJANA,Female,0,10-03-2010,10,A,0,01-06-2025,25-26,Yankoba,Devamma,9901367360,karnal,0,Shorapur,Karnataka,585224,Yes,T1
+Saqiya Tamkeem,Female,0,25/07/2011,10,A,0,01-06-2025,25-26,Abdul Raheem,Noorjahan,9481638393,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+SHARANABASAVA,Male,0,01-01-2010,10,A,0,01-06-2025,25-26,Shivaraj,Nirmala,9743721097,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+SHASHIKANT,Male,0,08-05-2011,10,A,0,01-06-2025,25-26,Narayana  ,Vijayalaxmi B,9591054974,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+SHIVANA GOUDA,Male,0,30-10-2011,10,A,0,01-06-2025,25-26,Yankoba,devamma,9901367360,karnal,0,Shorapur,Karnataka,585224,Yes,T1
+SHIVANAGOUDA,Male,0,05-07-2010,10,A,0,01-06-2025,25-26,Basanagouda,Manjamma,9591797589,sd gonal,0,Shorapur,Karnataka,585224,Yes,T2
+SHOHEL BAGWAN,Male,0,07-06-2011,10,A,0,01-06-2025,25-26,Usmansab,Mubeena ,99008 74122,Kumbarpet,0,Shorapur,Karnataka,585224,Yes,T3
+Shreya,Female,0,13/01/2011,10,A,0,01-06-2025,25-26,Shivaputra,Laxmi,9901827900,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+SIDDARTH SWAMY,Male,0,29-05-2011,10,A,0,01-06-2025,25-26,Mallikarjunayya Jetagimath,Mandakini,9986591767,shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SINCHANA,Female,0,20-07-2011,10,A,0,01-06-2025,25-26,Devindrappa ,KAVITHA,9620342746,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+SINDHU,Female,0,19-07-2011,10,A,0,01-06-2025,25-26,Manjunath,Pushpa,9886444700,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+SPOORTHI M,Female,0,01-04-2011,10,A,0,01-06-2025,25-26,Manappa,manjula,9902366902,shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SRUSHTI S SHAHAPURKAR,Female,0,25-05-2011,10,A,0,01-06-2025,25-26,Sharanabasava Shahapurkar,Jayanthi,7338499347,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SRUSTI,Female,0,06-04-2010,10,A,0,01-06-2025,25-26,Raghavendra (Late),Sunanda,9611730369,Kavadimatti,0,Shorapur,Karnataka,585224,No,
+Syed Muqtar Munwar,Male,0,26/12/2011,10,A,8000,01-06-2025,25-26,Syed Ifthyqar Ahmed,Syeda Gousiya Begum,7406332089,Kembhavi Road,0,Shorapur,Karnataka,585224,Yes,T1
+Syeda Rifat Sultana,Female,0,08/06/2010,10,A,8000,01-06-2025,25-26,Syed Ifthyqar Ahmed,Syeda Gousiya Begum,7406332089,Kembhavi Road,0,Shorapur,Karnataka,585224,Yes,T1
+VAISHNAVI,Female,0,26-07-2011,10,A,0,01-06-2025,25-26,Ashok,Ragamma,9591092761,Bijaspur,0,Shorapur,Karnataka,585224,Yes,T1
+VASUDEV,Male,0,26-05-2010,10,A,0,01-06-2025,25-26,Govind,Nagaratna,9449718181,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+VIDYASHREE,Female,0,05-10-2011,10,A,33000,01-06-2025,25-26,Mallappa Divan,Laxmi,9945394234,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+VIJAYALAXMI,Female,0,23-08-2011,10,A,0,01-06-2025,25-26,G Srinivas,G Pratyusha,9481000024,Arlahalli,0,Shorapur,Karnataka,585224,Yes,T1
+VINOD YADAV,Male,0,20-10-2010,10,A,0,01-06-2025,25-26,Umesh Yadav,Vijayalaxmi,9886985442,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+VIRAT,Male,0,03-12-2011,10,A,0,01-06-2025,25-26,Pramod Kumar Joshi,Apama,9343656746,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ZAINAB FATIMA SHAHAJAN,Female,0,27-10-2011,10,A,0,01-06-2025,25-26,Shahajan,Ruksana Begum,6363058149,Police station,0,Shorapur,Karnataka,585224,Yes,T1
+ABDUL AHAD,Male,0,12-11-2014,7,A,0,01-06-2025,25-26,Riyaz pasha,Sumayya begum,9972607218,Rangampeth,0,Shorapur,Karnataka,585224,Yes,T1
+Abuzarpatel,Male,0,13-08-2014,7,A,0,01-06-2025,25-26,Kahadarpatel,Ayesha Parveen,9845104240,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ADITYA,Male,0,05-11-2013,7,A,0,01-06-2025,25-26,Bhimanna (Late),Jayashree ,9945128904,Kavadimatti,0,Shorapur,Karnataka,585224,No,
+Ajay ,Male,0,02/04/2014,7,A,34000,01-06-2025,25-26,Anand Kajgar,Chaitra,9483178800,Hasnapur camp,0,Shorapur,Karnataka,585224,Yes,T1
+AKASH,Male,0,01/01/2012,7,A,0,01-06-2025,25-26,Mallanna,Saraswati,9741229997,Aldhal,0,Shorapur,Karnataka,585224,Yes,T1
+AKSHAR,Male,0,01-11-2014,7,A,0,01-06-2025,25-26,Shivaraj,Geeta,9972953555,Gandhi chowk,0,Shorapur,Karnataka,585224,Yes,T1
+ANAND GOWDA,Male,0,11-03-2014,7,A,0,01-06-2025,25-26,Haiyyalappa,Nagamma,9900660059,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+Ananda,Male,0,11/10/2013,7,A,0,01-06-2025,25-26,Basanagouda,Madivalamma,8105356531,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Apoorva,Female,0,26/03/2014,7,A,0,01-06-2025,25-26,Ashok,Basamma Ashok,9902481158,Rangampeth,0,Shorapur,Karnataka,585224,Yes,T1
+Aradhya,Female,0,29/04/2014,7,A,0,01-06-2025,25-26,Laxmana,Priyanka,9972168587,ZP Office,0,Shorapur,Karnataka,585224,Yes,T1
+ARISHA MAHIN,Female,0,21-12-2013,7,A,0,01-06-2025,25-26,Samdani Ahamad nagnoori,Parveen ,9731881642,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+ARSHAD PATEL,Male,0,15-08-2014,7,A,0,01-06-2025,25-26,Babapatel,Jubedha,9449120505,Aldhal,0,Shorapur,Karnataka,585224,Yes,T1
+ARUN,Male,0,28-06-2014,7,A,0,01-06-2025,25-26,Chandappa,Padma,9060500300,kavadimatti,0,Shorapur,Karnataka,585224,No,
+Bhimashankar Bhovi,Male,0,13/08/2014,7,A,0,01-06-2025,25-26,Ramesh,Vidyashree,7760465440,Police station,0,Shorapur,Karnataka,585224,Yes,T1
+BHRUNDA,Female,0,26-10-2014,7,A,32000,01-06-2025,25-26,Mounesh,Mallamma,9980265604,Devapur,0,Shorapur,Karnataka,585224,Yes,T1
+DEVANSH  DARAK,Male,0,17-07-2014,7,A,0,01-06-2025,25-26,Mahesh kumar Darak,Kalpana Darak,9448177416,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+DHANYA JAHAGIRDAR,Female,0,11-08-2014,7,A,0,01-06-2025,25-26,Raghavendracharya,Savitri,9845419276,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+DHEEKSHA,Female,0,02-11-2014,7,A,0,01-06-2025,25-26,Sharanagouda,Renuka,9008400545,SD Gonal,0,Shorapur,Karnataka,585224,Yes,T1
+DILIP KUMAR,Male,0,18-11-2013,7,A,0,01-06-2025,25-26,Rajappa,Ambika,9632588127,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+G AISHWARYA,Female,0,09-05-2014,7,A,0,01-06-2025,25-26,Manikanta Gunam,PAVANALAXMI,9844538008,KAWDIMATTI,0,Shorapur,Karnataka,585224,No,
+G LOHITHA SAI,Female,0,25/05/2014,7,A,0,01-06-2025,25-26,Prasad Gopalpurapu,Radha Gopalpurapu,8217774675,Sainagar,0,Shorapur,Karnataka,585224,Yes,T2
+HARSHIL,Male,0,02-05-2014,7,A,0,01-06-2025,25-26,Gurunath Reddy,MALA SHREE,9611217764,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+KHUSHI,Female,0,19-12-2013,7,A,0,01-06-2025,25-26,Praveen,Navya,9611125082,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+KRUPA,Female,0,02-04-2014,7,A,0,01-06-2025,25-26,Satish,Ramya,94491 78257,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+Kushi,Female,0,11/02/2014,7,A,0,01-06-2025,25-26,Kishore Kumar,Shilpa,9480780851,Hanuman talkies,0,Shorapur,Karnataka,585224,Yes,T1
+M BINDU VARSHINI,Female,0,28-10-2014,7,A,0,01-06-2025,25-26,M Satish,M Prasanthi,7676152527,Kavadimatti,0,Shorapur,Karnataka,585224,No,
+MAHESH,Male,0,29-11-2013,7,A,18000,01-06-2025,25-26,Yallappa,Maralingamma,7204254675,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+MANIKANTHA,Male,0,21-07-2014,7,A,0,01-06-2025,25-26,Vijaykumar,BHIMABAI,98800 01333,KUMBERPETH,0,Shorapur,Karnataka,585224,Yes,T3
+Manoj,Male,0,10/09/2014,7,A,0,01-06-2025,25-26,Shreedar kakasgeri,Shakuntala,9902155509,Oppiste Bus depo,0,Shorapur,Karnataka,585224,Yes,T1
+Meghana,Female,0,03-04-2014,7,A,0,01-06-2025,25-26,Veeresh,Shridevi,9972014627,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+MOHAMMED ARSHAD,Male,0,23-11-2013,7,A,0,01-06-2025,25-26,Mohammed Shareef,Khanis Begum,9886993150,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Mohan,Male,0,28/08/2014,7,A,0,01-06-2025,25-26,Kotresh,Nagaratna,8088346286,Satyampet,0,Shorapur,Karnataka,585224,Yes,T1
+Muttanna,Male,0,28/02/2012,7,A,0,01-06-2025,25-26,Chidananda,Parvati,6363082276,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+NIKHITA,Female,0,01-04-2014,7,A,0,01-06-2025,25-26,Husanppa,vulagamma,98808 90830,Bachimatti,0,Shorapur,Karnataka,585224,Yes,T1
+NIRANJAN YADAV,Male,0,09-12-2013,7,A,0,01-06-2025,25-26,Venkatesh,deepa ,9886900810,hasnapur ,0,Shorapur,Karnataka,585224,Yes,T1
+PARAMESH,Male,0,23-11-2013,7,A,0,01-06-2025,25-26,Hanamantharaya,Renuka,9591278785,Havinal,0,Shorapur,Karnataka,585224,Yes,T2
+Pranav Koduri,Male,0,29-08-2014,7,A,0,01-06-2025,25-26,Satish K,GOUTHAMI,9972559188,Sathempet,0,Shorapur,Karnataka,585224,Yes,T1
+PRATEEK,Male,0,26-07-2014,7,A,0,01-06-2025,25-26,Vinod Kumar,Prameela,8197198469,Havinal/shorapur,0,Shorapur,Karnataka,585224,Yes,T2
+Pratibha,Female,0,06-08-2013,7,A,0,01-06-2025,25-26,Sharanappa,Basamma,9480003340,Kumberpeth,0,Shorapur,Karnataka,585224,No,
+PRATIKSHA,Female,0,05-07-2014,7,A,0,01-06-2025,25-26,Tirupati,sudarani,9611606241,konal,0,Shorapur,Karnataka,585224,Yes,T1
+PRIYANKA,Female,0,27-05-2014,7,A,0,01-06-2025,25-26,Boddeti Raju,Nandini,9449535080,Gudihall,0,Shorapur,Karnataka,585224,No,
+Riha Fatim,Female,0,28/02/2014,7,A,0,01-06-2025,25-26,Shabbeer Ahmed,Heena Kousar,9845140164,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Sabah Fatima,Female,0,17/09/2014,7,A,0,01-06-2025,25-26,Md Shabbir Ahammad,Mahemooda Begum,9108723149,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SACHI JAIN,Female,0,08-09-2014,7,A,0,01-06-2025,25-26,Vikram Jain,MANJU JAIN,94484 56954,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+SAI PRANITA,Male,0,28-07-2014,7,A,0,01-06-2025,25-26,Prasad.G ,NAVYA.G ,8722022955,SAINAGAR,0,Shorapur,Karnataka,585224,Yes,T2
+SAKSHI ,Female,0,07-12-2014,7,A,34000,01-06-2025,25-26,Shreeshail,Shreedevi,9900430222,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+SALEHA TAZEEN,Female,0,10-04-2015,7,A,0,01-06-2025,25-26,Allauddin Yatagiri,Farha anjum,9972792610,Rangampeth,0,Shorapur,Karnataka,585224,Yes,T1
+SAMARTH,Male,0,25-05-2014,7,A,0,01-06-2025,25-26,Hanamantharaya,Geetha,9972533532,Handral,0,Shorapur,Karnataka,585224,Yes,T2
+Samarth,Male,0,06/01/2014,7,A,0,01-06-2025,25-26,Mallanna,Sangeeta,9900856676,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+SAMPA,Female,0,29-10-2013,7,A,0,01-06-2025,25-26,Shashikanth Joshi,SUVARNA,99004 30583,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+SANNIDHI AKKASALIGAR,Female,0,23-04-2014,7,A,0,01-06-2025,25-26,Prashant ,Shashikala,9731951587,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SANSKRUTI,Female,0,14-07-2014,7,A,0,01-06-2025,25-26,Madhusudan rathi,Uma rathi,8618199462,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SATVIK,Male,0,12-10-2014,7,A,0,01-06-2025,25-26,Vaibhava Kumar,Amrutha,9036347347,havinal,0,Shorapur,Karnataka,585224,Yes,T2
+Satwik ,Male,0,27/09/2014,7,A,0,01-06-2025,25-26,Shankaranand,Pooja,9591480838,Darbar road,0,Shorapur,Karnataka,585224,Yes,T1
+SHAIKMAHEBOOB ALI,Male,0,23-05-2014,7,A,0,01-06-2025,25-26,Khaja Ali,Haseena Banu,9448251982,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+SHIVA,Male,0,07-05-2014,7,A,0,01-06-2025,25-26,Tippanna,SUMITRA,9900853773,ALDAL,0,Shorapur,Karnataka,585224,Yes,T2
+SHIVARAJ,Male,0,01-07-2014,7,A,13000,01-06-2025,25-26,Babanna Gouda,DEVAMMA,98442 72527,Kavadimatti,0,Shorapur,Karnataka,585224,No,
+SHLOK C,Male,0,05-05-2014,7,A,0,01-06-2025,25-26,Santosh Kumar,Chetana,9964941585,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+SHRAVANI,Female,0,26-01-2014,7,A,0,01-06-2025,25-26,Suresh,Jyoti,7795320464,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SHREELAXMI,Female,0,11-04-2014,7,A,0,01-06-2025,25-26,Sanganna,Shruti,8152924478,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+SHREYAS,Male,0,01-04-2014,7,A,0,01-06-2025,25-26,Rajashekhar Bari,Akshata,9845236999,Ghandhi chowk,0,Shorapur,Karnataka,585224,Yes,T1
+SHUBASINI,Female,0,31-12-2013,7,A,0,01-06-2025,25-26,Mareppa,Vijayalaxmi  ,9900668378,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SINDHU,Female,0,10-11-2014,7,A,0,01-06-2025,25-26,Channabasappa,PAVITRA ,8105174108,Bachimatti,0,Shorapur,Karnataka,585224,Yes,T1
+SRUJAN,Male,0,24-06-2014,7,A,0,01-06-2025,25-26,Mahantayya,shilpa,9845383848,satyampet,0,Shorapur,Karnataka,585224,Yes,T1
+SRUSHTI,Female,0,01-06-2014,7,A,0,01-06-2025,25-26,Gopal Badiger,Nagaratna,9686648258,Sathempet,0,Shorapur,Karnataka,585224,Yes,T1
+Sudha,Female,0,18-12-2013,7,A,0,01-06-2025,25-26,Holeppa,Parvathi,97434 03553,Kavadimatti,0,Shorapur,Karnataka,585224,No,
+TABASSUM,Female,0,26-10-2013,7,A,0,01-06-2025,25-26,Manjor Qureshi,SHAHANABANU,9731955935,KUMBERPETH,0,Shorapur,Karnataka,585224,Yes,T2
+Tanushree,Female,0,06/04/2014,7,A,0,01-06-2025,25-26,Shantappa,Kalamma,9972779805,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Tanushri,Female,0,08/02/2014,7,A,18000,01-06-2025,25-26,Paramannagouda,Eramma,9902208222,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+TEJASHREE,Female,0,07-01-2014,7,A,0,01-06-2025,25-26,Venkatesh,Rupa,9731481405,Kumberpeth,0,Shorapur,Karnataka,585224,Yes,T3
+VAISHNAVI,Female,0,29-07-2014,7,A,0,01-06-2025,25-26,Shrinivas M Pujari,Manjamma,9535845765,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Vanita,Female,0,05-06-2014,7,A,0,01-06-2025,25-26,Ningappa,MAHADEVI,8867819720,KUMBERPETH,0,Shorapur,Karnataka,585224,Yes,T3
+VENKATESH,Male,0,12-05-2014,7,A,28000,01-06-2025,25-26,Vidyayya,Roopa,7899655525,kawadimatti,0,Shorapur,Karnataka,585224,No,
+VENKATESH,Male,0,24-11-2013,7,A,0,01-06-2025,25-26,Gopal Krishna,KAVITHA,97414 79999,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+Venkatesh PYAPLI,Male,0,09/03/2014,7,A,0,01-06-2025,25-26,Subhash ,Malasri,9591620444,Kumberpeth,0,Shorapur,Karnataka,585224,Yes,T3
+Vidya,Female,0,09/08/2014,7,A,0,01-06-2025,25-26,Mallikarjun Angadi,Shweta,9731481158,Machgundal,0,Shorapur,Karnataka,585224,Yes,T5
+VISHWASH,Male,0,23-08-2014,7,A,0,01-06-2025,25-26,Bheemaray Bari,Rajeshwari,9901297770,Ghandhi chowk,0,Shorapur,Karnataka,585224,Yes,T1
+WASEEM ALI,Male,0,12-08-2014,7,A,29000,01-06-2025,25-26,Wajid Ali,Parveen Begum,9902657420,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Yashas,Male,0,16/05/2014,7,A,0,01-06-2025,25-26,Anantakrishna,Vaishnavi,8197096144,Annapurna clinic,0,Shorapur,Karnataka,585224,Yes,T1
+ZEBA FATIMA,Female,0,22-07-2013,7,A,0,01-06-2025,25-26,Sayeed Ali,Anis Fatima,9611217726,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ADVAITH PANGING,Male,0,17-04-2015,6,A,0,01-06-2025,25-26,Devajith Panging,Navya Panging,7591993872,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+AMRUTA,Female,0,20-11-2014,6,A,0,01-06-2025,25-26,Basavaraj,Sujata,6366176207,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+ANANYA,Female,0,05-04-2015,6,A,9000,01-06-2025,25-26,Siddappa,Hanamanthi,9353118625,Sathempet,0,Shorapur,Karnataka,585224,Yes,T1
+ANANYA,Female,0,15-08-2015,6,A,0,01-06-2025,25-26,Shashidhar,Manjula,9632480106,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ANOOP KUMAR KAVALI,Male,0,05-04-2015,6,A,0,01-06-2025,25-26,Prakash,Geeta,8861508507,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+ARCHANA,Female,0,30-11-2015,6,A,0,01-06-2025,25-26,Kumar,Sharada,8971102351,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+ARYAN,Male,0,30-05-2015,6,A,0,01-06-2025,25-26,Mahesh  Talwar,Ashwini Talawar,8747958338,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+BHIMASHANKAR,Male,0,05-01-2016,6,A,0,01-06-2025,25-26,Hulagappa,Shantamma,9741395186,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+BHOOMI UPPALAPATI,Female,0,14-03-2015,6,A,0,01-06-2025,25-26,Ramesh,Ramya,9945554613,Sainagar ,0,Shorapur,Karnataka,585224,Yes,T2
+BHUVAN,Male,0,10-10-2015,6,A,0,01-06-2025,25-26,Gurunatha Reddy,Mahadevi,8105174108,Bachmatti,0,Shorapur,Karnataka,585224,Yes,T1
+Bhuvan,Male,0,07/11/2015,6,A,0,01-06-2025,25-26,Kamanna,Ningamma,9743330388,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+Charvi,Female,0,23/04/2015,6,A,0,01-06-2025,25-26,Raghavendra,Akshata,9591490037,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Deekshith Koduri,Male,0,10-06-2015,6,A,0,01-06-2025,25-26,Hariram Krishna,K. KUSUMA,7026677666,Bombay Basanna ,0,Shorapur,Karnataka,585224,Yes,T1
+DEVARAJ,Male,0,10-10-2014,6,A,0,01-06-2025,25-26,Siddalingappa (Late),Sujata,9980073925,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+DHANUSH,Male,0,27-08-2015,6,A,0,01-06-2025,25-26,Anand Kumar,Parvati,9482236809,Kumbarpeth,0,Shorapur,Karnataka,585224,Yes,T3
+DHANUSH GOWDA,Male,0,29-07-2015,6,A,0,01-06-2025,25-26,Haiyyalappa,Nagamma,9900660059,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+DHARANI RAHUL PATIL,Female,0,03-08-2015,6,A,0,01-06-2025,25-26,Rahul Laxmikant Patil,Kavita Rahul,9769904564,Divalagudda,0,Shorapur,Karnataka,585224,Yes,T1
+IRANNAGOUDA,Male,0,27-12-2014,6,A,0,01-06-2025,25-26,Chandrashekar,Mallamma,9900247905,SD Gonal,0,Shorapur,Karnataka,585224,Yes,T2
+JANANI,Female,0,01-09-2015,6,A,0,01-06-2025,25-26,Ravichandra,Bhagyashree,9448013129,Aldal,0,Shorapur,Karnataka,585224,Yes,T2
+KULDEEP,Male,0,06-11-2015,6,A,0,01-06-2025,25-26,Mularam Suthar,Gita Devi,9686207677,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+M K SHRITIKA,Female,0,05-08-2015,6,A,19000,01-06-2025,25-26,K.N Mohan,M.Kalpana,9900675728,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MADHAN PATIL,Male,0,08-06-2015,6,A,0,01-06-2025,25-26,Nijalingappa,Shiva Kanthamma,9901225557,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+Madhushree,Female,0,12-07-2014,6,A,0,01-06-2025,25-26,Chandrakant,Renuka,9591020017,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+MALKANNA,Male,0,09-01-2015,6,A,0,01-06-2025,25-26,Mahesh,Basamma,9741869695,Devpur,0,Shorapur,Karnataka,585224,Yes,T2
+MANIKANTAREDDY,Male,0,19-03-2015,6,A,0,01-06-2025,25-26,IRAPANNA URF VIRUPAKSHA,Soubhagya,9611767999,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+Manjunath,Male,0,05-11-2015,6,A,0,01-06-2025,25-26,Sharanappa,Minakshi,9880470336,Aldal,0,Shorapur,Karnataka,585224,Yes,T2
+MANOJ,Male,0,02-01-2015,6,A,0,01-06-2025,25-26,Vijaykumar,Vijaylaxmi,9900660430,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Meghraj,Male,0,12/01/2015,6,A,0,01-06-2025,25-26,Shrinivas Patil,Minakshi Shrinivas,9972203269,Chowdeshwrihal(Own),0,Shorapur,Karnataka,585224,No,
+MOHAMMED ARFAN,Male,0,23-07-2015,6,A,0,01-06-2025,25-26,Mohammed Shareef,Khanis Begum,9886993150,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MOHAMMED ARSH,Male,0,08-04-2015,6,A,0,01-06-2025,25-26,Ibrahim Sha,Mahibiibi,9341819939,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MOHAMMED FARHAN,Male,0,29-05-2015,6,A,0,01-06-2025,25-26,Mohammed Rafi,Sana murad,9148860365,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+MUNEER PASHA,Male,0,19-09-2014,6,A,0,01-06-2025,25-26,Husen Basha,Bibi Fatima,7338333299,Devpur,0,Shorapur,Karnataka,585224,Yes,T2
+MURUGHANAND S KALLIMANI,Male,0,08-01-2015,6,A,0,01-06-2025,25-26,Sharanappa Kallimani,Renuka Kallimani,7676895702,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MUTTURAJ,Male,0,24-08-2014,6,A,0,01-06-2025,25-26,Sanjeevappa,Yallamma,9731460399,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+N KOUSHIK,Male,0,17-07-2015,6,A,0,01-06-2025,25-26,Veerendra,Keerthi,9632778884,Mustalli,0,Shorapur,Karnataka,585224,No,
+NAKSH RATHI,Male,0,25-12-2015,6,A,0,01-06-2025,25-26,Pavan Rathi,Mayuri Rathi,9741087777,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+NANDINI ROHIT PATIL,Female,0,23-08-2015,6,A,0,01-06-2025,25-26,Rohit Patil,Sunita Patil,9769904564,Divalagudda,0,Shorapur,Karnataka,585224,Yes,T1
+NANDITA KALAKERI,Female,0,19/10/2015,6,A,0,01-06-2025,25-26,Ravichandra,Geetha,8277779777,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+NEERAJ JOSHI,Male,0,10-03-2014,6,A,0,01-06-2025,25-26,Gopalkrishna Joshi,Sharada,9845238446,Nagaral,0,Shorapur,Karnataka,585224,Yes,T2
+Pranati,Female,0,29/05/2015,6,A,0,01-06-2025,25-26,Shantha Gouda,Shridevi,9740447169,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+PRATEET,Male,0,10-09-2015,6,A,0,01-06-2025,25-26,Gonesh Pulse,Pragati,9008297656,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PRITAM,Male,0,04-08-2015,6,A,4000,01-06-2025,25-26,Siddaram,Vijayalaxmi Madari,9945967203,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+PUSHTI JHAWAR,Female,0,18-08-2015,6,A,0,01-06-2025,25-26,Abhishek,Anushree Jhawar,9480906125,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+RAMSHA AZFIRAIN,Female,0,27-11-2015,6,A,0,01-06-2025,25-26,Taufiq Ahmed,Nazia Begum,9886761560,Devalagudda ,0,Shorapur,Karnataka,585224,Yes,T1
+RANI YUKTHA NAIK,Female,0,24-08-2015,6,A,0,01-06-2025,25-26,Raja Vasudev Naik,Rani Sharada Naik,9448435353,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+SAANVI,Female,0,14-12-2015,6,A,0,01-06-2025,25-26,Irannagouda,Nagaratna,8971580607,Bachimatti,0,Shorapur,Karnataka,585224,Yes,T1
+SAIKRISHNA,Male,0,21-10-2014,6,A,0,01-06-2025,25-26,Govind,Nagaratna,9449718181,Vasu Petrol,0,Shorapur,Karnataka,585224,Yes,T3
+SAMANTH GONAL,Male,0,08-03-2015,6,A,0,01-06-2025,25-26,Sharanappa,Ashvini,8971152799,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SAMARTH BANGOND,Male,0,26-09-2015,6,A,32000,01-06-2025,25-26,Chandrashekar,Sharanamma,9591374450,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Sameer Bagwan,Male,0,24/09/2014,6,A,0,01-06-2025,25-26,Usman Sab Bhagwan,Mubeena Begam,99008 74122,Kumbarpeth,0,Shorapur,Karnataka,585224,Yes,T3
+SAMRUD,Male,0,31-10-2015,6,A,0,01-06-2025,25-26,Gururaj,Ashwini,9741221935,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SANGAMESH,Male,0,04-09-2015,6,A,0,01-06-2025,25-26,Nagabaussayya,Lakshmi devi,9900155963,Shelgi,0,Shorapur,Karnataka,585224,No,
+Sanjana,Female,0,26/03/2015,6,A,0,01-06-2025,25-26,Shivaputra,Sunita  ,9008798717,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+SANNIDHI,Female,0,24-06-2015,6,A,4000,01-06-2025,25-26,Channabasava Gachinamani,Aashwini,7259604699,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SANVI KALLUR,Female,0,10-11-2015,6,A,0,01-06-2025,25-26,Sidramappa,Vithabai,8971543113,Rukmapur,0,Shorapur,Karnataka,585224,Yes,T1
+SATHVIK NATEKAR,Male,0,09-12-2015,6,A,0,01-06-2025,25-26,Mallikarjun,Tayamma,9008700585,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SHAFIYA TEHREEM,Female,0,29-01-2015,6,A,29000,01-06-2025,25-26,Abid Ali,Tasneem fatima,9980201044,SHORAPUR,0,Shorapur,Karnataka,585224,Yes,T1
+SHAHIZTA JOYA,Female,0,19-07-2014,6,A,0,01-06-2025,25-26,Naseer Ahmed Gogi,Arshiya Sultana,9980428680,Petrol pump,0,Shorapur,Karnataka,585224,Yes,T1
+SHARAT GOUDA PATIL,Male,0,10-08-2015,6,A,0,01-06-2025,25-26,Siddanagouda Patil,Sunita Patil,9591627200,Devpur,0,Shorapur,Karnataka,585224,Yes,T2
+SHEIKH SARFARAZ ALI,Male,0,25-04-2015,6,A,0,01-06-2025,25-26,Sayeed Ali,Anis Fatima,9611217726,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Shivabasappa,Male,0,16/02/2015,6,A,0,01-06-2025,25-26,Hanamanth,Mallamma,8197699483,Musturdoddi,0,Shorapur,Karnataka,585224,No,
+SHRAVYA,Female,0,09-02-2015,6,A,0,01-06-2025,25-26,Venkatesh Chidalli,Sushma,9742058888,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Shreepriya,Female,0,12/10/2015,6,A,0,01-06-2025,25-26,Anantakrishna,Vaishnavi,8217355816,Annapurna clinic,0,Shorapur,Karnataka,585224,Yes,T1
+SIDDARTH,Male,0,25-09-2014,6,A,0,01-06-2025,25-26,Basavaraj,Savitri,8904214478,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Siddarth,Male,0,21/07/2015,6,A,0,01-06-2025,25-26,Shankrappa,Suvarna,9731433939,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+SINCHANA,Female,0,14-05-2015,6,A,0,01-06-2025,25-26,Sharabhayya,Hampamma,7353650398,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+SINDHU,Female,0,18-02-2016,6,A,0,01-06-2025,25-26,Shivaram,kavita,9980533555,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+SRI RAM VALLURI,Male,0,11-02-2015,6,A,0,01-06-2025,25-26,Naren Chowdary Valluri,RAVITHA,9177708866,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+SRIHARSHA,Male,0,21-08-2015,6,A,0,01-06-2025,25-26,V Ramesh,V Manga Laxmi,9916065798,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+SRUSTI,Female,0,22-06-2015,6,A,7000,01-06-2025,25-26,Mallappa Diwan,Laxmi,8073548113,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Sukanya,Female,0,01/08/2015,6,A,0,01-06-2025,25-26,Hanamanta,Basamma,7619130651,Shorapur,0,Shorapur,Karnataka,585224,No,
+TEJASHWINI,Female,0,12-01-2015,6,A,0,01-06-2025,25-26,Siddappa,Savita,9945371151,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+TEJESWINI,Female,0,16-10-2015,6,A,4000,01-06-2025,25-26,Basavaraj ,Sujatha,9611047999,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+VEDA,Female,0,18-09-2014,6,A,31000,01-06-2025,25-26,Sangappa Kajgaar,Shruti,7338698265,Hasanapur camp,0,Shorapur,Karnataka,585224,Yes,T1
+VEEKSHAN,Male,0,19-06-2015,6,A,0,01-06-2025,25-26,Veeresh ,Pooja,9008117272,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+VENKATESH,Male,0,18-04-2015,6,A,0,01-06-2025,25-26,Basavaraj Divakar,Ishwarya,9964908318,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+VIDHI SUMIT JAIN,Female,0,25-04-2015,6,A,0,01-06-2025,25-26,Sumith Jain,Samata Jain,9482678945,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+VIHANG,Male,0,02-01-2015,6,A,0,01-06-2025,25-26,Chandrakanth,Gowramma,9945302734,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Vijayalaxmi,Female,0,07/04/2015,6,A,0,01-06-2025,25-26,Basanagouda,Kaveri,9900840950,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Yashoda,Female,0,10/09/2015,6,A,0,01-06-2025,25-26,Bhimappa Emmera,Vijayalaxmi,8431387368,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+ZIYAN,Male,0,24-08-2015,6,A,0,01-06-2025,25-26,Irfan,Shamina,9845990914,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+AFIFA,Female,0,25-04-2018,3,A,0,01-06-2025,25-26,Samdani Ahamad nagnoori,Parveen ,9731881642,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+Abhishek,Male,0,25-12-2018,2,A,0,01-06-2025,25-26,Ramu,Sujath,9632096614,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Adhvik ,Male,0,08-06-2018,2,A,0,01-06-2025,25-26,Gopalkrishna,Kavita,9741479999,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Aditya,Male,0,20-07-2018,2,A,0,01-06-2025,25-26,Hanamappa,Devamma,8971298986,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+Advika Nidagundi,Female,0,08-04-2019,2,A,0,01-06-2025,25-26,Bhojaraj Nidagundi,Trupti Bhojaraj Nidagundi,8792151833,Jain mandir,0,Shorapur,Karnataka,585224,Yes,T1
+Andrea Terese Libin,Female,0,19-02-2019,2,A,0,01-06-2025,25-26,Libins Joseph,Sillu Thomas,9207466370,Kumberpeth,0,Shorapur,Karnataka,585224,Yes,T3
+Aradhya,Female,0,29-11-2018,2,A,30000,01-06-2025,25-26,Gopal Krishna Kulkarni,Venkubayi,9980781014,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Aradhya Sajjan,Female,0,11-05-2019,2,A,0,01-06-2025,25-26,Girish,Shreedevi,9731152733,RVN Chowk,0,Shorapur,Karnataka,585224,Yes,T1
+Archita,Female,0,25-01-2019,2,A,5000,01-06-2025,25-26,Mallanna,Geeta,9535410055,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Arun Kumar,Male,0,21-09-2018,2,A,0,01-06-2025,25-26,Shivaputra,Sunita,9741606439,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Atharva Nayak,Male,0,28-09-2018,2,A,0,01-06-2025,25-26,Eshwar ,Rajeshwari,8050772735,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Basavanagouda,Male,0,03-08-2019,2,A,0,01-06-2025,25-26,Sharanagouda,Renuka,9008400545,SD Gonal,0,Shorapur,Karnataka,585224,Yes,T2
+Bhagya Shree,Female,0,11-04-2019,2,A,0,01-06-2025,25-26,Santosh  ,Shivamma,9731659043,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Bharat,Male,0,04-06-2019,2,A,0,01-06-2025,25-26,Ambresh,Siddamma,9740426737,Divalagudda,0,Shorapur,Karnataka,585224,Yes,T1
+Bharat Sahukar,Male,0,20-02-2019,2,A,0,01-06-2025,25-26,Sanna Ningappa,Renuka,9686665277,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+Bhuvan,Male,0,02-01-2019,2,A,0,01-06-2025,25-26,Bheemanna Naikal,Shruti,9743664646,Kawadimatti,0,Shorapur,Karnataka,585224,Yes,T1
+Bindu ,Female,0,03-08-2019,2,A,0,01-06-2025,25-26,Chandrashekhar,Deepa,9972222992,Kawadimatti,0,Shorapur,Karnataka,585224,Yes,T1
+Chaitra,Female,0,22-10-2018,2,A,0,01-06-2025,25-26,Narayana ,Manjula,9663411369,Kawadimatti,0,Shorapur,Karnataka,585224,Yes,T1
+Chandrakala,Female,0,07-07-2018,2,A,0,01-06-2025,25-26,Nagaraj,Seetamma,9972081111,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Channabasava,Male,0,03-01-2019,2,A,0,01-06-2025,25-26,Devendrappa,Bhagamma,9448357158,Aralahalli,0,Shorapur,Karnataka,585224,Yes,T1
+Chirayu,Male,0,16-04-2019,2,A,0,01-06-2025,25-26,Satish Bari,Rajeshwari,9741999855,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Daivik,Male,0,17-04-2019,2,A,0,01-06-2025,25-26,Ashok Masarkal,Deepika,9739638551,Divalagudda,0,Shorapur,Karnataka,585224,Yes,T1
+Deeksha,Female,0,25-08-2018,2,A,0,01-06-2025,25-26,Basavaraj,Marilingamma,9901063666,Uppar Mohalla,0,Shorapur,Karnataka,585224,Yes,T1
+Deekshika,Female,0,25-04-2019,2,A,0,01-06-2025,25-26,Mahesh,Deepika,9148242837,Church Road,0,Shorapur,Karnataka,585224,Yes,T1
+Devesh Darak,Male,0,12-05-2018,2,A,0,01-06-2025,25-26,Manish Darak,Sona Darak,6362588483,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Devika,Female,0,14-12-2018,2,A,0,01-06-2025,25-26,Shivanna,Shreedevi,6363657225,Kawadimatti,0,Shorapur,Karnataka,585224,Yes,T1
+Disha,Female,0,08-02-2019,2,A,0,01-06-2025,25-26,Malappa,Sujata naik,9008932895,Gas company,0,Shorapur,Karnataka,585224,Yes,T1
+Druti,Female,0,04-04-2019,2,A,0,01-06-2025,25-26,Mallikarjuna,Rekha,9901006221,Gandhingar,0,Shorapur,Karnataka,585224,Yes,T1
+H.S Anwith Kumar,Male,0,29-04-2019,2,A,0,01-06-2025,25-26,Siddalingappa,Bhagyashree,8296393974,Bijashpur,0,Shorapur,Karnataka,585224,Yes,T1
+Harsha,Male,0,16-08-2019,2,A,0,01-06-2025,25-26,Shivaraj,Dandamma,6361974457,Laxmipur,0,Shorapur,Karnataka,585224,Yes,T1
+Karunya,Female,0,18-01-2019,2,A,20000,01-06-2025,25-26,Manamohan Pratihasta,Gouramma,8971119985,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Kasim,Male,0,20-09-2018,2,A,7000,01-06-2025,25-26,Munarbhasha,Shabana,9606343846,Krishnapur,0,Shorapur,Karnataka,585224,Yes,T1
+Koduru Aishwarya,Female,0,05-06-2019,2,A,0,01-06-2025,25-26,Hariram Krishna,K Kusuma,9972781343,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Kundan,Male,0,23-12-2018,2,A,0,01-06-2025,25-26,Mularam Suthar,Gita devi,9686207677,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Mahira Tabbasum,Female,0,16-01-2019,2,A,0,01-06-2025,25-26,Naseer Ahmed,Arshiya Sultana,9880006936,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Maithili,Female,0,30-10-2018,2,A,0,01-06-2025,25-26,Mallana,Bharati,8105325693,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Manjunath,Male,0,12-07-2018,2,A,0,01-06-2025,25-26,Bhimanna,Bhavani,7899675881,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+MANVIT,Male,0,18-06-2018,2,A,0,01-06-2025,25-26,Manappa,Aruna,9844787722,Kawadimatti,0,Shorapur,Karnataka,585224,Yes,T1
+Manvith  Sajjan,Male,0,28-09-2018,2,A,0,01-06-2025,25-26,Mallanna Sajjan,Sreelatha,9535673221,Vasu petrol pump,0,Shorapur,Karnataka,585224,Yes,T3
+Mohammed Arshad Ali,Male,0,04-11-2019,2,A,15000,01-06-2025,25-26,Imam hussain,Khajabi kadnelli,9731698676,Sathyampeth,0,Shorapur,Karnataka,585224,Yes,T1
+Moksha Shree P,Female,0,24-01-2019,2,A,0,01-06-2025,25-26,Charan kumar P,Dakshayani,9164413886,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Mounesh,Male,0,17-07-2018,2,A,5200,01-06-2025,25-26,Bhimappa Emmera,Vijayalaxmi,9731487535,Kawadimatti,0,Shorapur,Karnataka,585224,Yes,T1
+Narayana murthi,Male,0,17-10-2018,2,A,0,01-06-2025,25-26,Srinivas Doranalli,Nagarathna,9632528668,Nagaral,0,Shorapur,Karnataka,585224,Yes,T1
+Niranjan,Male,0,27-02-2019,2,A,0,01-06-2025,25-26,Piddappa,Mallamma,9740626739,Machgundal,0,Shorapur,Karnataka,585224,Yes,T1
+Pragati,Female,0,18-08-2018,2,A,0,01-06-2025,25-26,Hanumantha,Paramavva,9632013268,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Pranav,Male,0,28-09-2019,2,A,22000,01-06-2025,25-26,Siddarama,Vijayalaxmi,9632965892,Bharat Medical,0,Shorapur,Karnataka,585224,Yes,T1
+Prashanth Namala,Male,0,19-04-2019,2,A,0,01-06-2025,25-26,Suresh Namala,Nagamallika S,8496058378,Devapur cross,0,Shorapur,Karnataka,585224,Yes,T2
+Praveen Kumar Vagga,Male,0,31-01-2019,2,A,0,01-06-2025,25-26,Manappa,Nirmala,9972134308,Deevalgudda,0,Shorapur,Karnataka,585224,Yes,T1
+Rachitkumar Kavali,Male,0,25-04-2019,2,A,0,01-06-2025,25-26,Prakash Kavali,Geeta Kavali,8861508507,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Rani Anjani,Female,0,10-05-2018,2,A,0,01-06-2025,25-26,Raja Srinivas Nayak,Amrutha BT,9611655412,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Rishikesh,Male,0,23-05-2019,2,A,0,01-06-2025,25-26,Balabhimaraya,Megha,8105857682,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Sadvini,Female,0,02-08-2019,2,A,0,01-06-2025,25-26,Devindra ,Kalpana,6361308669,Rangampeth,0,Shorapur,Karnataka,585224,Yes,T1
+Sai Samarth,Male,0,19-06-2018,2,A,0,01-06-2025,25-26,Raghavendra,Maheshwari,9945922274,Rangampeth,0,Shorapur,Karnataka,585224,Yes,T1
+Saksham Darak,Male,0,11-01-2019,2,A,0,01-06-2025,25-26,Haresh kumar Darak,Ruby,8618635790,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Samarth Patil,Male,0,25-04-2019,2,A,0,01-06-2025,25-26,Iranna Gouda,Geeta,9448862445,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Sanchi Rathi,Female,0,29-07-2018,2,A,0,01-06-2025,25-26,Pavan Rathi,Mayuri Rathi,9741087777,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Sanvi,Female,0,23-12-2018,2,A,0,01-06-2025,25-26,Bheemanna,Radha,9902589443,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+Sanvi ,Female,0,23-10-2019,2,A,21000,01-06-2025,25-26,Rajesh,Swati,7090157808,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+SATHVIK NAYAK,Male,0,31-08-2018,2,A,0,01-06-2025,25-26,Mallikarjun,Bhoomika,9108719743,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+Shivanshsingh Thakur,Male,0,25-09-2019,2,A,0,01-06-2025,25-26,Anantram Singh,Amrutha,9740323330,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Shreshta,Female,0,28-05-2019,2,A,0,01-06-2025,25-26,Santosh,Nagarathna,9980905411,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Siddarth,Male,0,13-12-2018,2,A,0,01-06-2025,25-26,Shankar Gouda,Shruti,9900630154,SD Gonal,0,Shorapur,Karnataka,585224,Yes,T2
+Totendra,Male,0,24-11-2019,2,A,0,01-06-2025,25-26,Prabhudeva,Annapurna,9901768333,Govt hospital,0,Shorapur,Karnataka,585224,Yes,T1
+Unnathi J S,Female,0,06-05-2019,2,A,0,01-06-2025,25-26,Shashidhara J R,Ranjitha K L ,9606265266,RVN Chowk,0,Shorapur,Karnataka,585224,Yes,T1
+Vaishnavi,Female,0,24-12-2018,2,A,0,01-06-2025,25-26,Prashanth,Nagaveni,9902274181,Satempet,0,Shorapur,Karnataka,585224,Yes,T1
+Vaishnavi,Female,0,04-09-2019,2,A,0,01-06-2025,25-26,Arunkumar,Nagayallamma,9591026120,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Vijay,Male,0,28-12-2018,2,A,0,01-06-2025,25-26,Tirupati,Sudarani,9980198652,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Yashodha,Female,0,03-12-2018,2,A,0,01-06-2025,25-26,Venkatesh,Rekha,9972432256,Devalagudda ,0,Shorapur,Karnataka,585224,Yes,T1
+Yashodha,Female,0,31-03-2019,2,A,0,01-06-2025,25-26,Mallikarjun,Minakshi,9972170913,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+Yashvita,Female,0,23-11-2018,2,A,0,01-06-2025,25-26,Chandappa,Padma,9060500300,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+Agastya Gullapalli,Male,0,04-05-2020,1,A,0,01-06-2025,25-26,Satyadeep gullapalli,Supriya K,9380965956,Devapur Cross ,0,Shorapur,Karnataka,585224,Yes,T2
+Akash,Male,0,08-07-2019,1,A,0,01-06-2025,25-26,Malappa Pojari,Shridevi,9900642601,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+Ambarish ,Male,0,17-06-2019,1,A,0,01-06-2025,25-26,Veeresh,Parimala,9972406572,Bachimatti,0,Shorapur,Karnataka,585224,Yes,T1
+Ambika,Female,0,15-03-2020,1,A,0,01-06-2025,25-26,Chandragiri,Kavita,9591096919,Medargalli,0,Shorapur,Karnataka,585224,Yes,T1
+Ananya,Female,0,10-04-2020,1,A,0,01-06-2025,25-26,Mounesh,Sujata  ,9945321503,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Anjaneya,Male,0,14-10-2019,1,A,0,01-06-2025,25-26,Mallikarjun,Parvati,9900757322,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+Anushka,Female,0,02-05-2020,1,A,0,01-06-2025,25-26,Vijaykumar,Ankita ,9972811765,ZP Office,0,Shorapur,Karnataka,585224,Yes,T1
+Anushree,Female,0,12-02-2020,1,A,0,01-06-2025,25-26,Veeresh,Shridevi,9972014627,Mangihal,0,Shorapur,Karnataka,585224,Yes,T1
+Anushree,Female,0,21-04-2020,1,A,0,01-06-2025,25-26,Viresh,Basamma,9900985645,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Apoorva,Female,0,24-04-2020,1,A,0,01-06-2025,25-26,Malappa,Girija,7259354661,Near SBR School,0,Shorapur,Karnataka,585224,Yes,T1
+Aryan,Male,0,02-12-2019,1,A,0,01-06-2025,25-26,Amaresh,Priyanka,9481639015,Rukmapur,0,Shorapur,Karnataka,585224,Yes,T1
+Ayushman,Male,0,02-12-2019,1,A,0,01-06-2025,25-26,Amaresh,Priyanka,9481639015,Rukmapur,0,Shorapur,Karnataka,585224,Yes,T1
+Balabhima,Male,0,26-10-2019,1,A,25000,01-06-2025,25-26,Gopal,Archana,9845751930,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Bhuvan,Male,0,14-12-2019,1,A,0,01-06-2025,25-26,Ningappa,Renuka,9731898226,Wari siddapur,0,Shorapur,Karnataka,585224,Yes,T1
+Bhuvan,Male,0,07-05-2019,1,A,0,01-06-2025,25-26,Sharanappa,Vidya,8105892288,Uppar Mohalla,0,Shorapur,Karnataka,585224,Yes,T1
+Bhuvika,Female,0,17-04-2020,1,A,0,01-06-2025,25-26,Channabasava,Shakuntala,7795539990,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Deepa,Female,0,31-03-2020,1,A,0,01-06-2025,25-26,Ambresh,Sridevi,9611430402,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Devaraj,Male,0,29-10-2019,1,A,0,01-06-2025,25-26,Rangayya,Renuka,8105033572,Shalgi,0,Shorapur,Karnataka,585224,No,
+DISHA,Female,0,22-07-2019,1,A,0,01-06-2025,25-26,Manjunath,Vijayaratna,8197673792,Gas Company,0,Shorapur,Karnataka,585224,Yes,T1
+Divith krishna Dollya,Male,0,08-11-2019,1,A,0,01-06-2025,25-26,Vinod Dollya,S Radha,9113280180,Timmapur,0,Shorapur,Karnataka,585224,Yes,T1
+Eshwari,Female,0,13-11-2019,1,A,0,01-06-2025,25-26,Vishvanath,Savitramma,9740189377,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Faiza Naaz,Female,0,03-12-2019,1,A,0,01-06-2025,25-26,Maiboob,Gousiya Begum,9844494495,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+G Surya tej,Male,0,26-08-2019,1,A,0,01-06-2025,25-26,G Veerababu,G Saritha,9945256073,RVN Chowk,0,Shorapur,Karnataka,585224,Yes,T1
+Haripriya,Female,0,30-03-2020,1,A,0,01-06-2025,25-26,Piddappa Kamat,Padminigirijakxi,7760666831,Hasnapur camp,0,Shorapur,Karnataka,585224,Yes,T1
+Harshita,Female,0,16-03-2019,1,A,0,01-06-2025,25-26,Bheemashappa,Renuka,9008999581,Gas Company,0,Shorapur,Karnataka,585224,Yes,T1
+Hrishika,Female,0,18-11-2019,1,A,0,01-06-2025,25-26,Santhosh Naik,Sunitha,6362433199,Gandhi Chowk,0,Shorapur,Karnataka,585224,Yes,T1
+Hrithika,Female,0,18-11-2019,1,A,0,01-06-2025,25-26,Santhosh Naik,Sunitha,6362433199,Gandhi Chowk,0,Shorapur,Karnataka,585224,Yes,T1
+Jeevan,Male,0,27-08-2019,1,A,0,01-06-2025,25-26,Laxman,Rekha,9844788599,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+Jeevitha,Female,0,03-09-2019,1,A,0,01-06-2025,25-26,Amarappa,Rohini,6363005419,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+K R Virat,Male,0,06-09-2019,1,A,0,01-06-2025,25-26,Ravichandra,Padmavathi,9740559993,Kumberpet ,0,Shorapur,Karnataka,585224,Yes,T3
+Kartik,Male,0,09-11-2019,1,A,0,01-06-2025,25-26,Rayappa,Basamma,9731943465,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+Kruthika,Female,0,04-11-2019,1,A,30000,01-06-2025,25-26,Mounesh,Mallamma,9980265604,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Lalepatel,Male,0,20-07-2019,1,A,0,01-06-2025,25-26,Nabipatel,Chandabi,9741971101,Aldhal,0,Shorapur,Karnataka,585224,Yes,T2
+Lavanya,Female,0,26-07-2019,1,A,0,01-06-2025,25-26,Srinivas,Devika,9880004347,Gandhi circle (Tashel Road),0,Shorapur,Karnataka,585224,Yes,T1
+Likitha,Female,0,27-03-2020,1,A,0,01-06-2025,25-26,Veeresh,Padma,9743334414,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+M Dhanush,Male,0,23-07-2019,1,A,0,01-06-2025,25-26,Suresh,M Yamuna,9740645256,Devapur cross,0,Shorapur,Karnataka,585224,Yes,T2
+Manjunatha,Male,0,15-01-2020,1,A,0,01-06-2025,25-26,Rajendra,Anitamma,9535653685,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+Manvit,Male,0,30-09-2019,1,A,0,01-06-2025,25-26,Bhimashappa ,Anusuya,9113227473,Devalaguuda,0,Shorapur,Karnataka,585224,Yes,T1
+Manvith Raddy,Male,0,02-05-2020,1,A,0,01-06-2025,25-26,Santosh,Sunita,9972559905,S D Gonal,0,Shorapur,Karnataka,585224,Yes,T2
+Manvith reddy patil,Male,0,08-12-2019,1,A,0,01-06-2025,25-26,Basanagouda Patil,Laxmi Patil,8088930818,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Minsa Anam,Female,0,03-03-2020,1,A,0,01-06-2025,25-26,Mohammed Mehraj Bisti,Yasmin,7829565221,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+Mitansh,Male,0,07-01-2020,1,A,0,01-06-2025,25-26,Rohit kumar,Shivani,9075179478,,0,Shorapur,Karnataka,585224,Yes,T1
+Mitansh Jain,Male,0,25-10-2019,1,A,0,01-06-2025,25-26,Mitesh Kumar jain,Pooja jain,9535388302,SBH,0,Shorapur,Karnataka,585224,Yes,T1
+Mohan M Shivam,Male,0,04-06-2020,1,A,0,01-06-2025,25-26,Mahesh B,Sowmya T M,8660596548,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+Mokshit,Male,0,08-03-2019,1,A,0,01-06-2025,25-26,Santosh Bari,Amrutha  ,9886447788,Venkatappa Naik circle,0,Shorapur,Karnataka,585224,Yes,T1
+Muhammed Anees,Male,0,03-09-2019,1,A,0,01-06-2025,25-26,Shakil Ahamad,Shamashada Begum,8095906388,Rangampet,0,Shorapur,Karnataka,585224,Yes,T1
+Narendra,Male,0,20-01-2020,1,A,0,01-06-2025,25-26,Basavaraj Nagappa Nalwar,Priyanka,9611545994,Divalagudda,0,Shorapur,Karnataka,585224,Yes,T1
+Naveenkumar,Male,0,16-06-2019,1,A,0,01-06-2025,25-26,Tirupati,Rekha,8197947166,Police quarters,0,Shorapur,Karnataka,585224,Yes,T1
+Nayana,Female,0,11-04-2020,1,A,0,01-06-2025,25-26,Gopal,Nagaratna,9945657219,Satyampet,0,Shorapur,Karnataka,585224,Yes,T1
+Nihal Yadav,Male,0,20-01-2020,1,A,0,01-06-2025,25-26,Prakash  ,Roopa,7760555560,Gandinagar,0,Shorapur,Karnataka,585224,Yes,T1
+Pandala Ganvi,Female,0,04-08-2020,1,A,0,01-06-2025,25-26,Pandala Sekhar,Pandala Srividya,9908698671,Deevalgudda,0,Shorapur,Karnataka,585224,Yes,T1
+Pooja,Female,0,11-03-2020,1,A,0,01-06-2025,25-26,Narayana ,Manjula,9663411369,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+Poorvika,Female,0,01-06-2020,1,A,0,01-06-2025,25-26,Anandakumar,Latha,9740520991,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+Prakruti,Female,0,23-06-2019,1,A,0,01-06-2025,25-26,Nagaraj,Bhagyalaxmi,6363998233,Meda galli,0,Shorapur,Karnataka,585224,Yes,T1
+Prateek,Male,0,19-06-2019,1,A,0,01-06-2025,25-26,Virabhadrayya,Shweta,7975079696,Aralahalli,0,Shorapur,Karnataka,585224,Yes,T1
+Priya,Female,0,08-06-2019,1,A,0,01-06-2025,25-26,Venkatesh,Padmavati,9972178767,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+Rajkumar,Male,0,13-03-2020,1,A,0,01-06-2025,25-26,Venkatesh,Divyashree,6362397970,Kumberpet,0,Shorapur,Karnataka,585224,Yes,T3
+Raksha,Female,0,03-05-2020,1,A,0,01-06-2025,25-26,Raghavendra,Rangamma,9108723241,Gas company,0,Shorapur,Karnataka,585224,Yes,T1
+Rani Krishita Nayak,Female,0,16-11-2019,1,A,0,01-06-2025,25-26,Raja Kumar Nayak,Ankita,9449124307,Darbar,0,Shorapur,Karnataka,585224,Yes,T1
+Rashmika Patil,Female,0,24-09-2019,1,A,0,01-06-2025,25-26,Sangangouda,Gangamma,9740636383,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Rishi Saketh,Male,0,16-05-2020,1,A,0,01-06-2025,25-26,Gangadhar Bagodi,Shashikala,9686631477,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Rutvika,Female,0,10-12-2019,1,A,0,01-06-2025,25-26,Suresh,Laxmi,9964016005,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Samanvi,Female,0,25-07-2019,1,A,0,01-06-2025,25-26,Manjunath,Gangamma,9480000346,Taluka Hospital,0,Shorapur,Karnataka,585224,Yes,T1
+Samanvi,Female,0,12-09-2019,1,A,0,01-06-2025,25-26,Mahesh,K.Soumya,9945157555,Uppar Mohalla,0,Shorapur,Karnataka,585224,Yes,T1
+Samrat Nrupatunga Chakravarti,Male,0,25-04-2020,1,A,0,01-06-2025,25-26,Hanamanta,Padma Talwar,9900659535,Devulagudda,0,Shorapur,Karnataka,585224,Yes,T1
+Sandeep,Male,0,13-06-2019,1,A,0,01-06-2025,25-26,Shashikanth Huzarath,Sudha,9113220105,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+Sanjana,Female,0,25-04-2020,1,A,0,01-06-2025,25-26,Gundappa,Laxmi,9449117220,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Sanvi,Female,0,09-07-2019,1,A,0,01-06-2025,25-26,Basavaraj,Shreedevi,8431569564,Old bus stand,0,Shorapur,Karnataka,585224,Yes,T1
+Satvik A,Male,0,25-11-2019,1,A,0,01-06-2025,25-26,Amaresh,Bhagyalaxmi,7676992229,Shellegi,0,Shorapur,Karnataka,585224,No,
+Shashwat,Male,0,27-11-2019,1,A,0,01-06-2025,25-26,Laxman,Mamata,9880495217,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+Shirisri,Female,0,15-05-2020,1,A,0,01-06-2025,25-26,B Brahmaji,B Kumari,9535289608,Gudihal,0,Shorapur,Karnataka,585224,No,
+Shivangoud,Male,0,06-06-2019,1,A,0,01-06-2025,25-26,Sharanabasava,Swati,7760865872,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Shreya,Female,0,30-04-2020,1,A,0,01-06-2025,25-26,Ramachandra,Jyothi,9945375125,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Shriya Shetty,Female,0,30-01-2020,1,A,0,01-06-2025,25-26,Shrikanth Shetty,Sneha,9008512230,Hanuman takish road,0,Shorapur,Karnataka,585224,Yes,T1
+Siddanth,Male,0,09-05-2019,1,A,0,01-06-2025,25-26,Shankrappa,Shreedevi,9980154039,Divalagudda,0,Shorapur,Karnataka,585224,Yes,T1
+Srikar,Male,0,21-02-2020,1,A,0,01-06-2025,25-26,Shrinivas M Pujari,Manjamma,8073801362,Old bus stand,0,Shorapur,Karnataka,585224,Yes,T1
+Sudeepti S Nayak,Female,0,07-09-2019,1,A,0,01-06-2025,25-26,Sandeep ,Vijayalaxmi,9148280710,Kumberpet ,0,Shorapur,Karnataka,585224,Yes,T3
+Suheeth,Male,0,18-10-2019,1,A,0,01-06-2025,25-26,Suresh,Jyothi,8197844901,Divalagudda,0,Shorapur,Karnataka,585224,Yes,T1
+Sumith S Kulkarni,Male,0,28-08-2019,1,A,0,01-06-2025,25-26,Srinivas,Roopalaxmi,9448462063,Tashil Road,0,Shorapur,Karnataka,585224,Yes,T1
+T Praveen Kumar,Male,0,21-09-2019,1,A,0,01-06-2025,25-26,Raghavendra,Padmavathi P,6360850543,Kawadimatti,0,Shorapur,Karnataka,585224,No,
+Tanushree Ningayya,Female,0,14-04-2020,1,A,0,01-06-2025,25-26,Ningayya Bairamaddi,Mallamma Bairamaddi,8971506748,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+Vaishnavi,Female,0,18-10-2019,1,A,0,01-06-2025,25-26,Eranna,Renuka,9740402223,Hasnapur camp,0,Shorapur,Karnataka,585224,Yes,T1
+Vaishnavi,Female,0,05-07-2019,1,A,0,01-06-2025,25-26,Prakash Avanti,Gouramma,8310688033,Devapur,0,Shorapur,Karnataka,585224,Yes,T2
+Vaishnavi Nayak,Female,0,23-03-2020,1,A,12000,01-06-2025,25-26,Balabhima,Monika Nayak,9731860096,Bharath Medical,0,Shorapur,Karnataka,585224,Yes,T1
+Vasant Kumar,Male,0,17-11-2019,1,A,0,01-06-2025,25-26,Eshwarappa,Parvati,9945364513,Devargonal,0,Shorapur,Karnataka,585224,Yes,T5
+Vedanth Joshi,Male,0,23-10-2019,1,A,0,01-06-2025,25-26,Harish joshi,Sahana Joshi,9845684391,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Vidyashree,Female,0,13-11-2019,1,A,0,01-06-2025,25-26,Vishvanath,Savitramma,9740189377,Konal,0,Shorapur,Karnataka,585224,Yes,T1
+Vihaan Jain,Male,0,01-08-2020,1,A,0,01-06-2025,25-26,Sandeep Jain,Neema,9538524898,Shorapur,0,Shorapur,Karnataka,585224,Yes,T1
+Virat  ,Male,0,02-03-2020,1,A,0,01-06-2025,25-26,Srinivas Doranalli,Nagarathna,9632528668,Nagaral,0,Shorapur,Karnataka,585224,Yes,T2
+Yashwanth Reddy,Male,0,29-03-2020,1,A,0,01-06-2025,25-26,Shankargouda,Basamma,9902975939,SD Gonal,0,Shorapur,Karnataka,585224,Yes,T2
