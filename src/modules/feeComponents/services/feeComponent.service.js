@@ -46,7 +46,6 @@ export async function createFeeComponent(payload) {
   });
 }
 
-
 export async function getFeeComponents(query) {
   const { page, limit, skip } = getPagination(query);
 
