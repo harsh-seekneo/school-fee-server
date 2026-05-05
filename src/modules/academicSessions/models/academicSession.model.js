@@ -13,7 +13,7 @@ const academicSessionSchema = new Schema(
     },
     code: {
       type: String,
-      required: true,
+      // required: true,
       unique: true,
       trim: true,
       uppercase: true,
@@ -21,11 +21,11 @@ const academicSessionSchema = new Schema(
     },
     startDate: {
       type: Date,
-      required: true
+      // required: true
     },
     endDate: {
       type: Date,
-      required: true
+      // required: true
     },
     isCurrent: {
       type: Boolean,

@@ -9,16 +9,12 @@ export const createAcademicSessionValidator = [
 
   body('code')
     .trim()
-    .notEmpty().withMessage('code is required')
+    // .notEmpty().withMessage('code is required')
     .isLength({ max: 30 }).withMessage('code must be at most 30 characters'),
 
-  body('startDate')
-    .notEmpty().withMessage('startDate is required')
-    .isISO8601().withMessage('startDate must be a valid ISO date'),
+  
 
-  body('endDate')
-    .notEmpty().withMessage('endDate is required')
-    .isISO8601().withMessage('endDate must be a valid ISO date'),
+ 
 
   body('isCurrent')
     .optional()
@@ -44,12 +40,12 @@ export const updateAcademicSessionValidator = [
     .isLength({ max: 30 }).withMessage('code must be at most 30 characters'),
 
   body('startDate')
-    .optional()
-    .isISO8601().withMessage('startDate must be a valid ISO date'),
+    .optional(),
+    // .isISO8601().withMessage('startDate must be a valid ISO date'),
 
   body('endDate')
-    .optional()
-    .isISO8601().withMessage('endDate must be a valid ISO date'),
+    .optional(),
+    // .isISO8601().withMessage('endDate must be a valid ISO date'),
 
   body('isCurrent')
     .optional()
