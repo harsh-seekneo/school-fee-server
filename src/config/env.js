@@ -27,7 +27,7 @@ const env = {
   cookieSecure: getEnvValue('COOKIE_SECURE', 'false') === 'true',
   cookieSameSite: getEnvValue('COOKIE_SAME_SITE', 'lax'),
 
-  corsOrigin: getEnvValue('CORS_ORIGIN', 'http://localhost:3000'),
+  corsOrigin: getEnvValue('CORS_ORIGIN', 'http://localhost:3000', 'https://school-fee-client.onrender.com'),
 
   bcryptSaltRounds: Number(getEnvValue('BCRYPT_SALT_ROUNDS', 12))
 };
