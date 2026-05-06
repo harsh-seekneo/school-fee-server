@@ -1,5 +1,5 @@
-import Discount from '../models/discount.model.js';
-import StudentDiscountApplication from '../models/studentDiscountApplication.model.js';
+import Discount from "../models/discount.model.js";
+import StudentDiscountApplication from "../models/studentDiscountApplication.model.js";
 
 export async function createDiscount(payload) {
   return Discount.create(payload);
@@ -7,11 +7,11 @@ export async function createDiscount(payload) {
 
 export async function getDiscountById(discountId) {
   return Discount.findById(discountId)
-    .populate('academicSessionId')
-    .populate('classId')
-    .populate('studentId')
-    .populate('feeComponentId')
-    .populate('createdBy');
+    .populate("academicSessionId")
+    .populate("classId")
+    .populate("studentId")
+    .populate("feeComponentId")
+    .populate("createdBy");
 }
 
 export async function getDiscountByCode(code) {
@@ -33,122 +33,174 @@ export async function getDiscounts({ filter, sort, skip, limit }) {
 
           {
             $lookup: {
-              from: 'academicsessions',
-              localField: 'academicSessionId',
-              foreignField: '_id',
-              as: 'academicSessionId'
-            }
+              from: "academicsessions",
+              localField: "academicSessionId",
+              foreignField: "_id",
+              as: "academicSessionId",
+            },
           },
-          { $unwind: { path: '$academicSessionId', preserveNullAndEmptyArrays: true } },
+          { $unwind: { path: "$academicSessionId", preserveNullAndEmptyArrays: true } },
 
           {
             $lookup: {
-              from: 'classes',
-              localField: 'classId',
-              foreignField: '_id',
-              as: 'classId'
-            }
+              from: "classes",
+              localField: "classId",
+              foreignField: "_id",
+              as: "classId",
+            },
           },
-          { $unwind: { path: '$classId', preserveNullAndEmptyArrays: true } },
+          { $unwind: { path: "$classId", preserveNullAndEmptyArrays: true } },
 
           {
             $lookup: {
-              from: 'students',
-              localField: 'studentId',
-              foreignField: '_id',
-              as: 'studentId'
-            }
+              from: "students",
+              localField: "studentId",
+              foreignField: "_id",
+              as: "studentId",
+            },
           },
-          { $unwind: { path: '$studentId', preserveNullAndEmptyArrays: true } },
+          { $unwind: { path: "$studentId", preserveNullAndEmptyArrays: true } },
 
           {
             $lookup: {
-              from: 'feecomponents',
-              localField: 'feeComponentId',
-              foreignField: '_id',
-              as: 'feeComponentId'
-            }
+              from: "feecomponents",
+              localField: "feeComponentId",
+              foreignField: "_id",
+              as: "feeComponentId",
+            },
           },
-          { $unwind: { path: '$feeComponentId', preserveNullAndEmptyArrays: true } },
+          { $unwind: { path: "$feeComponentId", preserveNullAndEmptyArrays: true } },
 
           {
             $lookup: {
-              from: 'users',
-              localField: 'createdBy',
-              foreignField: '_id',
-              as: 'createdBy'
-            }
+              from: "users",
+              localField: "createdBy",
+              foreignField: "_id",
+              as: "createdBy",
+            },
           },
-          { $unwind: { path: '$createdBy', preserveNullAndEmptyArrays: true } },
+          { $unwind: { path: "$createdBy", preserveNullAndEmptyArrays: true } },
 
-          // ===== STUDENT-LEVEL: assignment via studentdiscountapplications =====
-
+          // ===== APPLICATION SUMMARY =====
+          // $unwind NAHI karo — group inside pipeline karo
+          // Isse ek discount = ek row rahega, chahe N applications ho
           {
             $lookup: {
-              from: 'studentdiscountapplications',
-              localField: '_id',
-              foreignField: 'discountId',
-              as: 'detail'
-            }
+              from: "studentdiscountapplications",
+              let: { did: "$_id" },
+              pipeline: [
+                { $match: { $expr: { $eq: ["$discountId", "$$did"] } } },
+                {
+                  $group: {
+                    _id: null,
+                    appliedCount: { $sum: 1 },
+                    totalDiscountGiven: { $sum: "$discountAmount" },
+                    // STUDENT discount ke liye pehli application ki assignmentId
+                    firstAssignmentId: { $first: "$assignmentId" },
+                  },
+                },
+              ],
+              as: "appSummary",
+            },
           },
-          { $unwind: { path: '$detail', preserveNullAndEmptyArrays: true } },
+          { $unwind: { path: "$appSummary", preserveNullAndEmptyArrays: true } },
 
+          // ===== STUDENT-LEVEL before/after =====
+          // Sirf STUDENT targetType ke liye:
+          // appSummary.firstAssignmentId se us assignment ka grossAmount/netAmount
           {
             $lookup: {
-              from: 'studentfeeassignments',
-              localField: 'detail.assignmentId',
-              foreignField: '_id',
-              as: 'studentResult'
-            }
-          },
-          { $unwind: { path: '$studentResult', preserveNullAndEmptyArrays: true } },
-
-          // ===== CLASS-LEVEL: ek bhi assignment from classId =====
-
-          {
-            $lookup: {
-              from: 'studentfeeassignments',
-              let: { cid: '$classId._id' },
+              from: "studentfeeassignments",
+              let: { aid: "$appSummary.firstAssignmentId" },
               pipeline: [
                 {
                   $match: {
-                    $expr: { $eq: ['$classId', '$$cid'] }
-                  }
+                    $expr: {
+                      $and: [
+                        { $ne: ["$$aid", null] },
+                        { $eq: ["$_id", "$$aid"] },
+                      ],
+                    },
+                  },
                 },
-                { $limit: 1 }
+                { $project: { grossAmount: 1, netAmount: 1 } },
               ],
-              as: 'classResult'
-            }
+              as: "studentAssignment",
+            },
           },
-          { $unwind: { path: '$classResult', preserveNullAndEmptyArrays: true } },
+          { $unwind: { path: "$studentAssignment", preserveNullAndEmptyArrays: true } },
 
-          // ===== before = grossAmount, after = netAmount =====
-          // student-level pehle check, fallback class-level
+          // ===== CLASS-LEVEL before/after =====
+          // Sirf CLASS targetType ke liye:
+          // classId lookup ke baad classId ek object ban chuka hai — isliye classId._id use karo
+          // Poori class ke saare assignments ka $sum karo (single random assignment nahi)
+          {
+            $lookup: {
+              from: "studentfeeassignments",
+              let: { cid: "$classId._id" },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: {
+                      $and: [
+                        { $ne: ["$$cid", null] },
+                        { $eq: ["$classId", "$$cid"] },
+                      ],
+                    },
+                  },
+                },
+                {
+                  $group: {
+                    _id: null,
+                    totalGrossAmount: { $sum: "$grossAmount" },
+                    totalNetAmount: { $sum: "$netAmount" },
+                  },
+                },
+              ],
+              as: "classStats",
+            },
+          },
+          { $unwind: { path: "$classStats", preserveNullAndEmptyArrays: true } },
 
+          // ===== FINAL FIELDS =====
           {
             $addFields: {
+              // Kitne students pe ye discount apply hua
+              appliedCount: { $ifNull: ["$appSummary.appliedCount", 0] },
+              // Total discount diya gaya (saari applications ka sum)
+              totalDiscountGiven: { $ifNull: ["$appSummary.totalDiscountGiven", 0] },
+              // STUDENT: us student ki assignment ka original amount
+              // CLASS: poori class ka combined gross amount
               before: {
-                $ifNull: ['$studentResult.grossAmount', '$classResult.grossAmount']
+                $ifNull: [
+                  "$studentAssignment.grossAmount",
+                  "$classStats.totalGrossAmount",
+                ],
               },
+              // STUDENT: discount ke baad us student ka net amount
+              // CLASS: poori class ka combined net amount (discount ke baad)
               after: {
-                $ifNull: ['$studentResult.netAmount', '$classResult.netAmount']
-              }
-            }
+                $ifNull: [
+                  "$studentAssignment.netAmount",
+                  "$classStats.totalNetAmount",
+                ],
+              },
+            },
           },
 
-          { $unset: ['detail', 'studentResult', 'classResult'] }
+          { $unset: ["appSummary", "studentAssignment", "classStats"] },
         ],
 
-        total: [{ $count: 'count' }]
-      }
+        total: [{ $count: "count" }],
+      },
     },
 
     {
       $project: {
         items: 1,
-        total: { $ifNull: [{ $arrayElemAt: ['$total.count', 0] }, 0] }
-      }
-    }
+        total: { $ifNull: [{ $arrayElemAt: ["$total.count", 0] }, 0] },
+      },
+    },
   ]);
 
   return result[0] || { items: [], total: 0 };
@@ -157,13 +209,13 @@ export async function getDiscounts({ filter, sort, skip, limit }) {
 export async function updateDiscountById(discountId, payload) {
   return Discount.findByIdAndUpdate(discountId, payload, {
     new: true,
-    runValidators: true
+    runValidators: true,
   })
-    .populate('academicSessionId')
-    .populate('classId')
-    .populate('studentId')
-    .populate('feeComponentId')
-    .populate('createdBy');
+    .populate("academicSessionId")
+    .populate("classId")
+    .populate("studentId")
+    .populate("feeComponentId")
+    .populate("createdBy");
 }
 
 export async function deleteDiscountById(discountId) {
@@ -171,34 +223,43 @@ export async function deleteDiscountById(discountId) {
 }
 
 export async function createStudentDiscountApplication(payload, options = {}) {
-  return StudentDiscountApplication.create([payload], options).then((docs) => docs[0]);
+  return StudentDiscountApplication.create([payload], options).then(
+    (docs) => docs[0],
+  );
 }
 
 export async function getStudentDiscountApplications(filter) {
   return StudentDiscountApplication.find(filter)
-    .populate('discountId')
-    .populate('feeComponentId')
-    .populate('createdBy')
+    .populate("discountId")
+    .populate("feeComponentId")
+    .populate("createdBy")
     .sort({ createdAt: 1 });
 }
 
-export async function getStudentDiscountApplicationByUniqueKey({ assignmentId, discountId, feeComponentId = null }) {
+export async function getStudentDiscountApplicationByUniqueKey({
+  assignmentId,
+  discountId,
+  feeComponentId = null,
+}) {
   return StudentDiscountApplication.findOne({
     assignmentId,
     discountId,
-    feeComponentId
+    feeComponentId,
   });
 }
 
-
-export async function getActiveDiscountsForStudent(academicSessionId, classId, studentId) {
+export async function getActiveDiscountsForStudent(
+  academicSessionId,
+  classId,
+  studentId,
+) {
   return Discount.find({
     academicSessionId,
     isActive: true,
-    status: 'ACTIVE',
+    status: "ACTIVE",
     $or: [
-      { targetType: 'CLASS',   classId  },
-      { targetType: 'STUDENT', studentId },
+      { targetType: "CLASS", classId },
+      { targetType: "STUDENT", studentId },
     ],
   }).lean();
 }

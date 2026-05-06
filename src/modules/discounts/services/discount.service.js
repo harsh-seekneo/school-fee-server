@@ -43,6 +43,7 @@ import {
 } from "../repositories/discount.repository.js";
 import StudentDiscountApplication from "../models/studentDiscountApplication.model.js";
 import Discount from "../models/discount.model.js";
+import StudentFeeAssignment from "../../studentFeeAssignments/models/studentFeeAssignment.model.js";
 
 // ─── Auto-generate unique code from name ───────────────────────────────────────
 async function generateUniqueCode(name) {
@@ -200,6 +201,8 @@ async function autoApplyDiscountToExistingAssignments(discount, authUser) {
     }).lean();
   }
 
+  console.log(discount)
+
   // STUDENT discount — sirf us student ka assignment
   if (discount.targetType === discountTargetTypes.STUDENT) {
     assignments = await StudentFeeAssignment.find({
@@ -235,11 +238,13 @@ async function autoApplyDiscountToExistingAssignments(discount, authUser) {
 
       // applyDiscountToAssignment already exist karta hai — reuse karo
       await applyDiscountToAssignment(
-        assignment._id,
-        discount._id,
-        "Auto-applied on discount creation",
-        authUser,
-      );
+  {
+    assignmentId: assignment._id,
+    discountId: discount._id,
+    remarks: "Auto-applied on discount creation",
+  },
+  authUser,
+);
 
       applied++;
     } catch (err) {
@@ -266,7 +271,7 @@ export async function createDiscountRule(payload, authUser) {
   const startDate = academicSession.startDate ?? new Date();
   const endDate = academicSession.endDate ?? new Date("2099-12-31");
 
-  const discount = createDiscount({
+  const discount = await createDiscount({
     name: payload.name.trim(),
     code,
     academicSessionId: payload.academicSessionId,

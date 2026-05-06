@@ -187,9 +187,6 @@ export async function createStudent(payload) {
   
 
 
-
-  console.log(payload );
-
   // ── Create student record ────────────────────────────────────
   const student = await createStudentRecord({
     ...payload,
