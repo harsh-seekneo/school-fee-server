@@ -184,10 +184,7 @@ export async function createStudent(payload) {
     );
   }
 
-  const classNumber = classItem.name.match(/\d+/)?.[0]
-if (!classNumber) {
-  throw new AppError('Could not extract class number from class name', StatusCodes.BAD_REQUEST)
-}
+  
 
 
 
