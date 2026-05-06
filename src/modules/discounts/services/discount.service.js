@@ -304,7 +304,7 @@ export async function getDiscountRuleList(query) {
   }
 
  
-  if (query.classId) filter.classId = query.classId;
+  if (query.classId) filter.classId = new mongoose.Types.ObjectId(query.classId);
   if (query.studentId) filter.studentId = query.studentId;
   if (query.targetType) filter.targetType = query.targetType;
   if (query.discountType) filter.discountType = query.discountType;

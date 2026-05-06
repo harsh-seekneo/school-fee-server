@@ -82,27 +82,34 @@ async function generateStudentId() {
   );
 }
 
-export async function getNextStudentIdPreview(classNumber) {
-  if (!classNumber) {
-    throw new Error('classNumber is required to generate student ID')
+export async function getNextStudentIdPreview(classKey) {
+  if (!classKey) throw new Error('classKey is required to generate student ID')
+
+  let sequenceKey, prefix
+
+  if (classKey.type === 'named') {
+    // LKG → key: "STUDENT_SEQ_LKG", prefix: "LKG"
+    sequenceKey = `STUDENT_SEQ_${classKey.key}`
+    prefix = classKey.key
+  } else {
+    // Numeric → key: "STUDENT_SEQ_C05", prefix: "C05"
+    const paddedClassNum = String(classKey.key).padStart(2, '0')
+    sequenceKey = `STUDENT_SEQ_C${paddedClassNum}`
+    prefix = `C${paddedClassNum}`
   }
 
-  // ✅ Class number pad karo — "5" → "05", "10" → "10"
-  const paddedClassNum = String(classNumber).padStart(2, '0')
-  const key = `STUDENT_SEQ_C${paddedClassNum}`
-
   const [sequence, highestExistingSequence] = await Promise.all([
-    getStudentSequence(key),
-    getHighestSequenceForClass(paddedClassNum)  // ✅ padded pass karo
+    getStudentSequence(sequenceKey),
+    getHighestSequenceForClass(prefix),
   ])
 
   const nextSequence = Math.max(sequence?.seq || 0, highestExistingSequence) + 1
   const paddedSeq = String(nextSequence).padStart(3, '0')
-  const studentId = `C${paddedClassNum}-${paddedSeq}`  // ✅ C05-001
+  const studentId = `${prefix}-${paddedSeq}`  // e.g. LKG-001, C05-001
 
   return {
     studentId,
-    format: `C${paddedClassNum}-001`
+    format: `${prefix}-001`,
   }
 }
 

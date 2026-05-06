@@ -232,5 +232,5 @@ export async function getDefaulters(query) {
     filter.status = query.status;
   }
 
-  return getDefaulterReport(filter);
+  return getDefaulterReport(filter, query.studentName?.trim());
 }

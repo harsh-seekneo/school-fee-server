@@ -29,7 +29,7 @@ export async function getDiscounts({ filter, sort, skip, limit }) {
           { $skip: skip },
           { $limit: limit },
 
-          // ===== EXISTING POPULATES =====
+          // ===== POPULATES =====
 
           {
             $lookup: {
@@ -81,7 +81,7 @@ export async function getDiscounts({ filter, sort, skip, limit }) {
           },
           { $unwind: { path: '$createdBy', preserveNullAndEmptyArrays: true } },
 
-          // ===== NEW LOGIC (MERGED) =====
+          // ===== STUDENT-LEVEL: assignment via studentdiscountapplications =====
 
           {
             $lookup: {
@@ -98,17 +98,45 @@ export async function getDiscounts({ filter, sort, skip, limit }) {
               from: 'studentfeeassignments',
               localField: 'detail.assignmentId',
               foreignField: '_id',
-              as: 'result'
+              as: 'studentResult'
             }
           },
-          { $unwind: { path: '$result', preserveNullAndEmptyArrays: true } },
+          { $unwind: { path: '$studentResult', preserveNullAndEmptyArrays: true } },
+
+          // ===== CLASS-LEVEL: ek bhi assignment from classId =====
+
+          {
+            $lookup: {
+              from: 'studentfeeassignments',
+              let: { cid: '$classId._id' },
+              pipeline: [
+                {
+                  $match: {
+                    $expr: { $eq: ['$classId', '$$cid'] }
+                  }
+                },
+                { $limit: 1 }
+              ],
+              as: 'classResult'
+            }
+          },
+          { $unwind: { path: '$classResult', preserveNullAndEmptyArrays: true } },
+
+          // ===== before = grossAmount, after = netAmount =====
+          // student-level pehle check, fallback class-level
 
           {
             $addFields: {
-              before: '$result.grossAmount',
-              after: '$result.amountDue'
+              before: {
+                $ifNull: ['$studentResult.grossAmount', '$classResult.grossAmount']
+              },
+              after: {
+                $ifNull: ['$studentResult.netAmount', '$classResult.netAmount']
+              }
             }
-          }
+          },
+
+          { $unset: ['detail', 'studentResult', 'classResult'] }
         ],
 
         total: [{ $count: 'count' }]
@@ -122,8 +150,6 @@ export async function getDiscounts({ filter, sort, skip, limit }) {
       }
     }
   ]);
- 
-  console.log(result);
 
   return result[0] || { items: [], total: 0 };
 }

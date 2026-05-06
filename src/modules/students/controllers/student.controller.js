@@ -59,38 +59,46 @@ export const updateStudentHandler = asyncHandler(async (req, res) => {
   return sendSuccess(res, student, 'Student updated successfully');
 });
 
+
+function extractClassKey(name) {
+  const normalized = name.trim().toUpperCase()
+
+  // Named early-education classes
+  if (/^NUR(SERY)?$/.test(normalized)) return { type: 'named', key: 'NUR' }
+  if (/^LKG$/.test(normalized))        return { type: 'named', key: 'LKG' }
+  if (/^UKG$/.test(normalized))        return { type: 'named', key: 'UKG' }
+
+  // Numeric classes: "Class 1", "Class 10", "1", "10"
+  const match = normalized.match(/\d+/)
+  if (match) return { type: 'numeric', key: match[0] }
+
+  return null
+}
+
 export const getNextStudentIdHandler = asyncHandler(async (req, res) => {
-    const { classId } = req.query
+  const { classId } = req.query
 
   if (!classId) {
     return res.status(400).json({ message: 'classId is required' })
   }
 
-  // classId se class fetch karo — name se number nikalo
   const classDoc = await ClassModel.findById(classId).lean()
   if (!classDoc) {
     return res.status(404).json({ message: 'Class not found' })
   }
 
-  // "Class 10" → "10"
-  const match = classDoc.name.match(/\d+/)
-  if (!match) {
-    return res.status(400).json({ message: 'Could not extract class number from class name' })
+  const classKey = extractClassKey(classDoc.name)  // ← new helper
+  if (!classKey) {
+    return res.status(400).json({ message: 'Could not resolve class key from class name' })
   }
 
-  
+  const result = await getNextStudentIdPreview(classKey)
 
-  const classNumber = match[0]
+  return sendSuccess(res, result, 'Next student ID generated successfully', StatusCodes.OK)
+})
 
-  const result = await getNextStudentIdPreview(classNumber);
 
-  return sendSuccess(
-    res,
-    result,
-    'Next student ID generated successfully',
-    StatusCodes.OK
-  );
-});
+
 
 export const deleteStudentHandler = asyncHandler(async (req, res) => {
   const student = await deleteStudent(req.params.studentId);

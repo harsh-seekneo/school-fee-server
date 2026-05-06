@@ -328,15 +328,14 @@ export async function getStudentSequenceForClass(classNumber) {
 }
 
 // ✅ Class-wise highest existing sequence nikalo
-export async function getHighestSequenceForClass(classNumber) {
-  // classNumber already padded aayega — "05", "10" etc.
-  const prefix = `C${classNumber}-`
-  const prefixLen = prefix.length
+export async function getHighestSequenceForClass(prefix) {
+// prefix = "LKG", "NUR", "UKG", "C05", "C10" etc.
+  const prefixLen = prefix.length + 1  // +1 for the "-"
 
   const [result] = await Student.aggregate([
     {
       $match: {
-        studentId: { $regex: `^C${classNumber}-\\d+$` }  // ✅ "^C05-\d+$"
+        studentId: { $regex: `^${prefix}-\\d+$` }  // e.g. "^LKG-\d+$"
       }
     },
     {

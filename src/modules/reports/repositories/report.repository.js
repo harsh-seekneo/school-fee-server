@@ -396,13 +396,17 @@ export async function getClassWiseCollectionReport(matchFilter = {}) {
 // getDefaulterReport — same as before
 // ─────────────────────────────────────────────────────────────────────────────
 
-export async function getDefaulterReport(matchFilter = {}) {
+export async function getDefaulterReport(matchFilter = {}, studentName = '') {
+  // Build a case-insensitive regex if name provided
+  const studentNameStage = studentName
+    ? [{ $match: { studentName: { $regex: studentName, $options: 'i' } } }]
+    : []
+
   return StudentFeeAssignment.aggregate([
     { $match: matchFilter },
 
     {
       $facet: {
-        // 👉 Defaulter list
         defaulters: [
           { $match: { amountDue: { $gt: 0 } } },
 
@@ -440,24 +444,23 @@ export async function getDefaulterReport(matchFilter = {}) {
               status: '$status'
             }
           },
+
+          // 👇 inject name filter AFTER $project so 'studentName' field exists
+          ...studentNameStage,
+
           { $sort: { amountDue: -1, dueDate: 1 } }
         ],
 
-        // 👉 Counts
         counts: [
           {
             $group: {
               _id: null,
               total: { $sum: 1 },
               defaulters: {
-                $sum: {
-                  $cond: [{ $gt: ['$amountDue', 0] }, 1, 0]
-                }
+                $sum: { $cond: [{ $gt: ['$amountDue', 0] }, 1, 0] }
               },
               fullyPaid: {
-                $sum: {
-                  $cond: [{ $eq: ['$amountDue', 0] }, 1, 0]
-                }
+                $sum: { $cond: [{ $eq: ['$amountDue', 0] }, 1, 0] }
               }
             }
           }
