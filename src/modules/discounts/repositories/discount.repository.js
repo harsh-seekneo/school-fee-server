@@ -141,16 +141,7 @@ export async function updateDiscountById(discountId, payload) {
 }
 
 export async function deleteDiscountById(discountId) {
-  return Discount.findByIdAndUpdate(
-    discountId,
-    { isActive: false, status: 'INACTIVE' },
-    { new: true, runValidators: true }
-  )
-    .populate('academicSessionId')
-    .populate('classId')
-    .populate('studentId')
-    .populate('feeComponentId')
-    .populate('createdBy');
+  return Discount.findByIdAndDelete(discountId);
 }
 
 export async function createStudentDiscountApplication(payload, options = {}) {

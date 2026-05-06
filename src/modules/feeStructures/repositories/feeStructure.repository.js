@@ -163,6 +163,7 @@ export async function updateFeeStructureById(
   payload,
   options = {},
 ) {
+  console.log(payload);
   return FeeStructure.findByIdAndUpdate(feeStructureId, payload, {
     new: true,
     runValidators: true,

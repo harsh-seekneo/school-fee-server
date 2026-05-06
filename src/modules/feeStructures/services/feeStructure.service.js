@@ -229,11 +229,14 @@ async function handleFeeStructureUpdateImpact({
   // ── Case 2: STUDENT type — studentIds change ──────────────────
   if (updatedFeeStructure.applicabilityType === feeStructureApplicabilityTypes.STUDENT) {
     if (payload.studentIds !== undefined) {
-      const oldIds = (existingFeeStructure.studentIds ?? []).map(String);
+      const oldIds = (existingFeeStructure.studentIds ?? []).map(s => String(s?._id ?? s));
       const newIds = (updatedFeeStructure.studentIds  ?? []).map(String);
 
       const removedIds = oldIds.filter((id) => !newIds.includes(id));
       const addedIds   = newIds.filter((id) => !oldIds.includes(id));
+
+      console.log('Removed student IDs:', removedIds);
+      console.log('Added student IDs:', addedIds);
 
       // Removed students → cancel
       if (removedIds.length) {
@@ -256,6 +259,7 @@ async function handleFeeStructureUpdateImpact({
           console.info(`[feeStructureUpdate] Cancelled ${ids.length} assignments for removed students`);
         }
       }
+
 
       // Added students → assign
       for (const studentId of addedIds) {
@@ -593,6 +597,7 @@ export async function updateFeeStructure(feeStructureId, payload, authUser) {
     throw new AppError('Fee structure not found', StatusCodes.NOT_FOUND);
   }
 
+  console.log('Existing fee structure:', existingFeeStructure);
   // ── 2. Validate relations ─────────────────────────────────────
   const mergedPayload = {
     academicSessionId: existingFeeStructure.academicSessionId?._id?.toString()

@@ -12,6 +12,7 @@ export async function createStudent(payload) {
 }
 
 export async function getStudentById(studentId) {
+  console.log('Fetching student by ID:', studentId);
   return Student.findById(studentId)
     .populate('academicSessionId')
     .populate('classId');
