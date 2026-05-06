@@ -395,7 +395,11 @@ async function seedStudents(currentSession, classDocs, csvRows) {
     const transportRouteCode = transportOpted
       ? String(row["Transport Route Code"]).trim()
       : "";
-    const lastYearBalance = parseFloat(row["Last Year Balance"]) || 0;
+    const rawBalance = String(row["Last Year Balance"]).trim();
+const lastYearBalance = parseFloat(rawBalance) || 0;
+const feeStatus = lastYearBalance > 0 ? "PENDING" : "PAID";
+
+    
 
     const doc = await Student.findOneAndUpdate(
       { studentId },
@@ -406,6 +410,7 @@ async function seedStudents(currentSession, classDocs, csvRows) {
           fullName,
           gender,
           dateOfBirth: dob,
+          feeStatus, 
           admissionDate,
           academicSessionId: currentSession._id,
           classId: classDoc._id,

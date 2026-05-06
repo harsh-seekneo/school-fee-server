@@ -228,6 +228,15 @@ export async function getStudents(query) {
     filter.transportOpted = transportOpted
   }
 
+  if (query.transport) {
+  filter.transportRouteCode = query.transport   // ya field name jo aapke Student model mein hai
+}
+
+
+  if (query.gender) {
+  filter.gender = query.gender   // ya field name jo aapke Student model mein hai
+}
+
   const isActive = parseBoolean(query.isActive)
   if (typeof isActive === 'boolean') {
     filter.isActive = isActive
