@@ -69,11 +69,13 @@ function calculateHeaderStatus(amountDue, amountPaid, dueDate) {
   if (Number(amountDue) <= 0) return assignmentStatuses.PAID;
 
   if (Number(amountPaid) > 0 && Number(amountDue) > 0) {
-    if (dueDate && new Date(dueDate) < new Date()) return assignmentStatuses.OVERDUE;
+    if (dueDate && new Date(dueDate) < new Date())
+      return assignmentStatuses.OVERDUE;
     return assignmentStatuses.PARTIAL;
   }
 
-  if (dueDate && new Date(dueDate) < new Date()) return assignmentStatuses.OVERDUE;
+  if (dueDate && new Date(dueDate) < new Date())
+    return assignmentStatuses.OVERDUE;
 
   return assignmentStatuses.PENDING;
 }
@@ -592,8 +594,6 @@ export async function getStudentFeeAssignmentList(query) {
     limit,
   });
 
-  console.log("getStudentFeeAssignmentList - filter:", items[4]);
-
   return {
     items,
     meta: buildPaginationMeta({ page, limit, total }),
@@ -620,51 +620,67 @@ export async function cancelStudentFeeAssignments(
   );
 }
 
-export async function assignFeesToNewStudent({ student, classItem, academicSession }) {
+export async function assignFeesToNewStudent({
+  student,
+  classItem,
+  academicSession,
+}) {
+  // console.log('assignFeesToNewStudent called with:', { studentId: student._id, classId: classItem, academicSessionId: academicSession });
 
-  console.log('assignFeesToNewStudent called with:', { studentId: student._id, classId: classItem, academicSessionId: academicSession });
-
-  // ─── Step 1: Active CLASS fee structure dhundo ──────────────────────
+  // ─── Step 1: CLASS structure + discounts — parallel ─────────────────
   const [primaryStructure, activeDiscounts] = await Promise.all([
     FeeStructure.findOne({
       academicSessionId: academicSession._id,
-      applicabilityType: 'CLASS',
-      classId:           classItem._id,
-      status:            'ACTIVE',
+      applicabilityType: "CLASS",
+      classId: classItem._id,
+      status: "ACTIVE",
     }).lean(),
-    getActiveDiscountsForStudent(academicSession._id, classItem._id, student._id),
+    getActiveDiscountsForStudent(
+      academicSession._id,
+      classItem._id,
+      student._id,
+    ),
   ]);
 
-  if (!primaryStructure) {
+  // ─── Step 2: STUDENT-specific structures ────────────────────────────
+  const additionalStructures = await FeeStructure.find({
+    academicSessionId: academicSession._id,
+    applicabilityType: "STUDENT",
+    studentIds: student._id,
+    status: "ACTIVE",
+  }).lean();
+
+  // ─── Guard: Dono nahi hain toh skip ─────────────────────────────────
+  if (!primaryStructure && additionalStructures.length === 0) {
     console.warn(
-      `[assignFees] No active CLASS fee structure for ${classItem.name} / ` +
-      `session ${academicSession.name}. Student ${student.studentId} skipped.`
+      `[assignFees] No active fee structure for ${classItem.name} / ` +
+        `session ${academicSession.name}. Student ${student.studentId} skipped.`,
     );
     return null;
   }
 
-  // ─── Step 2: Student-specific STUDENT structures dhundo ─────────────
-  const additionalStructures = await FeeStructure.find({
-    academicSessionId: academicSession._id,
-    applicabilityType: 'STUDENT',
-    studentIds:        student._id,
-    status:            'ACTIVE',
-  }).lean();
-
-  // ─── Step 3: Components fetch ────────────────────────────────────────
+  // ─── Step 3: Components fetch — null-safe ───────────────────────────
   const [primaryComponents, additionalComponents] = await Promise.all([
-    FeeStructureComponent.find({ feeStructureId: primaryStructure._id })
-      .sort({ displayOrder: 1 }).lean(),
+    primaryStructure // ✅ null check
+      ? FeeStructureComponent.find({ feeStructureId: primaryStructure._id })
+          .sort({ displayOrder: 1 })
+          .lean()
+      : Promise.resolve([]),
     additionalStructures.length > 0
       ? FeeStructureComponent.find({
-          feeStructureId: { $in: additionalStructures.map(s => s._id) },
-        }).sort({ displayOrder: 1 }).lean()
+          feeStructureId: { $in: additionalStructures.map((s) => s._id) },
+        })
+          .sort({ displayOrder: 1 })
+          .lean()
       : Promise.resolve([]),
   ]);
 
   // ─── Step 4: Merge ───────────────────────────────────────────────────
   const seen = new Set();
-  const mergedComponents = [...primaryComponents, ...additionalComponents].filter(comp => {
+  const mergedComponents = [
+    ...primaryComponents,
+    ...additionalComponents,
+  ].filter((comp) => {
     const key = String(comp.feeComponentId);
     if (seen.has(key)) return false;
     seen.add(key);
@@ -672,20 +688,26 @@ export async function assignFeesToNewStudent({ student, classItem, academicSessi
   });
 
   if (mergedComponents.length === 0) {
-    console.warn(`[assignFees] No components found. Student ${student.studentId} skipped.`);
+    console.warn(
+      `[assignFees] No components found. Student ${student.studentId} skipped.`,
+    );
     return null;
   }
 
-  // ─── Step 5-6: Amounts calculate ─────────────────────────────────────
+  // ─── Step 5-6: Amounts calculate ────────────────────────────────────
   const lastYearBalance = Number(student.lastYearBalance || 0);
-  const baseAmount      = mergedComponents.reduce((sum, c) => sum + Number(c.amount || 0), 0);
-  const grossAmount     = baseAmount + lastYearBalance;
+  const baseAmount = mergedComponents.reduce(
+    (sum, c) => sum + Number(c.amount || 0),
+    0,
+  );
+  const grossAmount = baseAmount + lastYearBalance;
 
   let discountAmount = 0;
   for (const discount of activeDiscounts) {
-    let computed = discount.discountType === 'PERCENTAGE'
-      ? Math.round((discount.value / 100) * grossAmount)
-      : discount.value;
+    let computed =
+      discount.discountType === "PERCENTAGE"
+        ? Math.round((discount.value / 100) * grossAmount)
+        : discount.value;
     if (discount.maxDiscountAmount && computed > discount.maxDiscountAmount) {
       computed = discount.maxDiscountAmount;
     }
@@ -696,93 +718,104 @@ export async function assignFeesToNewStudent({ student, classItem, academicSessi
   const netAmount = grossAmount - discountAmount;
   const amountDue = netAmount;
 
-  // ─── Step 7: CLASS assignment upsert ─────────────────────────────────
+  // ─── Step 7: Assignment upsert ───────────────────────────────────────
+  const primaryStr = primaryStructure ?? additionalStructures[0]; // ✅ fallback
+
   const assignment = await StudentFeeAssignment.findOneAndUpdate(
     {
-      studentId:         student._id,
+      studentId: student._id,
       academicSessionId: academicSession._id,
-      feeStructureId:    primaryStructure._id,
+      feeStructureId: primaryStr._id,
     },
     {
       $set: {
-        academicSessionId:        academicSession._id,
-        studentId:                student._id,
-        classId:                  classItem._id,
-        feeStructureId:           primaryStructure._id,
-        additionalFeeStructureIds: additionalStructures.map(s => s._id),
-        assignmentSource:         'CLASS_STRUCTURE',
-        assignedOn:               new Date(),
-        dueDate:                  primaryStructure.dueDate ?? daysFromNow(15),
+        academicSessionId: academicSession._id,
+        studentId: student._id,
+        classId: classItem._id,
+        feeStructureId: primaryStr._id,
+        additionalFeeStructureIds: primaryStructure
+          ? additionalStructures.map((s) => s._id)
+          : additionalStructures.slice(1).map((s) => s._id),
+        assignmentSource: primaryStructure
+          ? "CLASS_STRUCTURE"
+          : "STUDENT_STRUCTURE", // ✅
+        assignedOn: new Date(),
+        dueDate: primaryStr.dueDate ?? daysFromNow(15),
         lastYearBalance,
         grossAmount,
         discountAmount,
-        fineAmount:               0,
+        fineAmount: 0,
         netAmount,
-        amountPaid:               0,
+        amountPaid: 0,
         amountDue,
-        paymentProgressPercent:   0,
-        status:                   assignmentStatuses.PENDING,
-        lastPaymentDate:          null,
+        paymentProgressPercent: 0,
+        status: assignmentStatuses.PENDING,
+        lastPaymentDate: null,
       },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, new: true, setDefaultsOnInsert: true },
   );
 
-  // ─── Step 8: Components recreate ─────────────────────────────────────
-  await StudentFeeAssignmentComponent.deleteMany({ assignmentId: assignment._id });
+  // ─── Step 8: Components recreate ────────────────────────────────────
+  await StudentFeeAssignmentComponent.deleteMany({
+    assignmentId: assignment._id,
+  });
 
   const componentDocs = mergedComponents.map((comp, idx) => {
-    const compBase     = Number(comp.amount || 0);
-    const compDiscount = grossAmount > 0
-      ? Math.round((compBase / grossAmount) * discountAmount)
-      : 0;
+    const compBase = Number(comp.amount || 0);
+    const compDiscount =
+      grossAmount > 0
+        ? Math.round((compBase / grossAmount) * discountAmount)
+        : 0;
     const compNet = compBase - compDiscount;
     return {
-      assignmentId:   assignment._id,
+      assignmentId: assignment._id,
       feeComponentId: comp.feeComponentId,
-      componentName:  comp.componentName,
-      baseAmount:     compBase,
+      componentName: comp.componentName,
+      baseAmount: compBase,
       discountAmount: compDiscount,
-      fineAmount:     0,
-      netAmount:      compNet,
-      amountPaid:     0,
-      amountDue:      compNet,
-      status:         assignmentStatuses.PENDING,
-      displayOrder:   comp.displayOrder ?? idx + 1,
+      fineAmount: 0,
+      netAmount: compNet,
+      amountPaid: 0,
+      amountDue: compNet,
+      status: assignmentStatuses.PENDING,
+      displayOrder: comp.displayOrder ?? idx + 1,
     };
   });
 
-  const components = await StudentFeeAssignmentComponent.insertMany(componentDocs);
+  const components =
+    await StudentFeeAssignmentComponent.insertMany(componentDocs);
 
-  // ─── Step 9: Discount audit trail ────────────────────────────────────
+  // ─── Step 9: Discount audit trail ───────────────────────────────────
   if (activeDiscounts.length > 0) {
     const discountApplications = [];
     for (const discount of activeDiscounts) {
       const alreadyApplied = await StudentDiscountApplication.findOne({
-        assignmentId:   assignment._id,
-        discountId:     discount._id,
+        assignmentId: assignment._id,
+        discountId: discount._id,
         feeComponentId: null,
       });
       if (alreadyApplied) continue;
 
-      let applied = discount.discountType === 'PERCENTAGE'
-        ? Math.round((discount.value / 100) * grossAmount)
-        : discount.value;
+      let applied =
+        discount.discountType === "PERCENTAGE"
+          ? Math.round((discount.value / 100) * grossAmount)
+          : discount.value;
       if (discount.maxDiscountAmount && applied > discount.maxDiscountAmount) {
         applied = discount.maxDiscountAmount;
       }
 
       discountApplications.push({
         academicSessionId: academicSession._id,
-        studentId:         student._id,
-        assignmentId:      assignment._id,
-        discountId:        discount._id,
-        feeComponentId:    null,
-        appliedScope:      'ASSIGNMENT',
-        discountAmount:    applied,
-        appliedOn:         new Date(),
-        remarks:           'Auto-applied on student creation',
-        createdBy:         discount.createdBy,
+        studentId: student._id,
+        assignmentId: assignment._id,
+        discountId: discount._id,
+        feeComponentId: null,
+        appliedScope: "ASSIGNMENT",
+        discountAmount: applied,
+        appliedOn: new Date(),
+        remarks: "Auto-applied on student creation",
+        createdBy: discount.createdBy,
       });
     }
     if (discountApplications.length > 0) {
@@ -792,7 +825,7 @@ export async function assignFeesToNewStudent({ student, classItem, academicSessi
 
   console.info(
     `[assignFees] ✅ ${student.studentId} | components: ${components.length} | ` +
-    `gross ₹${grossAmount} | net ₹${netAmount}`
+      `gross ₹${grossAmount} | net ₹${netAmount}`,
   );
 
   return { assignment, components };
@@ -801,7 +834,7 @@ export async function assignFeesToNewStudent({ student, classItem, academicSessi
 export async function assignStudentSpecificFeeStructure({
   student,
   classItem,
-  feeStructure,       // STUDENT-type FeeStructure (already fetched)
+  feeStructure, // STUDENT-type FeeStructure (already fetched)
   academicSession,
 }) {
   // Step 1: Components fetch karo
@@ -814,7 +847,7 @@ export async function assignStudentSpecificFeeStructure({
   if (structureComponents.length === 0) {
     console.warn(
       `[assignStudentFee] No components for structure "${feeStructure.code}". ` +
-        `Student ${student.studentId} skipped.`
+        `Student ${student.studentId} skipped.`,
     );
     return null;
   }
@@ -823,23 +856,23 @@ export async function assignStudentSpecificFeeStructure({
   const activeDiscounts = await getActiveDiscountsForStudent(
     academicSession._id,
     classItem._id,
-    student._id
+    student._id,
   );
 
   // Step 3: Amounts calculate karo
   const lastYearBalance = Number(student.lastYearBalance || 0);
   const baseAmount = structureComponents.reduce(
     (sum, c) => sum + Number(c.amount || 0),
-    0
+    0,
   );
   const grossAmount = baseAmount + lastYearBalance;
 
   let discountAmount = 0;
   for (const discount of activeDiscounts) {
     let computed = 0;
-    if (discount.discountType === 'PERCENTAGE') {
+    if (discount.discountType === "PERCENTAGE") {
       computed = Math.round((discount.value / 100) * grossAmount);
-    } else if (discount.discountType === 'FLAT') {
+    } else if (discount.discountType === "FLAT") {
       computed = discount.value;
     }
     if (discount.maxDiscountAmount && computed > discount.maxDiscountAmount) {
@@ -855,60 +888,64 @@ export async function assignStudentSpecificFeeStructure({
   // Step 4: Upsert StudentFeeAssignment
   const assignment = await StudentFeeAssignment.findOneAndUpdate(
     {
-      studentId:         student._id,
+      studentId: student._id,
       academicSessionId: academicSession._id,
-      feeStructureId:    feeStructure._id,
+      feeStructureId: feeStructure._id,
     },
     {
       $set: {
-        academicSessionId:  academicSession._id,
-        studentId:          student._id,
-        classId:            classItem._id,
-        feeStructureId:     feeStructure._id,
-        assignmentSource:   'STUDENT_STRUCTURE',  // ← STUDENT source
-        assignedOn:         new Date(),
-        dueDate:            feeStructure.dueDate ?? daysFromNow(15),
+        academicSessionId: academicSession._id,
+        studentId: student._id,
+        classId: classItem._id,
+        feeStructureId: feeStructure._id,
+        assignmentSource: "STUDENT_STRUCTURE", // ← STUDENT source
+        assignedOn: new Date(),
+        dueDate: feeStructure.dueDate ?? daysFromNow(15),
         lastYearBalance,
         grossAmount,
         discountAmount,
-        fineAmount:         0,
+        fineAmount: 0,
         netAmount,
-        amountPaid:         0,
+        amountPaid: 0,
         amountDue,
         paymentProgressPercent: 0,
-        status:             assignmentStatuses.PENDING,
-        lastPaymentDate:    null,
+        status: assignmentStatuses.PENDING,
+        lastPaymentDate: null,
       },
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, new: true, setDefaultsOnInsert: true },
   );
 
   // Step 5: Components delete + re-create (idempotent)
-  await StudentFeeAssignmentComponent.deleteMany({ assignmentId: assignment._id });
+  await StudentFeeAssignmentComponent.deleteMany({
+    assignmentId: assignment._id,
+  });
 
   const componentDocs = structureComponents.map((comp, idx) => {
-    const compBase     = Number(comp.amount || 0);
-    const compDiscount = grossAmount > 0
-      ? Math.round((compBase / grossAmount) * discountAmount)
-      : 0;
+    const compBase = Number(comp.amount || 0);
+    const compDiscount =
+      grossAmount > 0
+        ? Math.round((compBase / grossAmount) * discountAmount)
+        : 0;
     const compNet = compBase - compDiscount;
 
     return {
-      assignmentId:   assignment._id,
+      assignmentId: assignment._id,
       feeComponentId: comp.feeComponentId,
-      componentName:  comp.componentName,
-      baseAmount:     compBase,
+      componentName: comp.componentName,
+      baseAmount: compBase,
       discountAmount: compDiscount,
-      fineAmount:     0,
-      netAmount:      compNet,
-      amountPaid:     0,
-      amountDue:      compNet,
-      status:         assignmentStatuses.PENDING,
-      displayOrder:   comp.displayOrder ?? idx + 1,
+      fineAmount: 0,
+      netAmount: compNet,
+      amountPaid: 0,
+      amountDue: compNet,
+      status: assignmentStatuses.PENDING,
+      displayOrder: comp.displayOrder ?? idx + 1,
     };
   });
 
-  const components = await StudentFeeAssignmentComponent.insertMany(componentDocs);
+  const components =
+    await StudentFeeAssignmentComponent.insertMany(componentDocs);
 
   // Step 6: Discount audit trail
   if (activeDiscounts.length > 0) {
@@ -916,17 +953,17 @@ export async function assignStudentSpecificFeeStructure({
 
     for (const discount of activeDiscounts) {
       const alreadyApplied = await StudentDiscountApplication.findOne({
-        assignmentId:   assignment._id,
-        discountId:     discount._id,
+        assignmentId: assignment._id,
+        discountId: discount._id,
         feeComponentId: null,
       });
 
       if (alreadyApplied) continue;
 
       let applied = 0;
-      if (discount.discountType === 'PERCENTAGE') {
+      if (discount.discountType === "PERCENTAGE") {
         applied = Math.round((discount.value / 100) * grossAmount);
-      } else if (discount.discountType === 'FLAT') {
+      } else if (discount.discountType === "FLAT") {
         applied = discount.value;
       }
       if (discount.maxDiscountAmount && applied > discount.maxDiscountAmount) {
@@ -935,15 +972,15 @@ export async function assignStudentSpecificFeeStructure({
 
       discountApplications.push({
         academicSessionId: academicSession._id,
-        studentId:         student._id,
-        assignmentId:      assignment._id,
-        discountId:        discount._id,
-        feeComponentId:    null,
-        appliedScope:      'ASSIGNMENT',
-        discountAmount:    applied,
-        appliedOn:         new Date(),
-        remarks:           'Auto-applied on STUDENT fee structure creation',
-        createdBy:         discount.createdBy,
+        studentId: student._id,
+        assignmentId: assignment._id,
+        discountId: discount._id,
+        feeComponentId: null,
+        appliedScope: "ASSIGNMENT",
+        discountAmount: applied,
+        appliedOn: new Date(),
+        remarks: "Auto-applied on STUDENT fee structure creation",
+        createdBy: discount.createdBy,
       });
     }
 
@@ -955,38 +992,36 @@ export async function assignStudentSpecificFeeStructure({
   console.info(
     `[assignStudentFee] ✅ ${student.studentId} — ` +
       `${components.length} components | ` +
-      `gross ₹${grossAmount.toLocaleString('en-IN')} | ` +
-      `net ₹${netAmount.toLocaleString('en-IN')}`
+      `gross ₹${grossAmount.toLocaleString("en-IN")} | ` +
+      `net ₹${netAmount.toLocaleString("en-IN")}`,
   );
 
   return { assignment, components };
 }
 
-export async function handleFeeReassignmentOnStudentUpdate(oldStudent, updatedStudent, payload) {
+export async function handleFeeReassignmentOnStudentUpdate(
+  oldStudent,
+  updatedStudent,
+  payload,
+) {
+  const classChanged =
+    payload.classId &&
+    String(oldStudent.classId?._id ?? oldStudent.classId) !==
+      String(updatedStudent.classId?._id ?? updatedStudent.classId);
 
-    console.log('=== handleFeeReassignment called ===');
-  console.log('payload.lastYearBalance:', payload.lastYearBalance);
-  console.log('oldStudent.lastYearBalance:', oldStudent.lastYearBalance);
-  console.log('updatedStudent.lastYearBalance:', updatedStudent.lastYearBalance);
-  console.log('oldStudent._id:', oldStudent._id);
-  console.log('updatedStudent._id:', updatedStudent._id);
+  const sessionChanged =
+    payload.academicSessionId &&
+    String(
+      oldStudent.academicSessionId?._id ?? oldStudent.academicSessionId,
+    ) !==
+      String(
+        updatedStudent.academicSessionId?._id ??
+          updatedStudent.academicSessionId,
+      );
 
-
-
-
-
-  const classChanged = payload.classId &&
-    String(oldStudent.classId?._id ?? oldStudent.classId) !== 
-    String(updatedStudent.classId?._id ?? updatedStudent.classId);
-
-  const sessionChanged = payload.academicSessionId &&
-    String(oldStudent.academicSessionId?._id ?? oldStudent.academicSessionId) !== 
-    String(updatedStudent.academicSessionId?._id ?? updatedStudent.academicSessionId);
-
-  const balanceChanged = payload.lastYearBalance !== undefined &&
+  const balanceChanged =
+    payload.lastYearBalance !== undefined &&
     Number(payload.lastYearBalance) !== Number(oldStudent.lastYearBalance);
-
-      console.log('balanceChanged:', balanceChanged);
 
   // Kuch relevant change nahi hua toh return
   if (!classChanged && !sessionChanged && !balanceChanged) return;
@@ -997,25 +1032,29 @@ export async function handleFeeReassignmentOnStudentUpdate(oldStudent, updatedSt
 
   const academicSession = await getAcademicSessionById(academicSessionId);
   if (!academicSession) {
-    throw new AppError('Academic session not found', StatusCodes.BAD_REQUEST);
+    throw new AppError("Academic session not found", StatusCodes.BAD_REQUEST);
   }
 
   // ── Balance change — sirf recalculate karo, cancel mat karo ──
   if (balanceChanged && !classChanged && !sessionChanged) {
     const activeAssignments = await StudentFeeAssignment.find({
-  studentId:         new mongoose.Types.ObjectId(String(updatedStudent._id)),
-  academicSessionId: new mongoose.Types.ObjectId(String(academicSession._id)),
-  status:            { $nin: ["PAID", "CANCELLED"] },
-}).lean();
+      studentId: new mongoose.Types.ObjectId(String(updatedStudent._id)),
+      academicSessionId: new mongoose.Types.ObjectId(
+        String(academicSession._id),
+      ),
+      status: { $nin: ["PAID", "CANCELLED"] },
+    }).lean();
 
     if (activeAssignments.length === 0) {
-      console.info('[feeReassign] No active assignments to recalculate for balance change');
+      console.info(
+        "[feeReassign] No active assignments to recalculate for balance change",
+      );
       return;
     }
 
     for (const assignment of activeAssignments) {
       const structureComponents = await getFeeStructureComponentsByStructureId(
-        assignment.feeStructureId
+        assignment.feeStructureId,
       );
 
       if (!structureComponents?.length) continue;
@@ -1023,7 +1062,8 @@ export async function handleFeeReassignmentOnStudentUpdate(oldStudent, updatedSt
       // lastYearBalance updated student se lo
       const lastYearBalance = Number(updatedStudent.lastYearBalance || 0);
       const baseAmount = structureComponents.reduce(
-        (sum, c) => sum + Number(c.amount ?? c.baseAmount ?? 0), 0
+        (sum, c) => sum + Number(c.amount ?? c.baseAmount ?? 0),
+        0,
       );
       const grossAmount = baseAmount + lastYearBalance;
 
@@ -1032,36 +1072,48 @@ export async function handleFeeReassignmentOnStudentUpdate(oldStudent, updatedSt
       }).lean();
 
       const discountAmount = Math.min(
-        existingApplications.reduce((sum, a) => sum + Number(a.discountAmount || 0), 0),
-        grossAmount
+        existingApplications.reduce(
+          (sum, a) => sum + Number(a.discountAmount || 0),
+          0,
+        ),
+        grossAmount,
       );
 
       const netAmount = grossAmount - discountAmount;
-      const amountDue = Math.max(0, netAmount - Number(assignment.amountPaid || 0));
+      const amountDue = Math.max(
+        0,
+        netAmount - Number(assignment.amountPaid || 0),
+      );
 
       // Components recreate
-      await StudentFeeAssignmentComponent.deleteMany({ assignmentId: assignment._id });
+      await StudentFeeAssignmentComponent.deleteMany({
+        assignmentId: assignment._id,
+      });
 
       const componentDocs = structureComponents.map((comp, idx) => {
-        const compBase     = Number(comp.amount ?? comp.baseAmount ?? 0);
-        const compDiscount = grossAmount > 0
-          ? Math.round((compBase / grossAmount) * discountAmount)
-          : 0;
+        const compBase = Number(comp.amount ?? comp.baseAmount ?? 0);
+        const compDiscount =
+          grossAmount > 0
+            ? Math.round((compBase / grossAmount) * discountAmount)
+            : 0;
         const compNet = compBase - compDiscount;
-        const compDue = Math.max(0, compNet - Number(assignment.amountPaid || 0));
+        const compDue = Math.max(
+          0,
+          compNet - Number(assignment.amountPaid || 0),
+        );
 
         return {
-          assignmentId:   assignment._id,
+          assignmentId: assignment._id,
           feeComponentId: comp.feeComponentId?._id ?? comp.feeComponentId,
-          componentName:  comp.componentName,
-          baseAmount:     compBase,
+          componentName: comp.componentName,
+          baseAmount: compBase,
           discountAmount: compDiscount,
-          fineAmount:     0,
-          netAmount:      compNet,
-          amountPaid:     0,
-          amountDue:      compDue,
-          status:         assignmentStatuses.PENDING,
-          displayOrder:   comp.displayOrder ?? idx + 1,
+          fineAmount: 0,
+          netAmount: compNet,
+          amountPaid: 0,
+          amountDue: compDue,
+          status: assignmentStatuses.PENDING,
+          displayOrder: comp.displayOrder ?? idx + 1,
         };
       });
 
@@ -1074,14 +1126,26 @@ export async function handleFeeReassignmentOnStudentUpdate(oldStudent, updatedSt
           netAmount,
           amountDue,
           lastYearBalance,
-          paymentProgressPercent: netAmount > 0
-            ? Number(Math.min(100, (Number(assignment.amountPaid || 0) / netAmount) * 100).toFixed(2))
-            : 100,
-          status: calculateHeaderStatus(amountDue, assignment.amountPaid, assignment.dueDate),
+          paymentProgressPercent:
+            netAmount > 0
+              ? Number(
+                  Math.min(
+                    100,
+                    (Number(assignment.amountPaid || 0) / netAmount) * 100,
+                  ).toFixed(2),
+                )
+              : 100,
+          status: calculateHeaderStatus(
+            amountDue,
+            assignment.amountPaid,
+            assignment.dueDate,
+          ),
         },
       });
 
-      console.info(`[feeReassign] ✅ Balance recalculated for assignment ${assignment._id} — gross: ${grossAmount}`);
+      console.info(
+        `[feeReassign] ✅ Balance recalculated for assignment ${assignment._id} — gross: ${grossAmount}`,
+      );
     }
 
     return; // balance change handle ho gaya
@@ -1089,64 +1153,77 @@ export async function handleFeeReassignmentOnStudentUpdate(oldStudent, updatedSt
 
   // ── Class/Session change — full cancel + reassign ─────────────
   const allOldAssignments = await StudentFeeAssignment.find({
-  studentId:         new mongoose.Types.ObjectId(String(oldStudent._id)),
-  academicSessionId: new mongoose.Types.ObjectId(
-    String(oldStudent.academicSessionId?._id ?? oldStudent.academicSessionId)
-  ),
-}).lean();
+    studentId: new mongoose.Types.ObjectId(String(oldStudent._id)),
+    academicSessionId: new mongoose.Types.ObjectId(
+      String(oldStudent.academicSessionId?._id ?? oldStudent.academicSessionId),
+    ),
+  }).lean();
 
   if (allOldAssignments.length > 0) {
     const nonPaidIds = allOldAssignments
-      .filter((a) => a.status !== 'PAID')
+      .filter((a) => a.status !== "PAID")
       .map((a) => a._id);
 
     if (nonPaidIds.length > 0) {
       await StudentFeeAssignment.updateMany(
         { _id: { $in: nonPaidIds } },
-        { $set: { status: assignmentStatuses.CANCELLED } }
+        { $set: { status: assignmentStatuses.CANCELLED } },
       );
-      await StudentFeeAssignmentComponent.deleteMany({ assignmentId: { $in: nonPaidIds } });
-      await StudentDiscountApplication.deleteMany({ assignmentId: { $in: nonPaidIds } });
+      await StudentFeeAssignmentComponent.deleteMany({
+        assignmentId: { $in: nonPaidIds },
+      });
+      await StudentDiscountApplication.deleteMany({
+        assignmentId: { $in: nonPaidIds },
+      });
 
-      console.info(`[feeReassign] Cleaned ${nonPaidIds.length} old assignments`);
+      console.info(
+        `[feeReassign] Cleaned ${nonPaidIds.length} old assignments`,
+      );
     }
   }
 
-  const newClassId = updatedStudent.classId?._id?.toString() ?? String(updatedStudent.classId);
-  const classItem  = await getClassById(newClassId);
+  const newClassId =
+    updatedStudent.classId?._id?.toString() ?? String(updatedStudent.classId);
+  const classItem = await getClassById(newClassId);
 
   if (!classItem) {
-    console.warn(`[feeReassign] Class not found for student ${updatedStudent.studentId}`);
+    console.warn(
+      `[feeReassign] Class not found for student ${updatedStudent.studentId}`,
+    );
     return;
   }
 
-  await assignFeesToNewStudent({ student: updatedStudent, classItem, academicSession });
+  await assignFeesToNewStudent({
+    student: updatedStudent,
+    classItem,
+    academicSession,
+  });
 
-  console.info(`[feeReassign] ✅ Reassigned fees for student ${updatedStudent.studentId} → ${classItem.name}`);
+  console.info(
+    `[feeReassign] ✅ Reassigned fees for student ${updatedStudent.studentId} → ${classItem.name}`,
+  );
 }
-
 
 /**
  * Called by deleteStudent cascade — cleans all assignments + their components.
  * Returns the list of deleted assignment IDs (for downstream use if needed).
  */
 export async function deleteAssignmentsByStudentId(studentId, session) {
-  const assignments = await StudentFeeAssignment.find(
-    { studentId },
-    { _id: 1 }
-  ).lean().session(session);
+  const assignments = await StudentFeeAssignment.find({ studentId }, { _id: 1 })
+    .lean()
+    .session(session);
 
   const assignmentIds = assignments.map((a) => a._id);
 
   if (assignmentIds.length > 0) {
     await StudentFeeAssignmentComponent.deleteMany(
       { assignmentId: { $in: assignmentIds } },
-      { session }
+      { session },
     );
 
     await StudentFeeAssignment.deleteMany(
       { _id: { $in: assignmentIds } },
-      { session }
+      { session },
     );
   }
 

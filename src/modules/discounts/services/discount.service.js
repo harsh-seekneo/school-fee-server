@@ -201,7 +201,7 @@ async function autoApplyDiscountToExistingAssignments(discount, authUser) {
     }).lean();
   }
 
-  console.log(discount)
+  
 
   // STUDENT discount — sirf us student ka assignment
   if (discount.targetType === discountTargetTypes.STUDENT) {

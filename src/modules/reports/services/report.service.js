@@ -173,7 +173,7 @@ export async function getDashboardSummary(query) {
     getPendingFeesReport(assignmentFilter, 5)
   ]);
 
-   console.log(recentTransactionsRaw) 
+   
 
   const recentTransactions = recentTransactionsRaw.map((item) => ({
     id: item.id,

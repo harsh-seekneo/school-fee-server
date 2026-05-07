@@ -150,7 +150,7 @@ export async function getFeeStructures({ filter, sort, skip, limit }) {
 
   const result = await FeeStructure.aggregate(pipeline);
 
-  console.log(result[0].items.length);
+  
 
   return {
     items: result[0]?.items || [],
@@ -163,7 +163,7 @@ export async function updateFeeStructureById(
   payload,
   options = {},
 ) {
-  console.log(payload);
+  
   return FeeStructure.findByIdAndUpdate(feeStructureId, payload, {
     new: true,
     runValidators: true,

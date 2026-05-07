@@ -91,7 +91,6 @@ async function validateRelations(payload) {
 async function buildSectionsWithComponents(sectionsData) {
   const sections = [];
 
-  console.log('Building sections with components:', JSON.stringify(sectionsData, null, 2));
   for (const [sectionIndex, section] of sectionsData?.entries()) {
     const builtComponents = [];
 
@@ -235,8 +234,7 @@ async function handleFeeStructureUpdateImpact({
       const removedIds = oldIds.filter((id) => !newIds.includes(id));
       const addedIds   = newIds.filter((id) => !oldIds.includes(id));
 
-      console.log('Removed student IDs:', removedIds);
-      console.log('Added student IDs:', addedIds);
+    
 
       // Removed students → cancel
       if (removedIds.length) {
@@ -328,7 +326,6 @@ async function recalculateAssignmentFromStructure({
     assignmentId: assignment._id,
   }).lean();
 
-  console.log('[recalc] discount applications found:', existingApplications.length);
 
   const lastYearBalance = Number(assignment.lastYearBalance) || 0;
 
@@ -344,8 +341,6 @@ async function recalculateAssignmentFromStructure({
 
   const netAmount = grossAmount - discountAmount;
   const amountDue = Math.max(0, netAmount - Number(assignment.amountPaid || 0));
-
-  console.log('[recalc] gross:', grossAmount, '| discount:', discountAmount, '| net:', netAmount, '| due:', amountDue);
 
   // Components recreate
   await StudentFeeAssignmentComponent.deleteMany({ assignmentId: assignment._id });
@@ -392,7 +387,7 @@ async function recalculateAssignmentFromStructure({
     }
   );
 
-  console.log(`[recalc] ✅ Done — assignment ${assignment._id}`);
+  // console.log(`[recalc] ✅ Done — assignment ${assignment._id}`);
 }
 
 export async function createFeeStructure(payload, authUser) {
@@ -597,7 +592,6 @@ export async function updateFeeStructure(feeStructureId, payload, authUser) {
     throw new AppError('Fee structure not found', StatusCodes.NOT_FOUND);
   }
 
-  console.log('Existing fee structure:', existingFeeStructure);
   // ── 2. Validate relations ─────────────────────────────────────
   const mergedPayload = {
     academicSessionId: existingFeeStructure.academicSessionId?._id?.toString()
