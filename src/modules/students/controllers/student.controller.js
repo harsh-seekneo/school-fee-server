@@ -10,7 +10,8 @@ import {
   updateStudent,
   deleteStudent,
   getStudentDetails,
-  getNextStudentIdPreview
+  getNextStudentIdPreview,
+  getAdmissionYears
 } from '../services/student.service.js';
 import ClassModel from '../../classes/models/class.model.js';
 
@@ -104,4 +105,9 @@ export const deleteStudentHandler = asyncHandler(async (req, res) => {
   const student = await deleteStudent(req.params.studentId);
 
   return sendSuccess(res, student, 'Student deleted successfully');
+});
+
+export const getAdmissionYearsHandler = asyncHandler(async (req, res) => {
+  const years = await getAdmissionYears();
+  return sendSuccess(res, years, 'Admission years fetched successfully');
 });

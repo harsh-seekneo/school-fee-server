@@ -356,3 +356,78 @@ export async function getHighestSequenceForClass(prefix) {
 
   return result?.sequenceNumber || 0
 }
+
+
+export async function getStudentIdsByFilter({
+  search        = '',
+  classId       = '',
+  transport     = '',
+  gender        = '',
+  batch         = '',
+  academicSessionId = '',
+  admissionYear = '', 
+  excludedStudentIds = [],
+} = {}) {
+  const filter = { isActive: true };
+
+  if (academicSessionId) filter.academicSessionId = academicSessionId;
+  if (classId)           filter.classId           = classId;
+  if (transport)         filter.transportRouteCode = transport;
+  if (gender)            filter.gender             = gender;
+  if (batch)             filter.batch              = batch;
+   if (admissionYear) {
+    const year = parseInt(admissionYear, 10);
+    if (!isNaN(year)) {
+      filter.admissionDate = {
+        $gte: new Date(`${year}-01-01T00:00:00.000Z`),
+        $lte: new Date(`${year}-12-31T23:59:59.999Z`),
+      };
+    }
+  }
+
+  if (search && search.trim()) {
+    const searchRegex = new RegExp(escapeRegex(search.trim()), 'i');
+    filter.$or = [
+      { fullName:      searchRegex },
+      { studentId:     searchRegex },
+      { rollNumber:    searchRegex },
+      { parentName:    searchRegex },
+      { parentContact: searchRegex },
+    ];
+  }
+
+  // Excluded IDs hain to unhe skip karo
+  if (excludedStudentIds.length > 0) {
+    filter._id = { $nin: excludedStudentIds };
+  }
+
+  const students = await Student.find(filter).select('_id').lean();
+  return students.map((s) => s._id);
+}
+
+export async function getDistinctAdmissionYears() {
+  const results = await Student.aggregate([
+    {
+      $match: {
+        admissionDate: { $ne: null },
+        isActive: true,
+      },
+    },
+    {
+      $group: {
+        _id: { $year: '$admissionDate' },
+      },
+    },
+    {
+      $sort: { _id: -1 }, // latest year pehle
+    },
+    {
+      $project: {
+        _id: 0,
+        year: '$_id',
+      },
+    },
+  ]);
+
+  return results.map((r) => r.year);
+}

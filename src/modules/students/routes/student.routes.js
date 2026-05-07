@@ -12,7 +12,8 @@ import {
   updateStudentHandler,
   deleteStudentHandler,
   getStudentDetailsHandler,
-  getNextStudentIdHandler
+  getNextStudentIdHandler,
+  getAdmissionYearsHandler
 } from '../controllers/student.controller.js';
 
 import {
@@ -40,6 +41,12 @@ router.get(
   listStudentsValidator,
   validateMiddleware,
   getStudentsHandler
+);
+
+router.get(
+  '/admission-years',
+  authorizeMiddleware([permissions.students.read]),
+  getAdmissionYearsHandler
 );
 
 router.get(
@@ -79,5 +86,7 @@ router.delete(
   validateMiddleware,
   deleteStudentHandler
 );
+
+
 
 export default router;

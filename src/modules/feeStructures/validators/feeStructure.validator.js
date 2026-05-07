@@ -5,46 +5,105 @@ import {
   feeStructureStatuses
 } from '../../../common/constants/enum.constants.js';
 
+
 export const createFeeStructureValidator = [
+  // ── applicabilityType ────────────────────────────────────────────────────
   body('applicabilityType')
     .notEmpty().withMessage('applicabilityType is required')
     .isIn(Object.values(feeStructureApplicabilityTypes))
     .withMessage('invalid applicabilityType'),
 
-  // ✅ CLASS BASED
+  // ── CLASS based ──────────────────────────────────────────────────────────
   body('classId')
     .if(body('applicabilityType').equals('CLASS'))
     .notEmpty().withMessage('classId is required for CLASS applicability')
     .isMongoId().withMessage('invalid classId'),
 
-  // optional otherwise
   body('classId')
     .optional({ nullable: true })
     .isMongoId().withMessage('invalid classId'),
 
-  // ✅ STUDENT BASED (NEW FIELD)
-  body('studentIds')
-    .if(body('applicabilityType').equals('STUDENT'))
-    .notEmpty().withMessage('studentIds is required for STUDENT applicability')
-    .isArray({ min: 1 }).withMessage('studentIds must be a non-empty array'),
+  // ── STUDENT based — studentSelection object ──────────────────────────────
 
-  body('studentIds.*')
+  // studentSelection required hai jab applicabilityType === STUDENT
+  body('studentSelection')
     .if(body('applicabilityType').equals('STUDENT'))
-    .isMongoId().withMessage('invalid studentId in studentIds'),
+    .notEmpty().withMessage('studentSelection is required for STUDENT applicability')
+    .isObject().withMessage('studentSelection must be an object'),
 
-  // optional otherwise
-  body('studentIds')
+  // mode — IDS ya FILTER
+  body('studentSelection.mode')
+    .if(body('applicabilityType').equals('STUDENT'))
+    .notEmpty().withMessage('studentSelection.mode is required')
+    .isIn(['IDS', 'FILTER']).withMessage('studentSelection.mode must be IDS or FILTER'),
+
+  // IDS mode — studentIds array required
+  body('studentSelection.studentIds')
+    .if((value, { req }) =>
+      req.body.applicabilityType === 'STUDENT' &&
+      req.body.studentSelection?.mode === 'IDS'
+    )
+    .notEmpty().withMessage('studentSelection.studentIds is required for IDS mode')
+    .isArray({ min: 1 }).withMessage('studentSelection.studentIds must be a non-empty array'),
+
+  body('studentSelection.studentIds.*')
+    .if((value, { req }) =>
+      req.body.applicabilityType === 'STUDENT' &&
+      req.body.studentSelection?.mode === 'IDS'
+    )
+    .isMongoId().withMessage('invalid studentId in studentSelection.studentIds'),
+
+  // FILTER mode — filters object required
+  body('studentSelection.filters')
+    .if((value, { req }) =>
+      req.body.applicabilityType === 'STUDENT' &&
+      req.body.studentSelection?.mode === 'FILTER'
+    )
+    .notEmpty().withMessage('studentSelection.filters is required for FILTER mode')
+    .isObject().withMessage('studentSelection.filters must be an object'),
+
+  // filters fields — sab optional strings
+  body('studentSelection.filters.search')
     .optional({ nullable: true })
-    .isArray().withMessage('studentIds must be array'),
+    .isString().withMessage('filters.search must be a string'),
 
-  // ❌ REMOVE OLD FIELD COMPLETELY
-  // body('studentId') ❌
+  body('studentSelection.filters.classId')
+    .optional({ nullable: true })
+    .isString().withMessage('filters.classId must be a string'),
 
+  body('studentSelection.filters.transport')
+    .optional({ nullable: true })
+    .isString().withMessage('filters.transport must be a string'),
+
+  body('studentSelection.filters.gender')
+    .optional({ nullable: true })
+    .isString().withMessage('filters.gender must be a string'),
+
+  body('studentSelection.filters.batch')
+    .optional({ nullable: true })
+    .isString().withMessage('filters.batch must be a string'),
+
+  // excludedStudentIds — optional array of MongoIds
+  body('studentSelection.excludedStudentIds')
+    .optional({ nullable: true })
+    .isArray().withMessage('studentSelection.excludedStudentIds must be an array'),
+
+  body('studentSelection.excludedStudentIds.*')
+    .optional()
+    .isMongoId().withMessage('invalid id in studentSelection.excludedStudentIds'),
+
+  // selectedCount — optional info field (just for logging/reference)
+  body('studentSelection.selectedCount')
+    .optional({ nullable: true })
+    .isInt({ min: 1 }).withMessage('studentSelection.selectedCount must be >= 1'),
+
+  // ── frequency ────────────────────────────────────────────────────────────
   body('frequency')
     .notEmpty().withMessage('frequency is required')
     .isIn(Object.values(feeStructureFrequencies))
     .withMessage('invalid frequency'),
 
+  // ── installment ──────────────────────────────────────────────────────────
   body('installmentAllowed')
     .optional()
     .isBoolean().withMessage('installmentAllowed must be boolean'),
@@ -53,19 +112,23 @@ export const createFeeStructureValidator = [
     .optional()
     .isInt({ min: 1 }).withMessage('installmentCount must be >= 1'),
 
+  // ── dueDate ──────────────────────────────────────────────────────────────
   body('dueDate')
     .optional({ nullable: true })
     .isISO8601().withMessage('dueDate must be a valid ISO date'),
 
+  // ── status ───────────────────────────────────────────────────────────────
   body('status')
     .optional()
     .isIn(Object.values(feeStructureStatuses))
     .withMessage('invalid status'),
 
+  // ── notes ────────────────────────────────────────────────────────────────
   body('notes')
     .optional()
     .isString().withMessage('notes must be string'),
 
+  // ── components ───────────────────────────────────────────────────────────
   body('components')
     .isArray({ min: 1 }).withMessage('components must be a non-empty array'),
 
@@ -83,9 +146,11 @@ export const createFeeStructureValidator = [
 
   body('components.*.isOptional')
     .optional()
-    .isBoolean().withMessage('isOptional must be boolean')
+    .isBoolean().withMessage('isOptional must be boolean'),
 ];
 
+
+// ── updateFeeStructureValidator — UNTOUCHED ──────────────────────────────────
 export const updateFeeStructureValidator = [
   param('feeStructureId')
     .isMongoId().withMessage('invalid feeStructureId'),
@@ -158,14 +223,18 @@ export const updateFeeStructureValidator = [
 
   body('components.*.isOptional')
     .optional()
-    .isBoolean().withMessage('isOptional must be boolean')
+    .isBoolean().withMessage('isOptional must be boolean'),
 ];
 
+
+// ── feeStructureIdParamValidator — UNTOUCHED ─────────────────────────────────
 export const feeStructureIdParamValidator = [
   param('feeStructureId')
-    .isMongoId().withMessage('invalid feeStructureId')
+    .isMongoId().withMessage('invalid feeStructureId'),
 ];
 
+
+// ── listFeeStructuresValidator — UNTOUCHED ───────────────────────────────────
 export const listFeeStructuresValidator = [
   query('page').optional().isInt({ min: 1 }).withMessage('page must be >= 1'),
   query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('limit must be 1 to 100'),
@@ -180,5 +249,5 @@ export const listFeeStructuresValidator = [
     .isIn(Object.values(feeStructureFrequencies)).withMessage('invalid frequency'),
   query('status')
     .optional()
-    .isIn(Object.values(feeStructureStatuses)).withMessage('invalid status')
+    .isIn(Object.values(feeStructureStatuses)).withMessage('invalid status'),
 ];

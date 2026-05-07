@@ -12,7 +12,7 @@ import {
 
 import { getAcademicSessionById, getCurrentAcademicSession } from '../../academicSessions/repositories/academicSession.repository.js';
 import { getClassById } from '../../classes/repositories/class.repository.js';
-import { getStudentById } from '../../students/repositories/student.repository.js';
+import { getStudentById, getStudentIdsByFilter } from '../../students/repositories/student.repository.js';
 import { getFeeComponentById } from '../../feeComponents/repositories/feeComponent.repository.js';
 import { getFeeStructureComponentsByStructureId } from '../repositories/feeStructureComponent.repository.js';
 
@@ -25,7 +25,7 @@ import {
   deleteFeeStructureById
 } from '../repositories/feeStructure.repository.js';
 import { createFeeStructureComponents, deleteFeeStructureComponentsByStructureId } from '../repositories/feeStructureComponent.repository.js';
-import { assignFeesToNewStudent, assignStudentSpecificFeeStructure } from '../../studentFeeAssignments/services/studentFeeAssignment.service.js';
+import { assignFeesToNewStudent } from '../../studentFeeAssignments/services/studentFeeAssignment.service.js';
 import Student from '../../students/models/student.model.js';
 import FeeComponent from '../../feeComponents/models/feeComponent.model.js';
 import StudentFeeAssignment from '../../studentFeeAssignments/models/studentFeeAssignment.model.js';
@@ -50,6 +50,53 @@ async function validateApplicability(payload) {
       throw new AppError('studentId is required for STUDENT applicability', StatusCodes.BAD_REQUEST);
     }
   }
+}
+
+async function resolveStudentIds(payload, currentSession) {
+  // CLASS type me studentIds irrelevant hain
+  if (payload.applicabilityType !== feeStructureApplicabilityTypes.STUDENT) {
+    return [];
+  }
+
+  const selection = payload.studentSelection;
+
+  // ── Backward compatibility: agar purana format aa gaya (plain studentIds array)
+  if (!selection) {
+    return Array.isArray(payload.studentIds) ? payload.studentIds : [];
+  }
+
+  // ── IDS mode — direct array
+  if (selection.mode === 'IDS') {
+    return Array.isArray(selection.studentIds) ? selection.studentIds : [];
+  }
+
+  // ── FILTER mode — DB se fetch karo
+  if (selection.mode === 'FILTER') {
+  const filters = selection.filters ?? {};
+
+  const ids = await getStudentIdsByFilter({
+    search:             filters.search        ?? '',
+    classId:            filters.classId       ?? '',
+    transport:          filters.transport     ?? '',
+    gender:             filters.gender        ?? '',
+    batch:              filters.batch         ?? '',
+    admissionYear:      filters.admissionYear ?? '',   // ← ADD
+    academicSessionId:  String(currentSession._id),
+    excludedStudentIds: selection.excludedStudentIds ?? [],
+  });
+
+    if (ids.length === 0) {
+      throw new AppError(
+        'No matching students found for the given filters.',
+        StatusCodes.BAD_REQUEST
+      );
+    }
+
+    return ids;
+  }
+
+  // Unknown mode — safe fallback
+  return [];
 }
 
 async function validateRelations(payload) {
@@ -130,7 +177,7 @@ function calculateTotalAmount(sections) {
   }, 0);
 }
 
-async function autoAssignFeeStructureToStudents(feeStructure, academicSession, authUser) {
+async function autoAssignFeeStructureToStudents(feeStructure, academicSession, authUser, resolvedStudentIds = []) {
 
   // CLASS type — us class ke saare active students
   if (feeStructure.applicabilityType === feeStructureApplicabilityTypes.CLASS) {
@@ -160,9 +207,14 @@ async function autoAssignFeeStructureToStudents(feeStructure, academicSession, a
 
   // STUDENT type — sirf woh specific students
    if (feeStructure.applicabilityType === feeStructureApplicabilityTypes.STUDENT) {
-  if (!feeStructure.studentIds?.length) return;
+   if (!resolvedStudentIds.length) {
+      console.info('[autoAssign] No student IDs to assign.');
+      return;
+    }
+    let successCount = 0;
+    let failCount    = 0;
 
-  for (const studentId of feeStructure.studentIds) {
+  for (const studentId of resolvedStudentIds) {
     try {
       const student = await getStudentById(studentId);
       if (!student || !student.isActive) continue;
@@ -409,7 +461,22 @@ export async function createFeeStructure(payload, authUser) {
   const className = classItem?.name ?? '';
   const classCode = classItem?._id ?? '';
 
-  // ── 2. Code + name generate karo ─────────────────────────────
+
+  // ── 2. StudentIds resolve karo (IDS ya FILTER dono handle) ───────────────
+  const resolvedStudentIds = await resolveStudentIds(payload, currentSession);
+
+  // STUDENT type me koi match nahi mila
+  if (
+    payload.applicabilityType === feeStructureApplicabilityTypes.STUDENT &&
+    resolvedStudentIds.length === 0
+  ) {
+    throw new AppError(
+      'At least one student must be selected.',
+      StatusCodes.BAD_REQUEST
+    );
+  }
+
+  // ── 3. Code + name generate karo ─────────────────────────────
   const getRandomString = (length = 5) =>
     Math.random().toString(36).substring(2, 2 + length);
 
@@ -478,7 +545,7 @@ export async function createFeeStructure(payload, authUser) {
     academicSessionId:  currentSession._id,
     applicabilityType:  payload.applicabilityType,
     classId:            payload.classId    || null,
-    studentIds:         payload.studentIds || [],
+    studentIds:         resolvedStudentIds,
     frequency:          payload.frequency,
     installmentAllowed: payload.installmentAllowed ?? false,
     installmentCount:   payload.installmentAllowed ? payload.installmentCount || 1 : 1,
@@ -498,7 +565,7 @@ export async function createFeeStructure(payload, authUser) {
   // ✅ FIX: PARALLEL nahi — pehle components save, PHIR assign
   // ✅ FIX: Status ACTIVE ho tabhi assign karo
   if (feeStructure.status === feeStructureStatuses.ACTIVE) {
-    await autoAssignFeeStructureToStudents(feeStructure, currentSession, authUser);
+    await autoAssignFeeStructureToStudents(feeStructure, currentSession, authUser, resolvedStudentIds);
   } else {
     console.info(`[createFeeStructure] Status is ${feeStructure.status} — auto-assign skipped`);
   }

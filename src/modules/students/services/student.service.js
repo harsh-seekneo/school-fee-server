@@ -31,6 +31,7 @@ import {
   getStudentFeeComponents,
   getHighestSequenceForClass,
   getNextStudentSequenceForClass,
+  getDistinctAdmissionYears,
 } from "../repositories/student.repository.js";
 import { normalizeFeeStatusFilter } from "../validators/student.validator.js";
 import FeeStructure from "../../feeStructures/models/feeStructure.model.js";
@@ -235,6 +236,16 @@ export async function getStudents(query) {
   if (query.profileStatus) {
     filter.profileStatus = query.profileStatus;
   }
+
+  if (query.admissionYear) {
+  const year = parseInt(query.admissionYear, 10);
+  if (!isNaN(year)) {
+    filter.admissionDate = {
+      $gte: new Date(`${year}-01-01T00:00:00.000Z`),
+      $lte: new Date(`${year}-12-31T23:59:59.999Z`),
+    };
+  }
+}
 
   const transportOpted = parseBoolean(query.transportOpted);
   if (typeof transportOpted === "boolean") {
@@ -527,4 +538,9 @@ export async function deleteStudent(studentId) {
   }
 
   return existingStudent;
+}
+
+
+export async function getAdmissionYears() {
+  return await getDistinctAdmissionYears();
 }
