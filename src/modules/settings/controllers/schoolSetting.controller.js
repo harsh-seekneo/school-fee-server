@@ -135,6 +135,7 @@ export const updatePermissionsHandler = asyncHandler(async (req, res) => {
     { permissions: permissionsArray },
     { returnDocument: "after", upsert: true } // ✅ FIXED
   );
+  res.set("Cache-Control", "no-store");
 
   console.log("✅ SAVED IN DB:", updated.permissions);
 

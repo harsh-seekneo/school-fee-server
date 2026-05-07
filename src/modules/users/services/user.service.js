@@ -5,8 +5,9 @@ import { hashPassword } from '../../../common/utils/password.js';
 import userRepository from '../repositories/user.repository.js';
 import roleRepository from '../../roles/repositories/role.repository.js';
 
+
 /**
- * CREATE USER
+ * ================= CREATE USER =================
  */
 async function createUser(payload) {
   const existingUser = await userRepository.getUserByEmail(payload.email);
@@ -26,30 +27,40 @@ async function createUser(payload) {
   return userRepository.createUser({
     fullName: payload.fullName,
     email: payload.email,
-    password: passwordHash, // ✅ FIXED (store correct field)
+    passwordHash,
     roleId: payload.roleId,
     phone: payload.phone || '',
-    isActive: typeof payload.isActive === 'boolean' ? payload.isActive : true
+    isActive:
+      typeof payload.isActive === 'boolean' ? payload.isActive : true,
   });
 }
 
 
 /**
- * GET ALL USERS (IMPORTANT FIX FOR YOUR UI)
+ * ================= GET ALL USERS =================
+ * 🔥 IMPORTANT: MAP BACKEND → FRONTEND FORMAT
  */
 async function getUsers() {
   const users = await userRepository.getUsers();
 
-  // optional: hide password before sending to frontend
-  return users.map(user => {
+  return users.map((user) => {
     const obj = user.toObject ? user.toObject() : user;
-    delete obj.password;
-    return obj;
+
+    return {
+      _id: obj._id,
+      name: obj.fullName, // ✅ KEY FIX
+      email: obj.email,
+      role: obj.roleId?.name || "User",
+      status: obj.isActive ? "Active" : "Inactive",
+      lastLogin: obj.lastLoginAt,
+      permission: obj.permission || "none",
+    };
   });
 }
 
+
 /**
- * GET USER BY ID
+ * ================= GET USER BY ID =================
  */
 async function getUserById(userId) {
   const user = await userRepository.getUserById(userId);
@@ -58,16 +69,38 @@ async function getUserById(userId) {
     throw new AppError('User not found', StatusCodes.NOT_FOUND);
   }
 
-  const obj = user.toObject ? user.toObject() : user;
-  delete obj.password;
+  const obj = user.toObject();
 
-  return obj;
+  return {
+    _id: obj._id,
+    name: obj.fullName,
+    email: obj.email,
+    role: obj.roleId?.name || "User",
+    status: obj.isActive ? "Active" : "Inactive",
+    lastLogin: obj.lastLoginAt,
+    permission: obj.permission || "none",
+  };
 }
 
+
 /**
- * UPDATE USER
+ * ================= UPDATE USER =================
+ * 🔥 THIS FIXES EDIT NOT WORKING
  */
 async function updateUser(userId, payload) {
+  // ✅ HANDLE FRONTEND "name"
+  if (payload.name) {
+    payload.fullName = payload.name;
+    delete payload.name;
+  }
+
+  // ✅ HANDLE STATUS
+  if (payload.status) {
+    payload.isActive = payload.status === "Active";
+    delete payload.status;
+  }
+
+  // ✅ HANDLE ROLE
   if (payload.roleId) {
     const role = await roleRepository.getRoleById(payload.roleId);
 
@@ -76,16 +109,46 @@ async function updateUser(userId, payload) {
     }
   }
 
-  const updatedUser = await userRepository.updateUserById(userId, payload);
+  // ✅ HANDLE PASSWORD
+  if (payload.password) {
+    payload.passwordHash = await hashPassword(payload.password);
+    delete payload.password;
+  }
+
+  const updatedUser = await userRepository.updateUserById(
+    userId,
+    payload
+  );
 
   if (!updatedUser) {
     throw new AppError('User not found', StatusCodes.NOT_FOUND);
   }
 
-  const obj = updatedUser.toObject ? updatedUser.toObject() : updatedUser;
-  delete obj.password;
+  const obj = updatedUser.toObject();
 
-  return obj;
+  return {
+    _id: obj._id,
+    name: obj.fullName,
+    email: obj.email,
+    role: obj.roleId?.name || "User",
+    status: obj.isActive ? "Active" : "Inactive",
+    lastLogin: obj.lastLoginAt,
+    permission: obj.permission || "none",
+  };
+}
+
+
+/**
+ * ================= DELETE USER =================
+ */
+async function deleteUser(userId) {
+  const deleted = await userRepository.deleteUserById(userId);
+
+  if (!deleted) {
+    throw new AppError("User not found", StatusCodes.NOT_FOUND);
+  }
+
+  return deleted;
 }
 
 
@@ -93,5 +156,6 @@ export default {
   createUser,
   getUsers,
   getUserById,
-  updateUser
+  updateUser,
+  deleteUser,
 };

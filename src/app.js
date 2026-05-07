@@ -76,10 +76,11 @@ app.use(`${env.apiPrefix}/auth`, authLimiter);
 // ==========================
 app.use(env.apiPrefix, routes);
 
+
 // ==========================
 // ❌ ERROR HANDLING
 // ==========================
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
 
-export default app;
+export default app; 

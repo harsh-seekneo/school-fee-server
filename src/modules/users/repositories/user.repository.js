@@ -6,21 +6,18 @@ import User from '../models/user.model.js';
 export async function getUserByEmail(email, includePassword = false) {
   let query = User.findOne({ email }).populate('roleId');
 
-  // ✅ include password only when needed (login)
   if (includePassword) {
     query = query.select('+passwordHash');
   }
 
-  const user = await query;
-
-  return user; // ✅ DO NOT use .lean()
+  return await query;
 }
 
 /* =========================
    GET USER BY ID
 ========================= */
 export async function getUserById(userId) {
-  return User.findById(userId).populate('roleId'); // ✅ no .lean()
+  return User.findById(userId).populate('roleId');
 }
 
 /* =========================
@@ -28,14 +25,14 @@ export async function getUserById(userId) {
 ========================= */
 export async function updateUserById(userId, updateData) {
   return User.findByIdAndUpdate(userId, updateData, {
-    new: true
+    new: true,
   });
 }
 
 /* =========================
    GET ALL USERS
 ========================= */
-export async function getAllUsers() {
+export async function getUsers() {
   return User.find()
     .populate('roleId')
     .sort({ createdAt: -1 });
@@ -49,17 +46,20 @@ export async function createUser(data) {
 }
 
 /* =========================
-   DELETE USER
+   DELETE USER BY ID
 ========================= */
-export async function deleteUser(userId) {
+export async function deleteUserById(userId) {
   return User.findByIdAndDelete(userId);
 }
 
+/* =========================
+   EXPORTS (FIXED)
+========================= */
 export default {
   getUserByEmail,
   getUserById,
   updateUserById,
-  getAllUsers,
+  getUsers,
   createUser,
-  deleteUser
+  deleteUserById, // ✅ FIXED NAME
 };
