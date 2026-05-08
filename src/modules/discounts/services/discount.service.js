@@ -44,6 +44,7 @@ import {
 import StudentDiscountApplication from "../models/studentDiscountApplication.model.js";
 import Discount from "../models/discount.model.js";
 import StudentFeeAssignment from "../../studentFeeAssignments/models/studentFeeAssignment.model.js";
+import { archiveTrashRecord } from "../../trash/services/trash.service.js";
 
 // ─── Auto-generate unique code from name ───────────────────────────────────────
 async function generateUniqueCode(name) {
@@ -386,14 +387,42 @@ export async function updateDiscountRule(discountId, payload) {
 }
 
 // ─── DELETE ───────────────────────────────────────────────────────────────────
-export async function deleteDiscountRule(discountId) {
+export async function deleteDiscountRule(discountId, authUser) {
   const existingDiscount = await getDiscountById(discountId);
 
   if (!existingDiscount) {
     throw new AppError("Discount not found", StatusCodes.NOT_FOUND);
   }
 
-  return deleteDiscountById(discountId);
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      const applications = await StudentDiscountApplication.find({ discountId }).lean().session(session);
+
+      await archiveTrashRecord(
+        {
+          entityType: "DISCOUNT",
+          entity: existingDiscount,
+          displayName: existingDiscount.name,
+          academicSessionId: existingDiscount.academicSessionId?._id ?? existingDiscount.academicSessionId,
+          classId: existingDiscount.classId?._id ?? existingDiscount.classId ?? null,
+          deletedBy: authUser?.userId ?? null,
+          relatedSnapshots: {
+            applications,
+          },
+        },
+        { session },
+      );
+
+      await StudentDiscountApplication.deleteMany({ discountId }, { session });
+      await Discount.findByIdAndDelete(discountId, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return existingDiscount;
 }
 
 // ─── APPLY DISCOUNT ───────────────────────────────────────────────────────────

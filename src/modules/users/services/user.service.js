@@ -1,8 +1,11 @@
 // src/modules/users/services/user.service.js
 import bcrypt from 'bcryptjs';
 import { StatusCodes } from 'http-status-codes';
+import mongoose from 'mongoose';
 import AppError from '../../../common/errors/app.error.js';
 import userRepository from '../repositories/user.repository.js';
+import User from '../models/user.model.js';
+import { archiveTrashRecord } from '../../trash/services/trash.service.js';
 
 // ✅ GET ALL USERS (with optional search + role filter)
 async function getUsers({ search, role } = {}) {
@@ -73,8 +76,37 @@ async function updateUser(userId, payload) {
 }
 
 // ✅ DELETE USER
-async function deleteUser(userId) {
-  return userRepository.deleteUser(userId);
+async function deleteUser(userId, authUser) {
+  const existingUser = await userRepository.getUserById(userId);
+
+  if (!existingUser) {
+    return null;
+  }
+
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      await archiveTrashRecord(
+        {
+          entityType: 'USER',
+          entity: existingUser,
+          displayName: existingUser.fullName,
+          deletedBy: authUser?.userId ?? null,
+          relatedSnapshots: {
+            role: existingUser.roleId ?? null
+          }
+        },
+        { session }
+      );
+
+      await User.findByIdAndDelete(userId, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return existingUser;
 }
 
 export default {

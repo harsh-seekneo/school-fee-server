@@ -1,8 +1,18 @@
 import { StatusCodes } from 'http-status-codes';
+import mongoose from 'mongoose';
 
 import AppError from '../../../common/errors/app.error.js';
 import { getPagination, buildPaginationMeta } from '../../../common/utils/pagination.js';
 import { buildSort, escapeRegex } from '../../../common/utils/query.js';
+import { archiveTrashRecord } from '../../trash/services/trash.service.js';
+import FeeComponent from '../models/feeComponent.model.js';
+import FeeStructure from '../../feeStructures/models/feeStructure.model.js';
+import FeeStructureComponent from '../../feeStructures/models/feeStructureComponent.model.js';
+import StudentFeeAssignmentComponent from '../../studentFeeAssignments/models/studentFeeAssignmentComponent.model.js';
+import StudentFeeAssignment from '../../studentFeeAssignments/models/studentFeeAssignment.model.js';
+import PaymentAllocation from '../../payments/models/paymentAllocation.model.js';
+import Discount from '../../discounts/models/discount.model.js';
+import StudentDiscountApplication from '../../discounts/models/studentDiscountApplication.model.js';
 
 import {
   createFeeComponent as createFeeComponentRecord,
@@ -145,12 +155,96 @@ export async function updateFeeComponent(feeComponentId, payload) {
 }
 
 
-export async function deleteFeeComponent(feeComponentId) {
+export async function deleteFeeComponent(feeComponentId, authUser) {
   const existingFeeComponent = await getFeeComponentByIdRecord(feeComponentId);
 
   if (!existingFeeComponent) {
     throw new AppError('Fee component not found', StatusCodes.NOT_FOUND);
   }
 
-  return deleteFeeComponentById(feeComponentId);
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      const feeStructureComponents = await FeeStructureComponent.find({ feeComponentId }).lean().session(session);
+      const assignmentComponents = await StudentFeeAssignmentComponent.find({ feeComponentId }).lean().session(session);
+      const discounts = await Discount.find({ feeComponentId }).lean().session(session);
+      const discountApplications = await StudentDiscountApplication.find({ feeComponentId }).lean().session(session);
+
+      await archiveTrashRecord(
+        {
+          entityType: 'FEE_COMPONENT',
+          entity: existingFeeComponent,
+          displayName: existingFeeComponent.name,
+          deletedBy: authUser?.userId ?? null,
+          relatedSnapshots: {
+            feeStructureComponents,
+            assignmentComponents,
+            discounts,
+            discountApplications
+          }
+        },
+        { session }
+      );
+
+      const feeStructureIds = feeStructureComponents.map((item) => item.feeStructureId).filter(Boolean);
+      const assignmentComponentIds = assignmentComponents.map((item) => item._id);
+      const assignmentIds = [...new Set(assignmentComponents.map((item) => item.assignmentId?.toString()).filter(Boolean))];
+
+      if (assignmentComponentIds.length) {
+        await PaymentAllocation.deleteMany(
+          { assignmentComponentId: { $in: assignmentComponentIds } },
+          { session }
+        );
+      }
+
+      await StudentDiscountApplication.deleteMany({ feeComponentId }, { session });
+      await Discount.updateMany({ feeComponentId }, { $unset: { feeComponentId: '' } }, { session });
+      await FeeStructureComponent.deleteMany({ feeComponentId }, { session });
+      await StudentFeeAssignmentComponent.deleteMany({ feeComponentId }, { session });
+
+      if (feeStructureIds.length) {
+        const affectedStructureIds = [...new Set(feeStructureIds.map(String))];
+        for (const structureId of affectedStructureIds) {
+          const components = await FeeStructureComponent.find({ feeStructureId: structureId }).lean().session(session);
+          const totalAmount = components.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+          await FeeStructure.findByIdAndUpdate(structureId, { totalAmount }, { session });
+        }
+      }
+
+      if (assignmentIds.length) {
+        for (const assignmentId of assignmentIds) {
+          const components = await StudentFeeAssignmentComponent.find({ assignmentId }).lean().session(session);
+          const grossAmount = components.reduce((sum, item) => sum + Number(item.baseAmount || 0), 0);
+          const discountAmount = components.reduce((sum, item) => sum + Number(item.discountAmount || 0), 0);
+          const fineAmount = components.reduce((sum, item) => sum + Number(item.fineAmount || 0), 0);
+          const netAmount = components.reduce((sum, item) => sum + Number(item.netAmount || 0), 0);
+          const amountPaid = components.reduce((sum, item) => sum + Number(item.amountPaid || 0), 0);
+          const amountDue = components.reduce((sum, item) => sum + Number(item.amountDue || 0), 0);
+
+          await StudentFeeAssignment.findByIdAndUpdate(
+            assignmentId,
+            {
+              grossAmount,
+              discountAmount,
+              fineAmount,
+              netAmount,
+              amountPaid,
+              amountDue,
+              paymentProgressPercent: netAmount > 0
+                ? Number(Math.min(100, (amountPaid / netAmount) * 100).toFixed(2))
+                : 100
+            },
+            { session }
+          );
+        }
+      }
+
+      await FeeComponent.findByIdAndDelete(feeComponentId, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return existingFeeComponent;
 }

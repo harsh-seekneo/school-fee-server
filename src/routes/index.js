@@ -13,6 +13,7 @@ import discountRoutes from '../modules/discounts/routes/discount.routes.js';
 import paymentRoutes from '../modules/payments/routes/payment.routes.js';
 import schoolSettingRoutes from '../modules/settings/routes/schoolSetting.routes.js';
 import reportRoutes from '../modules/reports/routes/report.routes.js';
+import trashRoutes from '../modules/trash/routes/trash.routes.js';
 
 
 const router = express.Router();
@@ -30,5 +31,6 @@ router.use('/discounts', discountRoutes);
 router.use('/payments', paymentRoutes);
 router.use('/settings', schoolSettingRoutes);
 router.use('/reports', reportRoutes);
+router.use('/trash', trashRoutes);
 
 export default router;

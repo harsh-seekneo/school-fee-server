@@ -59,7 +59,7 @@ export const updateFeeComponentHandler = asyncHandler(async (req, res) => {
 });
 
 export const deleteFeeComponentHandler = asyncHandler(async (req, res) => {
-  const feeComponent = await deleteFeeComponent(req.params.feeComponentId);
+  const feeComponent = await deleteFeeComponent(req.params.feeComponentId, req.auth);
 
   return sendSuccess(res, feeComponent, 'Fee component deleted successfully');
 });

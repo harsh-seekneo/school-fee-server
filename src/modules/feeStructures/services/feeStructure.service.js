@@ -33,6 +33,9 @@ import StudentFeeAssignmentComponent from '../../studentFeeAssignments/models/st
 import StudentDiscountApplication from '../../discounts/models/studentDiscountApplication.model.js';
 import { getStudentDiscountApplications } from '../../discounts/repositories/discount.repository.js';
 import FeeStructure from '../models/feeStructure.model.js';
+import FeeStructureComponent from '../models/feeStructureComponent.model.js';
+import PaymentAllocation from '../../payments/models/paymentAllocation.model.js';
+import { archiveTrashRecord } from '../../trash/services/trash.service.js';
 
 async function validateApplicability(payload) {
   if (payload.applicabilityType === feeStructureApplicabilityTypes.CLASS) {
@@ -751,14 +754,80 @@ export async function updateFeeStructure(feeStructureId, payload, authUser) {
   return updatedFeeStructure;
 }
 
-export async function deleteFeeStructure(feeStructureId) {
+export async function deleteFeeStructure(feeStructureId, authUser) {
   const existingFeeStructure = await getFeeStructureByIdRecord(feeStructureId);
 
   if (!existingFeeStructure) {
     throw new AppError('Fee structure not found', StatusCodes.NOT_FOUND);
   }
 
-  return deleteFeeStructureById(feeStructureId);
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      const components = await FeeStructureComponent.find({ feeStructureId }).lean().session(session);
+      const assignments = await StudentFeeAssignment.find({ feeStructureId }).lean().session(session);
+      const additionalAssignments = await StudentFeeAssignment.find({ additionalFeeStructureIds: feeStructureId }).lean().session(session);
+
+      const assignmentIds = assignments.map((item) => item._id);
+      const assignmentComponents = assignmentIds.length
+        ? await StudentFeeAssignmentComponent.find({ assignmentId: { $in: assignmentIds } }).lean().session(session)
+        : [];
+      const assignmentComponentIds = assignmentComponents.map((item) => item._id);
+      const discountApplications = assignmentIds.length
+        ? await StudentDiscountApplication.find({ assignmentId: { $in: assignmentIds } }).lean().session(session)
+        : [];
+      const paymentAllocations = assignmentIds.length
+        ? await PaymentAllocation.find({ assignmentId: { $in: assignmentIds } }).lean().session(session)
+        : [];
+
+      await archiveTrashRecord(
+        {
+          entityType: 'FEE_STRUCTURE',
+          entity: existingFeeStructure,
+          displayName: existingFeeStructure.name,
+          academicSessionId: existingFeeStructure.academicSessionId?._id ?? existingFeeStructure.academicSessionId,
+          classId: existingFeeStructure.classId?._id ?? existingFeeStructure.classId ?? null,
+          deletedBy: authUser?.userId ?? null,
+          relatedSnapshots: {
+            components,
+            assignments,
+            assignmentComponents,
+            discountApplications,
+            paymentAllocations,
+            additionalAssignments
+          }
+        },
+        { session }
+      );
+
+      if (assignmentComponentIds.length) {
+        await PaymentAllocation.deleteMany(
+          { assignmentComponentId: { $in: assignmentComponentIds } },
+          { session }
+        );
+      }
+
+      if (assignmentIds.length) {
+        await PaymentAllocation.deleteMany({ assignmentId: { $in: assignmentIds } }, { session });
+        await StudentDiscountApplication.deleteMany({ assignmentId: { $in: assignmentIds } }, { session });
+        await StudentFeeAssignmentComponent.deleteMany({ assignmentId: { $in: assignmentIds } }, { session });
+        await StudentFeeAssignment.deleteMany({ _id: { $in: assignmentIds } }, { session });
+      }
+
+      await StudentFeeAssignment.updateMany(
+        { additionalFeeStructureIds: feeStructureId },
+        { $pull: { additionalFeeStructureIds: feeStructureId } },
+        { session }
+      );
+      await FeeStructureComponent.deleteMany({ feeStructureId }, { session });
+      await FeeStructure.findByIdAndDelete(feeStructureId, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return existingFeeStructure;
 }
 
 

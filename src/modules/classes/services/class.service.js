@@ -1,8 +1,12 @@
 import { StatusCodes } from 'http-status-codes';
+import mongoose from 'mongoose';
 
 import AppError from '../../../common/errors/app.error.js';
 import { getPagination, buildPaginationMeta } from '../../../common/utils/pagination.js';
 import { buildSort, parseBoolean, escapeRegex } from '../../../common/utils/query.js';
+import Student from '../../students/models/student.model.js';
+import ClassModel from '../models/class.model.js';
+import { archiveTrashRecord } from '../../trash/services/trash.service.js';
 
 import { getAcademicSessionById } from '../../academicSessions/repositories/academicSession.repository.js';
 
@@ -168,7 +172,7 @@ export async function editSection(classId, sectionId, payload) {
 
 
 
-export async function deleteSection(classId, sectionId) {
+export async function deleteSection(classId, sectionId, authUser) {
   const existingClass = await getClassByIdRecord(classId);
 
   if (!existingClass) {
@@ -181,5 +185,53 @@ export async function deleteSection(classId, sectionId) {
     throw new AppError('Section not found', StatusCodes.NOT_FOUND);
   }
 
-  return removeSection(classId, sectionId);
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      const affectedStudents = await Student.find({
+        classId,
+        section: sectionExists.name
+      }).lean().session(session);
+
+      await archiveTrashRecord(
+        {
+          entityType: 'CLASS_SECTION',
+          entity: {
+            _id: sectionExists._id,
+            ...sectionExists.toObject(),
+            classId: existingClass._id,
+            className: existingClass.name,
+            academicSessionId: existingClass.academicSessionId?._id ?? existingClass.academicSessionId
+          },
+          displayName: `${existingClass.name}-${sectionExists.name}`,
+          academicSessionId: existingClass.academicSessionId?._id ?? existingClass.academicSessionId,
+          classId: existingClass._id,
+          className: existingClass.name,
+          section: sectionExists.name,
+          deletedBy: authUser?.userId ?? null,
+          relatedSnapshots: {
+            affectedStudents
+          }
+        },
+        { session }
+      );
+
+      await Student.updateMany(
+        { classId, section: sectionExists.name },
+        { $set: { section: '' } },
+        { session }
+      );
+
+      await ClassModel.findByIdAndUpdate(
+        classId,
+        { $pull: { sections: { _id: sectionId } } },
+        { new: true, session }
+      );
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  return getClassByIdRecord(classId);
 }

@@ -46,6 +46,13 @@ import { deletePaymentDataByStudentId } from "../../payments/services/payment.se
 import { removeStudentFromFeeStructures } from "../../feeStructures/services/feeStructure.service.js";
 import Student from "../models/student.model.js";
 import mongoose from "mongoose";
+import StudentFeeAssignment from "../../studentFeeAssignments/models/studentFeeAssignment.model.js";
+import StudentFeeAssignmentComponent from "../../studentFeeAssignments/models/studentFeeAssignmentComponent.model.js";
+import StudentDiscountApplication from "../../discounts/models/studentDiscountApplication.model.js";
+import Discount from "../../discounts/models/discount.model.js";
+import PaymentTransaction from "../../payments/models/paymentTransaction.model.js";
+import PaymentAllocation from "../../payments/models/paymentAllocation.model.js";
+import { archiveTrashRecord } from "../../trash/services/trash.service.js";
 
 const STUDENT_ID_PREFIX = "STU";
 const STUDENT_ID_SEQUENCE_KEY = "STUDENT";
@@ -513,7 +520,7 @@ export async function updateStudent(studentId, payload) {
   return updatedStudent;
 }
 
-export async function deleteStudent(studentId) {
+export async function deleteStudent(studentId, authUser) {
   const existingStudent = await Student.findById(studentId).lean();
 
   if (!existingStudent) {
@@ -524,6 +531,54 @@ export async function deleteStudent(studentId) {
 
   try {
     await session.withTransaction(async () => {
+      const assignments = await StudentFeeAssignment.find({ studentId }).lean().session(session);
+      const assignmentIds = assignments.map((item) => item._id);
+      const assignmentComponents = assignmentIds.length
+        ? await StudentFeeAssignmentComponent.find({ assignmentId: { $in: assignmentIds } }).lean().session(session)
+        : [];
+      const discountApplications = await StudentDiscountApplication.find({
+        $or: [
+          { studentId },
+          ...(assignmentIds.length ? [{ assignmentId: { $in: assignmentIds } }] : []),
+        ],
+      }).lean().session(session);
+      const studentDiscounts = await Discount.find({ targetType: "STUDENT", studentId }).lean().session(session);
+      const paymentTransactions = await PaymentTransaction.find({ studentId }).lean().session(session);
+      const paymentTransactionIds = paymentTransactions.map((item) => item._id);
+      const paymentAllocationFilters = [
+        ...(assignmentIds.length ? [{ assignmentId: { $in: assignmentIds } }] : []),
+        ...(paymentTransactionIds.length ? [{ paymentTransactionId: { $in: paymentTransactionIds } }] : []),
+      ];
+      const paymentAllocations = paymentAllocationFilters.length
+        ? await PaymentAllocation.find({ $or: paymentAllocationFilters }).lean().session(session)
+        : [];
+      const linkedFeeStructures = await FeeStructure.find({
+        applicabilityType: "STUDENT",
+        studentIds: studentId,
+      }).lean().session(session);
+
+      await archiveTrashRecord(
+        {
+          entityType: "STUDENT",
+          entity: existingStudent,
+          displayName: existingStudent.fullName,
+          academicSessionId: existingStudent.academicSessionId,
+          classId: existingStudent.classId,
+          className: existingStudent.className,
+          section: existingStudent.section,
+          deletedBy: authUser?.userId ?? null,
+          relatedSnapshots: {
+            assignments,
+            assignmentComponents,
+            discountApplications,
+            studentDiscounts,
+            paymentTransactions,
+            paymentAllocations,
+            linkedFeeStructures,
+          },
+        },
+        { session },
+      );
       // Each module cleans its own data — respects module boundaries
       await deleteAssignmentsByStudentId(studentId, session);
       await deleteDiscountDataByStudentId(studentId, session);
