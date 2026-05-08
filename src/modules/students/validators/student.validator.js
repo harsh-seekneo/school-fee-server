@@ -114,6 +114,10 @@ export const listStudentsValidator = [
   query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('limit must be 1 to 100'),
   query('academicSessionId').optional().isMongoId().withMessage('invalid academicSessionId'),
   query('classId').optional().isMongoId().withMessage('invalid classId'),
+  query('feeComponentId')
+  .optional()
+  .isMongoId()
+  .withMessage('Invalid feeComponentId'),
   query('transportOpted').optional().isBoolean().withMessage('transportOpted must be boolean'),
   query('isActive').optional().isBoolean().withMessage('isActive must be boolean'),
   query('profileStatus').optional().isIn(Object.values(studentProfileStatuses)).withMessage('invalid profileStatus')

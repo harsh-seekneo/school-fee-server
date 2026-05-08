@@ -6,6 +6,7 @@ import StudentFeeAssignment from '../../studentFeeAssignments/models/studentFeeA
 import StudentFeeAssignmentComponent from '../../studentFeeAssignments/models/studentFeeAssignmentComponent.model.js';
 import PaymentTransaction from '../../payments/models/paymentTransaction.model.js';
 import StudentDiscountApplication from '../../discounts/models/studentDiscountApplication.model.js';
+import { buildPaginationMeta } from '../../../common/utils/pagination.js';
 
 export async function createStudent(payload) {
   return Student.create(payload);
@@ -66,89 +67,221 @@ export async function getHighestFormattedStudentSequence() {
 
 export async function getStudentsRecords({
   filter,
+  page,
   sort,
   skip,
   limit,
   prioritizedIds = [],
 }) {
-  // -------------------------------
-  // 🔹 1. Fetch prioritized students
-  // -------------------------------
-  let prioritizedStudents = []
+  const { _id: idFilter, ...restFilter } = filter;
 
+  const buildIdCondition = (baseIdFilter, excludeIds) => {
+    const hasIn = baseIdFilter?.$in;
+    if (hasIn && excludeIds.length > 0) return { $in: baseIdFilter.$in, $nin: excludeIds };
+    if (hasIn) return baseIdFilter;
+    if (excludeIds.length > 0) return { $nin: excludeIds };
+    return null;
+  };
+
+  // Sort stage convert karo aggregation $sort format mein
+  const sortStage = sort && Object.keys(sort).length > 0
+    ? { $sort: sort }
+    : { $sort: { fullName: 1 } };
+
+  // Normal students ki id condition
+  const normalIdCondition = buildIdCondition(idFilter, prioritizedIds);
+
+  // ── Aggregation Pipeline ─────────────────────────────────────────────────────
+  const pipeline = [
+    // 1. Match
+    {
+      $match: {
+        ...restFilter,
+        ...(normalIdCondition ? { _id: normalIdCondition } : {}),
+      },
+    },
+
+    // 2. classId populate
+    {
+      $lookup: {
+        from: "classes",
+        localField: "classId",
+        foreignField: "_id",
+        as: "classData",
+        pipeline: [{ $project: { name: 1, section: 1 } }],
+      },
+    },
+    {
+      $addFields: {
+        classData: { $arrayElemAt: ["$classData", 0] },
+      },
+    },
+
+    // 3. Fee Snapshot lookup
+    {
+      $lookup: {
+        from: "studentfeeassignments",  // apna collection name verify karo
+        localField: "_id",
+        foreignField: "studentId",
+        as: "feeAssignment",
+        pipeline: [
+          { $project: { feeStatus: 1, amountPaid: 1, amountDue: 1, paymentProgressPercent: 1 } },
+        ],
+      },
+    },
+    {
+      $addFields: {
+        feeSnapshot: { $arrayElemAt: ["$feeAssignment", 0] },
+      },
+    },
+
+    // 4. Fee Structure lookup — student-specific pehle, class-based fallback
+    {
+      $lookup: {
+        from: "feestructures",  // apna collection name verify karo
+        let: { sid: "$_id", cid: "$classId" },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ["$status", "ACTIVE"] },
+                  {
+                    $or: [
+                      {
+                        $and: [
+                          { $eq: ["$applicabilityType", "SELECTED_STUDENTS"] },
+                          { $eq: ["$studentId", "$$sid"] },
+                        ],
+                      },
+                      {
+                        $and: [
+                          { $eq: ["$applicabilityType", "CLASS"] },
+                          { $eq: ["$classId", "$$cid"] },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+          { $project: { applicabilityType: 1, totalAmount: 1 } },
+        ],
+        as: "feeStructures",
+      },
+    },
+
+    // 5. totalFees calculate karo (student-specific priority > class-based)
+    {
+      $addFields: {
+        _studentSpecificFee: {
+          $arrayElemAt: [
+            {
+              $filter: {
+                input: "$feeStructures",
+                as: "fs",
+                cond: { $eq: ["$$fs.applicabilityType", "SELECTED_STUDENTS"] },
+              },
+            },
+            0,
+          ],
+        },
+        _classFeeTotal: {
+          $sum: {
+            $map: {
+              input: {
+                $filter: {
+                  input: "$feeStructures",
+                  as: "fs",
+                  cond: { $eq: ["$$fs.applicabilityType", "CLASS"] },
+                },
+              },
+              as: "cf",
+              in: "$$cf.totalAmount",
+            },
+          },
+        },
+      },
+    },
+
+    // 6. $facet — count + paginated data ek saath
+    {
+      $facet: {
+        totalCount: [{ $count: "total" }],
+        items: [
+          sortStage,
+          { $skip: skip },
+          { $limit: limit },
+          {
+            $project: {
+              _id: 1,
+              studentId: 1,
+              fullName: 1,
+              classId: { $ifNull: ["$classData._id", "$classId"] },
+              className: { $ifNull: ["$classData.name", "$className"] },
+              section: { $ifNull: ["$classData.section", "$section"] },
+              parentContact: 1,
+              transportOpted: 1,
+              profileStatus: 1,
+              lastYearBalance: { $ifNull: ["$lastYearBalance", 0] },
+              parentName: { $ifNull: ["$parentName", ""] },
+              feeStatus: { $ifNull: ["$feeSnapshot.feeStatus", "PENDING"] },
+              amountPaid: { $ifNull: ["$feeSnapshot.amountPaid", 0] },
+              amountDue: { $ifNull: ["$feeSnapshot.amountDue", 0] },
+              paymentProgressPercent: { $ifNull: ["$feeSnapshot.paymentProgressPercent", 0] },
+              totalFees: {
+                $ifNull: [
+                  "$_studentSpecificFee.totalAmount",
+                  { $ifNull: ["$_classFeeTotal", 0] },
+                ],
+              },
+            },
+          },
+        ],
+      },
+    },
+  ];
+
+  const [result] = await Student.aggregate(pipeline);
+
+  const total = result.totalCount[0]?.total ?? 0;
+  const items = result.items ?? [];
+
+  // ── Prioritized Students (separate — order maintain karna zaroori) ───────────
   if (prioritizedIds.length > 0) {
-    const docs = await Student.find({
-      _id: { $in: prioritizedIds },
-      ...filter,
-    })
-      .select(
-        'studentId fullName className section parentContact transportOpted profileStatus lastYearBalance classId'
-      )
-      .populate('classId', 'name section')
-      .lean()
+    const prioFilter = {
+      ...restFilter,
+      _id: {
+        ...(idFilter ?? {}),
+        $in: prioritizedIds,
+      },
+    };
 
-    // maintain order
-    const map = new Map(docs.map((d) => [String(d._id), d]))
-    prioritizedStudents = prioritizedIds
-      .map((id) => map.get(id))
-      .filter(Boolean)
+    const prioritizedDocs = await Student.find(prioFilter)
+      .select("studentId fullName className section parentContact parentName transportOpted profileStatus lastYearBalance classId")
+      .populate("classId", "name section")
+      .lean();
+
+    // order maintain karo
+    const map = new Map(prioritizedDocs.map((d) => [String(d._id), d]));
+    const orderedPriority = prioritizedIds.map((id) => map.get(String(id))).filter(Boolean);
+
+    // Prioritized ko slice karo + normal items ke saath merge karo
+    const prioritySlice = orderedPriority.slice(skip, skip + limit);
+    const remainingSlots = limit - prioritySlice.length;
+    const mergedItems = [...prioritySlice, ...items.slice(0, remainingSlots)];
+
+    return {
+      items: mergedItems,
+      meta: buildPaginationMeta({ page, limit, total: orderedPriority.length + total }),
+    };
   }
-
-  const totalPriority = prioritizedStudents.length
-
-  // -------------------------------
-  // 🔹 2. Calculate slice for this page
-  // -------------------------------
-  const start = skip
-  const end = skip + limit
-
-  // priority ka slice
-  const prioritySlice = prioritizedStudents.slice(start, end)
-
-  // -------------------------------
-  // 🔹 3. Remaining slots
-  // -------------------------------
-  const remainingSlots = limit - prioritySlice.length
-
-  let normalItems = []
-
-  if (remainingSlots > 0) {
-    // normal list ka skip adjust karo
-    const normalSkip = Math.max(0, skip - totalPriority)
-
-    normalItems = await Student.find({
-      ...filter,
-      _id: { $nin: prioritizedIds },
-    })
-      .select(
-        'studentId fullName className section parentContact transportOpted profileStatus lastYearBalance classId'
-      )
-      .populate('classId', 'name section')
-      .sort(sort)
-      .skip(normalSkip)
-      .limit(remainingSlots)
-      .lean()
-  }
-
-  // -------------------------------
-  // 🔹 4. Total count (IMPORTANT)
-  // -------------------------------
-  const totalNormal = await Student.countDocuments({
-    ...filter,
-    _id: { $nin: prioritizedIds },
-  })
-
-  const total = totalPriority + totalNormal
-
-  // -------------------------------
-  // 🔹 5. Final merge
-  // -------------------------------
-  const finalItems = [...prioritySlice, ...normalItems]
 
   return {
-    items: finalItems,
-    total,
-  }
+    items,
+    meta: buildPaginationMeta({ page, limit, total }),
+  };
 }
 
 export async function updateStudentById(studentId, payload) {
@@ -430,4 +563,33 @@ export async function getDistinctAdmissionYears() {
   ]);
 
   return results.map((r) => r.year);
+}
+
+
+
+
+
+export async function getStudentIdsByFeeComponent(feeComponentId) {
+  const components = await StudentFeeAssignmentComponent.find({
+    feeComponentId: new mongoose.Types.ObjectId(feeComponentId),
+  })
+    .select('assignmentId')
+    .lean();
+
+  if (!components.length) return [];
+
+  const assignmentIds = components.map((c) => c.assignmentId);
+
+  const assignments = await StudentFeeAssignment.find({
+    _id: { $in: assignmentIds },
+  })
+    .select('studentId')
+    .lean();
+
+  // Unique student IDs return karo
+  const uniqueIds = [...new Map(
+    assignments.map((a) => [String(a.studentId), a.studentId])
+  ).values()];
+
+  return uniqueIds;
 }

@@ -59,7 +59,6 @@ const studentSchema = new Schema(
     },
     section: {
       type: String,
-      required: true,
       trim: true
     },
     batchYear: {
