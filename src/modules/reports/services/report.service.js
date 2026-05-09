@@ -6,8 +6,35 @@ import {
   getPendingFeesReport,
   getClassWiseCollectionReport,
   getSessionWiseCollectionReport,
-  getDefaulterReport
+  getDefaulterReport,
+  getPartialPaymentReminderReport,
+  getPartialPaymentReminderCount
 } from '../repositories/report.repository.js';
+import env from '../../../config/env.js';
+
+function getReminderDays(query) {
+  const rawValue = Number(query.reminderDays ?? env.partialPaymentReminderDays);
+  if (!Number.isFinite(rawValue) || rawValue < 1) {
+    return 30;
+  }
+
+  return Math.min(Math.floor(rawValue), 365);
+}
+
+function getReminderCutoffDate(days) {
+  const cutoffDate = new Date();
+  cutoffDate.setDate(cutoffDate.getDate() - days);
+  return cutoffDate;
+}
+
+function getLimit(value, fallback = 10) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 1) {
+    return fallback;
+  }
+
+  return Math.min(Math.floor(parsed), 100);
+}
 
 function buildAssignmentFilter(query) {
   const filter = {};
@@ -154,13 +181,17 @@ export async function getDashboardSummary(query) {
   const paymentBaseFilter = buildPaymentFilter(query);
   const paymentFilter = applyPeriodFilter(query, paymentBaseFilter);
   const chartView = query.chartView === 'weekly' ? 'weekly' : 'monthly';
+  const reminderDays = getReminderDays(query);
+  const reminderCutoffDate = getReminderCutoffDate(reminderDays);
 
   const [
     assignmentSummary,
     paymentSummary,
     collectionOverview,
     recentTransactionsRaw,
-    pendingFeesRaw
+    pendingFeesRaw,
+    partialPaymentReminders,
+    partialPaymentReminderCount
   ] = await Promise.all([
     getAssignmentDashboardSummary(assignmentFilter),
     getPaymentSummary(paymentFilter),
@@ -170,7 +201,16 @@ export async function getDashboardSummary(query) {
     }),
     getRecentTransactionsReport(paymentFilter, 5),
    
-    getPendingFeesReport(assignmentFilter, 5)
+    getPendingFeesReport(assignmentFilter, 5),
+    getPartialPaymentReminderReport({
+      matchFilter: assignmentFilter,
+      cutoffDate: reminderCutoffDate,
+      limit: 5
+    }),
+    getPartialPaymentReminderCount({
+      matchFilter: assignmentFilter,
+      cutoffDate: reminderCutoffDate
+    })
   ]);
 
    
@@ -196,7 +236,10 @@ export async function getDashboardSummary(query) {
     paymentSummary,
     collectionOverview,
     recentTransactions,
-    pendingFees
+    pendingFees,
+    partialPaymentReminders,
+    partialPaymentReminderCount,
+    partialPaymentReminderDays: reminderDays
   };
 }
 
@@ -233,4 +276,28 @@ export async function getDefaulters(query) {
   }
 
   return getDefaulterReport(filter, query.studentName?.trim());
+}
+
+export async function getPartialPaymentReminders(query) {
+  const filter = buildAssignmentFilter(query);
+  const reminderDays = getReminderDays(query);
+  const cutoffDate = getReminderCutoffDate(reminderDays);
+  const limit = getLimit(query.limit, 25);
+  const [items, count] = await Promise.all([
+    getPartialPaymentReminderReport({
+      matchFilter: filter,
+      cutoffDate,
+      limit
+    }),
+    getPartialPaymentReminderCount({
+      matchFilter: filter,
+      cutoffDate
+    })
+  ]);
+
+  return {
+    items,
+    count,
+    reminderDays
+  };
 }

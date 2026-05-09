@@ -1,4 +1,6 @@
 import { StatusCodes } from 'http-status-codes';
+import fs from 'fs/promises';
+import path from 'path';
 
 import asyncHandler from '../../../common/utils/asyncHandler.js';
 import { sendSuccess } from '../../../common/utils/apiResponse.js';
@@ -11,6 +13,7 @@ import {
 } from '../services/schoolSetting.service.js';
 
 import AppError from '../../../common/errors/app.error.js';
+import { SCHOOL_LOGO_UPLOAD_DIR } from '../middlewares/schoolLogoUpload.middleware.js';
 
 
 // ==========================
@@ -23,6 +26,24 @@ export const getSchoolSettingHandler = asyncHandler(async (req, res) => {
     res,
     setting,
     'School setting fetched successfully',
+    StatusCodes.OK
+  );
+});
+
+// ==========================
+// ✅ PUBLIC BRANDING
+// ==========================
+export const getPublicSchoolBrandingHandler = asyncHandler(async (req, res) => {
+  const setting = await getSchoolSettingDetail();
+
+  return sendSuccess(
+    res,
+    {
+      schoolName: setting?.schoolName || '',
+      schoolCode: setting?.schoolCode || '',
+      logoUrl: setting?.logoUrl || ''
+    },
+    'School branding fetched successfully',
     StatusCodes.OK
   );
 });
@@ -40,11 +61,11 @@ export const upsertSchoolSettingHandler = asyncHandler(async (req, res) => {
   } = req.body;
 
   // 🔥 VALIDATION
-  if (!schoolName?.trim()) {
+  if (req.method !== 'PATCH' && !schoolName?.trim()) {
     throw new AppError('School name is required', StatusCodes.BAD_REQUEST);
   }
 
-  if (!schoolCode?.trim()) {
+  if (req.method !== 'PATCH' && !schoolCode?.trim()) {
     throw new AppError('School code is required', StatusCodes.BAD_REQUEST);
   }
 
@@ -129,6 +150,34 @@ if (!isValid) {
     res,
     updated,
     'Permissions updated successfully',
+    StatusCodes.OK
+  );
+});
+
+// ==========================
+// ✅ UPLOAD SCHOOL LOGO
+// ==========================
+export const uploadSchoolLogoHandler = asyncHandler(async (req, res) => {
+  if (!req.file) {
+    throw new AppError('Logo image is required', StatusCodes.BAD_REQUEST);
+  }
+
+  const relativeLogoUrl = `/uploads/school-logo/${req.file.filename}`;
+  const setting = await upsertSchoolSetting({ logoUrl: relativeLogoUrl });
+
+  const files = await fs.readdir(SCHOOL_LOGO_UPLOAD_DIR);
+  await Promise.all(
+    files
+      .filter((fileName) => fileName !== req.file.filename)
+      .map((fileName) =>
+        fs.rm(path.join(SCHOOL_LOGO_UPLOAD_DIR, fileName), { force: true })
+      )
+  );
+
+  return sendSuccess(
+    res,
+    setting,
+    'School logo uploaded successfully',
     StatusCodes.OK
   );
 });

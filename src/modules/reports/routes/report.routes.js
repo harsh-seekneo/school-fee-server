@@ -9,7 +9,8 @@ import {
   getDashboardSummaryHandler,
   getClassWiseCollectionHandler,
   getSessionWiseCollectionHandler,
-  getDefaultersHandler
+  getDefaultersHandler,
+  getPartialPaymentRemindersHandler
 } from '../controllers/report.controller.js';
 
 import {
@@ -50,6 +51,14 @@ router.get(
   reportFilterValidator,
   validateMiddleware,
   getDefaultersHandler
+);
+
+router.get(
+  '/partial-payment-reminders',
+  authorizeMiddleware([permissions.reports.read]),
+  reportFilterValidator,
+  validateMiddleware,
+  getPartialPaymentRemindersHandler
 );
 
 export default router;

@@ -19,37 +19,68 @@ export async function getSchoolSettingDetail() {
   return setting || null;
 }
 
+function hasOwn(payload, key) {
+  return Object.prototype.hasOwnProperty.call(payload, key);
+}
+
 export async function upsertSchoolSetting(payload) {
   const existingSetting = await getSchoolSetting();
 
-  const normalizedPayload = {
-    schoolName: payload.schoolName?.trim(),
-    schoolCode: payload.schoolCode?.trim().toUpperCase(),
-    logoUrl: payload.logoUrl?.trim() || '',
-    contactEmail: payload.contactEmail?.trim().toLowerCase() || '',
-    contactPhone: payload.contactPhone?.trim() || '',
-    address: payload.address?.trim() || '',
-    currency: payload.currency?.trim().toUpperCase() || 'INR',
-    timezone: payload.timezone?.trim() || 'Asia/Kolkata',
-    receiptPrefix: payload.receiptPrefix?.trim().toUpperCase() || 'RCPT',
-    sessionTimeout:
-      typeof payload.sessionTimeout === 'number'
-        ? payload.sessionTimeout
-        : 30,
-    autoLogout:
-      typeof payload.autoLogout === 'boolean'
-        ? payload.autoLogout
-        : true
-  };
+  const normalizedPayload = {};
 
-  Object.keys(normalizedPayload).forEach((key) => {
-    if (normalizedPayload[key] === undefined) {
-      delete normalizedPayload[key];
-    }
-  });
+  if (hasOwn(payload, 'schoolName')) {
+    normalizedPayload.schoolName = payload.schoolName?.trim();
+  }
+  if (hasOwn(payload, 'schoolCode')) {
+    normalizedPayload.schoolCode = payload.schoolCode?.trim().toUpperCase();
+  }
+  if (hasOwn(payload, 'logoUrl')) {
+    normalizedPayload.logoUrl = payload.logoUrl?.trim() || '';
+  }
+  if (hasOwn(payload, 'contactEmail')) {
+    normalizedPayload.contactEmail = payload.contactEmail?.trim().toLowerCase() || '';
+  }
+  if (hasOwn(payload, 'contactPhone')) {
+    normalizedPayload.contactPhone = payload.contactPhone?.trim() || '';
+  }
+  if (hasOwn(payload, 'address')) {
+    normalizedPayload.address = payload.address?.trim() || '';
+  }
+  if (hasOwn(payload, 'currency')) {
+    normalizedPayload.currency = payload.currency?.trim().toUpperCase() || 'INR';
+  }
+  if (hasOwn(payload, 'timezone')) {
+    normalizedPayload.timezone = payload.timezone?.trim() || 'Asia/Kolkata';
+  }
+  if (hasOwn(payload, 'receiptPrefix')) {
+    normalizedPayload.receiptPrefix = payload.receiptPrefix?.trim().toUpperCase() || 'RCPT';
+  }
+  if (hasOwn(payload, 'sessionTimeout')) {
+    normalizedPayload.sessionTimeout =
+      typeof payload.sessionTimeout === 'number' ? payload.sessionTimeout : 30;
+  }
+  if (hasOwn(payload, 'autoLogout')) {
+    normalizedPayload.autoLogout =
+      typeof payload.autoLogout === 'boolean' ? payload.autoLogout : true;
+  }
 
   if (!existingSetting) {
-    return createSchoolSetting(normalizedPayload);
+    return createSchoolSetting({
+      schoolName: normalizedPayload.schoolName || 'School',
+      schoolCode: normalizedPayload.schoolCode || 'SCHOOL',
+      logoUrl: normalizedPayload.logoUrl || '',
+      contactEmail: normalizedPayload.contactEmail || '',
+      contactPhone: normalizedPayload.contactPhone || '',
+      address: normalizedPayload.address || '',
+      currency: normalizedPayload.currency || 'INR',
+      timezone: normalizedPayload.timezone || 'Asia/Kolkata',
+      receiptPrefix: normalizedPayload.receiptPrefix || 'RCPT',
+      sessionTimeout: normalizedPayload.sessionTimeout || 30,
+      autoLogout:
+        typeof normalizedPayload.autoLogout === 'boolean'
+          ? normalizedPayload.autoLogout
+          : true
+    });
   }
 
   const updatedSetting = await updateSchoolSettingById(

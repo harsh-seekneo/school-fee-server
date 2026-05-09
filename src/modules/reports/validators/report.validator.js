@@ -21,5 +21,13 @@ export const reportFilterValidator = [
   query('chartView')
     .optional()
     .isIn(['monthly', 'weekly'])
-    .withMessage('chartView must be monthly or weekly')
+    .withMessage('chartView must be monthly or weekly'),
+  query('limit')
+    .optional()
+    .isInt({ min: 1, max: 100 })
+    .withMessage('limit must be between 1 and 100'),
+  query('reminderDays')
+    .optional()
+    .isInt({ min: 1, max: 365 })
+    .withMessage('reminderDays must be between 1 and 365')
 ];

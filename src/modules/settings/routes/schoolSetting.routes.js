@@ -8,17 +8,23 @@ import validateMiddleware from '../../../common/middlewares/validate.middleware.
 import { permissions } from '../../../common/constants/permission.constants.js';  // ✅ constants use karo
 
 import {
+  getPublicSchoolBrandingHandler,
   getSchoolSettingHandler,
+  uploadSchoolLogoHandler,
   upsertSchoolSettingHandler,
   getPermissionsHandler,
   updatePermissionsHandler,
 } from '../controllers/schoolSetting.controller.js';
+import { schoolLogoUpload } from '../middlewares/schoolLogoUpload.middleware.js';
 
 import {
   upsertSchoolSettingValidator,
 } from '../validators/schoolSetting.validator.js';
 
 const router = express.Router();
+
+// Public endpoint used by the login screen before the user is authenticated.
+router.get('/public-branding', getPublicSchoolBrandingHandler);
 
 // ==========================
 // 🔐 ALL ROUTES REQUIRE AUTH
@@ -50,6 +56,13 @@ router.patch(
   '/',
   authorizeMiddleware([permissions.settings.update]),
   upsertSchoolSettingHandler
+);
+
+router.post(
+  '/logo',
+  authorizeMiddleware([permissions.settings.update]),
+  schoolLogoUpload.single('logo'),
+  uploadSchoolLogoHandler
 );
 
 // ==========================

@@ -266,6 +266,85 @@ export async function getPendingFeesReport(matchFilter = {}, limit = 5) {
   ]);
 }
 
+export async function getPartialPaymentReminderReport({
+  matchFilter = {},
+  cutoffDate,
+  limit = 10
+} = {}) {
+  return StudentFeeAssignment.aggregate([
+    {
+      $match: {
+        ...matchFilter,
+        status: 'PARTIAL',
+        amountPaid: { $gt: 0 },
+        amountDue: { $gt: 0 },
+        lastPaymentDate: { $ne: null, $lte: cutoffDate }
+      }
+    },
+    { $sort: { lastPaymentDate: 1, amountDue: -1 } },
+    { $limit: limit },
+    {
+      $lookup: {
+        from: 'students',
+        localField: 'studentId',
+        foreignField: '_id',
+        as: 'studentInfo'
+      }
+    },
+    {
+      $lookup: {
+        from: 'classes',
+        localField: 'classId',
+        foreignField: '_id',
+        as: 'classInfo'
+      }
+    },
+    { $unwind: { path: '$studentInfo', preserveNullAndEmptyArrays: true } },
+    { $unwind: { path: '$classInfo', preserveNullAndEmptyArrays: true } },
+    {
+      $addFields: {
+        daysSinceLastPayment: {
+          $dateDiff: {
+            startDate: '$lastPaymentDate',
+            endDate: '$$NOW',
+            unit: 'day'
+          }
+        }
+      }
+    },
+    {
+      $project: {
+        _id: 0,
+        assignmentId: '$_id',
+        studentId: '$studentInfo._id',
+        studentName: { $ifNull: ['$studentInfo.fullName', 'Unknown Student'] },
+        admissionNumber: { $ifNull: ['$studentInfo.studentId', ''] },
+        className: { $ifNull: ['$studentInfo.className', '$classInfo.name'] },
+        section: { $ifNull: ['$studentInfo.section', ''] },
+        netAmount: '$netAmount',
+        amountPaid: '$amountPaid',
+        amountDue: '$amountDue',
+        paymentProgressPercent: '$paymentProgressPercent',
+        lastPaymentDate: '$lastPaymentDate',
+        daysSinceLastPayment: '$daysSinceLastPayment'
+      }
+    }
+  ]);
+}
+
+export async function getPartialPaymentReminderCount({
+  matchFilter = {},
+  cutoffDate
+} = {}) {
+  return StudentFeeAssignment.countDocuments({
+    ...matchFilter,
+    status: 'PARTIAL',
+    amountPaid: { $gt: 0 },
+    amountDue: { $gt: 0 },
+    lastPaymentDate: { $ne: null, $lte: cutoffDate }
+  });
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // ✅ FIX 2: getClassWiseCollectionReport
 // Ab PaymentTransaction + StudentFeeAssignment dono aggregate ho rahe hain

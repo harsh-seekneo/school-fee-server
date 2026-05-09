@@ -5,7 +5,8 @@ import {
   getDashboardSummary,
   getClassWiseCollection,
   getSessionWiseCollection,
-  getDefaulters
+  getDefaulters,
+  getPartialPaymentReminders
 } from '../services/report.service.js';
 
 export const getDashboardSummaryHandler = asyncHandler(async (req, res) => {
@@ -27,4 +28,10 @@ export const getDefaultersHandler = asyncHandler(async (req, res) => {
   const result = await getDefaulters(req.query);
   
   return sendSuccess(res, result[0], 'Defaulter report fetched successfully');
+});
+
+export const getPartialPaymentRemindersHandler = asyncHandler(async (req, res) => {
+  const result = await getPartialPaymentReminders(req.query);
+
+  return sendSuccess(res, result, 'Partial payment reminders fetched successfully');
 });

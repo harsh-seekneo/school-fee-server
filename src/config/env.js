@@ -29,7 +29,9 @@ const env = {
 
   corsOrigin: getEnvValue('CORS_ORIGIN', 'http://localhost:3000', 'https://school-fee-client.onrender.com'),
 
-  bcryptSaltRounds: Number(getEnvValue('BCRYPT_SALT_ROUNDS', 12))
+  bcryptSaltRounds: Number(getEnvValue('BCRYPT_SALT_ROUNDS', 12)),
+
+  partialPaymentReminderDays: Number(getEnvValue('PARTIAL_PAYMENT_REMINDER_DAYS', 30))
 };
 
 export default env;
