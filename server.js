@@ -1,6 +1,7 @@
 import app from "./src/app.js";
 import env from "./src/config/env.js";
 import connectDb from "./src/config/db.js";
+import userRoutes from "./src/modules/users/routes/user.routes.js";
 
 const PORT = env.port || 8080;
 

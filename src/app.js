@@ -5,6 +5,7 @@ import compression from 'compression';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 
+import userRoutes from "./modules/users/routes/user.routes.js";
 import env from './config/env.js';
 import routes from './routes/index.js';
 import { apiLimiter, authLimiter } from './common/middlewares/rateLimit.middleware.js';
@@ -75,7 +76,7 @@ app.use(`${env.apiPrefix}/auth`, authLimiter);
 // 🚀 ROUTES
 // ==========================
 app.use(env.apiPrefix, routes);
-
+app.use(`${env.apiPrefix}/users`, userRoutes);
 
 // ==========================
 // ❌ ERROR HANDLING

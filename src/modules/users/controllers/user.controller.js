@@ -1,16 +1,31 @@
 import { StatusCodes } from "http-status-codes";
 import asyncHandler from "../../../common/utils/asyncHandler.js";
 import { sendSuccess } from "../../../common/utils/apiResponse.js";
+
 import bcrypt from "bcryptjs";
 
 import userService from "../services/user.service.js";
+
 import User from "../models/user.model.js";
 
-// ================= CREATE USER =================
+// ======================================================
+// CREATE USER
+// ======================================================
 const createUser = asyncHandler(async (req, res) => {
-  const { fullName, email, password, roleId, isActive } = req.body;
 
-  const passwordHash = await bcrypt.hash(password, 10);
+  const {
+    fullName,
+    email,
+    password,
+    roleId,
+    isActive,
+    permission,
+  } = req.body;
+
+  const passwordHash = await bcrypt.hash(
+    password,
+    10
+  );
 
   const user = await User.create({
     fullName,
@@ -18,99 +33,175 @@ const createUser = asyncHandler(async (req, res) => {
     passwordHash,
     roleId,
     isActive: isActive ?? true,
+    permission: permission || "none",
   });
 
-  const populatedUser = await User.findById(user._id).populate("roleId", "name");
+  const populatedUser =
+    await User.findById(user._id)
+      .populate("roleId", "name");
 
   return res.status(201).json({
     success: true,
+
     data: {
       id: populatedUser._id,
-      name: populatedUser.fullName,
+
+      fullname: populatedUser.fullName,
+
       email: populatedUser.email,
+
       role: populatedUser.role,
+
       status: populatedUser.status,
-      lastLogin: populatedUser.lastLogin,
+
+      permission:
+        populatedUser.permission,
+
+      lastLogin:
+        populatedUser.lastLogin,
     },
   });
 });
 
-// ================= GET USERS =================
-const getUsers = asyncHandler(async (req, res) => {
-const users = await User.find()
-.populate("roleId", "name")
-.sort({ createdAt: -1 });
+// ======================================================
+// GET USERS
+// ======================================================
+const getUsers = asyncHandler(
+  async (req, res) => {
 
-const formattedUsers = users.map((u) => ({
-id: u._id,
-name: u.fullName,
-email: u.email,
-role: u.role,
-status: u.status,
-lastLogin: u.lastLogin,
-}));
+    const users = await User.find()
 
-return sendSuccess(
-res,
-formattedUsers,
-"Users fetched successfully"
+      .populate("roleId", "name")
+
+      .sort({
+        createdAt: -1,
+      });
+
+    return res.json(users);
+  }
 );
-});
 
-// ================= GET USER BY ID =================
-const getUserById = asyncHandler(async (req, res) => {
-const user = await userService.getUserById(req.params.userId);
+// ======================================================
+// GET USER BY ID
+// ======================================================
+const getUserById = asyncHandler(
+  async (req, res) => {
 
-return sendSuccess(
-res,
-user,
-"User fetched successfully"
+    const user =
+      await userService.getUserById(
+        req.params.userId
+      );
+
+    return sendSuccess(
+      res,
+      user,
+      "User fetched successfully"
+    );
+  }
 );
-});
 
-// ================= UPDATE USER =================
-export const updateUser = async (req, res) => {
-  try {
-    const { id } = req.params;
+// ======================================================
+// UPDATE USER
+// ======================================================
+const updateUser = asyncHandler(
+  async (req, res) => {
 
-    const updatedUser = await User.findByIdAndUpdate(
-      id,
-      req.body,
-      { new: true }
+    const {
+      name,
+      email,
+      role,
+      status,
+      permission,
+    } = req.body;
+
+    // ==========================================
+    // FIND USER
+    // ==========================================
+    const user = await User.findById(
+      req.params.userId
     );
 
-    if (!updatedUser) {
-      return res.status(404).json({ message: "User not found" });
-    }
-
-    res.json(updatedUser);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-// ================= DELETE USER =================
-
-export const deleteUser = async (req, res) => {
-  try {
-    const { id } = req.params;
-
-    const user = await User.findByIdAndDelete(id);
-
     if (!user) {
-      return res.status(404).json({ message: "User not found" });
+
+      return res.status(404).json({
+        message: "User not found",
+      });
+
     }
 
-    res.json({ message: "User deleted successfully" });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+    // ==========================================
+    // UPDATE FIELDS
+    // ==========================================
+    if (name !== undefined) {
+      user.fullName = name;
+    }
+
+    if (email !== undefined) {
+      user.email = email;
+    }
+
+    if (permission !== undefined) {
+      user.permission = permission;
+    }
+
+    // ==========================================
+    // STATUS
+    // ==========================================
+    if (status !== undefined) {
+
+      user.isActive =
+        status === "Active";
+
+    }
+
+    // ==========================================
+    // SAVE
+    // ==========================================
+    await user.save();
+
+    // ==========================================
+    // POPULATE ROLE
+    // ==========================================
+    const updatedUser =
+      await User.findById(user._id)
+        .populate("roleId", "name");
+
+    return res.json(updatedUser);
   }
-};
-// ================= EXPORT =================
+);
+
+// ======================================================
+// DELETE USER
+// ======================================================
+const deleteUser = asyncHandler(
+  async (req, res) => {
+
+    await User.findByIdAndDelete(
+      req.params.userId
+    );
+
+    return res.json({
+      success: true,
+      message: "User deleted",
+    });
+  }
+);
+
+// ======================================================
+// EXPORTS
+// ======================================================
 export default {
-createUser,
-getUsers,
-getUserById,
-updateUser,
-deleteUser
+  createUser,
+  getUsers,
+  getUserById,
+  updateUser,
+  deleteUser,
+};
+
+export {
+  createUser,
+  getUsers,
+  getUserById,
+  updateUser,
+  deleteUser,
 };
