@@ -6,11 +6,6 @@ export const upsertSchoolSettingValidator = [
     .notEmpty().withMessage('schoolName is required')
     .isLength({ max: 200 }).withMessage('schoolName must be at most 200 characters'),
 
-  body('schoolCode')
-    .trim()
-    .notEmpty().withMessage('schoolCode is required')
-    .isLength({ max: 50 }).withMessage('schoolCode must be at most 50 characters'),
-
   body('logoUrl')
     .optional()
     .isString().withMessage('logoUrl must be string'),

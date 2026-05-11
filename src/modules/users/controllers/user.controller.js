@@ -5,62 +5,88 @@ import { sendSuccess } from "../../../common/utils/apiResponse.js";
 import bcrypt from "bcryptjs";
 
 import userService from "../services/user.service.js";
-
 import User from "../models/user.model.js";
 
 // ======================================================
 // CREATE USER
 // ======================================================
 const createUser = asyncHandler(async (req, res) => {
+  try {
+    const {
+      fullName,
+      email,
+      password,
+      roleId,
+      isActive,
+      permission,
+    } = req.body;
 
-  const {
-    fullName,
-    email,
-    password,
-    roleId,
-    isActive,
-    permission,
-  } = req.body;
+    // ==========================================
+    // HASH PASSWORD
+    // ==========================================
+    const passwordHash = await bcrypt.hash(
+      password,
+      10
+    );
 
-  const passwordHash = await bcrypt.hash(
-    password,
-    10
-  );
+    // ==========================================
+    // CREATE USER
+    // ==========================================
+    const user = await User.create({
+      fullName,
+      email,
+      passwordHash,
+      roleId,
+      isActive: isActive ?? true,
+      permission: permission || "none",
+    });
 
-  const user = await User.create({
-    fullName,
-    email,
-    passwordHash,
-    roleId,
-    isActive: isActive ?? true,
-    permission: permission || "none",
-  });
+    // ==========================================
+    // POPULATE ROLE
+    // ==========================================
+    const populatedUser =
+      await User.findById(user._id)
+        .populate("roleId", "name");
 
-  const populatedUser =
-    await User.findById(user._id)
-      .populate("roleId", "name");
+    return res.status(201).json({
+      success: true,
 
-  return res.status(201).json({
-    success: true,
+      data: {
+        id: populatedUser._id,
+        fullName: populatedUser.fullName,
+        email: populatedUser.email,
+        role: populatedUser.roleId?.name || "",
+        status: populatedUser.isActive
+          ? "Active"
+          : "Inactive",
+        permission:
+          populatedUser.permission,
+        lastLogin:
+          populatedUser.lastLogin,
+      },
+    });
 
-    data: {
-      id: populatedUser._id,
+  } catch (error) {
 
-      fullname: populatedUser.fullName,
+    // ==========================================
+    // DUPLICATE EMAIL ERROR
+    // ==========================================
+    if (error.code === 11000) {
 
-      email: populatedUser.email,
+      return res.status(400).json({
+        success: false,
+        message: "Email already exists",
+      });
 
-      role: populatedUser.role,
+    }
 
-      status: populatedUser.status,
+    console.error(error);
 
-      permission:
-        populatedUser.permission,
-
-      lastLogin:
-        populatedUser.lastLogin,
-    },
-  });
+    return res.status(500).json({
+      success: false,
+      message: "Failed to create user",
+    });
+  }
 });
 
 // ======================================================

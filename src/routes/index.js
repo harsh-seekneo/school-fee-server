@@ -16,42 +16,18 @@ import reportRoutes from '../modules/reports/routes/report.routes.js';
 
 const router = express.Router();
 
-// ==========================
-// 🔐 AUTH
-// ==========================
 router.use('/auth', authRoutes);
-
-// ==========================
-// 👤 USERS / ROLES
-// ==========================
 router.use('/users', userRoutes);
 router.use('/roles', roleRoutes);
-
-// ==========================
-// 🎓 ACADEMIC
-// ==========================
 router.use('/academic-sessions', academicSessionRoutes);
 router.use('/classes', classRoutes);
 router.use('/students', studentRoutes);
-
-// ==========================
-// 💰 FEES
-// ==========================
 router.use('/fee-components', feeComponentRoutes);
 router.use('/fee-structures', feeStructureRoutes);
 router.use('/student-fee-assignments', studentFeeAssignmentRoutes);
 router.use('/discounts', discountRoutes);
 router.use('/payments', paymentRoutes);
-
-// ==========================
-// ⚙️ SETTINGS (FIXED - ONLY ONCE)
-// ==========================
 router.use('/settings', schoolSettingRoutes);
-
-// ==========================
-// 📊 REPORTS
-// ==========================
 router.use('/reports', reportRoutes);
-
 
 export default router;

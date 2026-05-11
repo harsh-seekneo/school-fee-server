@@ -146,10 +146,6 @@ userSchema.virtual("lastLogin").get(
 // =====================================================
 // INDEXES
 // =====================================================
-userSchema.index(
-  { email: 1 },
-  { unique: true }
-);
 
 userSchema.index({
   roleId: 1,

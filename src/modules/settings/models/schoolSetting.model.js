@@ -1,30 +1,30 @@
 import mongoose from "mongoose";
 
-const { Schema, model } = mongoose;
+const { Schema } = mongoose;
 
 // ==========================
-// 🔹 Access Schema (UPDATED)
+// 🔹 Access Schema
 // ==========================
 const accessSchema = new Schema(
   {
     feeStructure: {
       type: String,
-      enum: ["none", "view", "full"], // ✅ added "view"
+      enum: ["none", "view", "full"],
       default: "none",
     },
     studentManagement: {
       type: String,
-      enum: ["none", "view", "full"], // ✅ added "view"
+      enum: ["none", "view", "full"],
       default: "none",
     },
     feeCollection: {
       type: String,
-      enum: ["none", "view", "full"], // ✅ added "view"
+      enum: ["none", "view", "full"],
       default: "none",
     },
     reports: {
       type: String,
-      enum: ["none", "view", "full"], // ✅ already correct
+      enum: ["none", "view", "full"],
       default: "none",
     },
   },
@@ -43,12 +43,12 @@ const permissionSchema = new Schema(
     },
     access: {
       type: accessSchema,
-      default: () => ({
+      default: {
         feeStructure: "none",
         studentManagement: "none",
         feeCollection: "none",
         reports: "none",
-      }),
+      },
     },
   },
   { _id: false }
@@ -59,13 +59,13 @@ const permissionSchema = new Schema(
 // ==========================
 const schoolSettingSchema = new Schema(
   {
-    // 🏫 General Settings
     schoolName: {
       type: String,
       required: true,
       trim: true,
       maxlength: 200,
     },
+
     schoolCode: {
       type: String,
       required: true,
@@ -74,32 +74,31 @@ const schoolSettingSchema = new Schema(
       maxlength: 50,
     },
 
-    // 🔥 Logo
     logoUrl: {
       type: String,
       trim: true,
       default: "",
     },
 
-    // 📧 Contact
     contactEmail: {
       type: String,
       trim: true,
       lowercase: true,
       default: "",
     },
+
     contactPhone: {
       type: String,
       trim: true,
       default: "",
     },
+
     address: {
       type: String,
       trim: true,
       default: "",
     },
 
-    // 💰 System Config
     currency: {
       type: String,
       trim: true,
@@ -107,11 +106,13 @@ const schoolSettingSchema = new Schema(
       default: "INR",
       maxlength: 10,
     },
+
     timezone: {
       type: String,
       trim: true,
       default: "Asia/Kolkata",
     },
+
     receiptPrefix: {
       type: String,
       trim: true,
@@ -119,17 +120,17 @@ const schoolSettingSchema = new Schema(
       default: "RCPT",
     },
 
-    // ⏱️ Session
     sessionTimeout: {
       type: Number,
       default: 30,
+      min: 1,
     },
+
     autoLogout: {
       type: Boolean,
       default: true,
     },
 
-    // 🔐 Permissions (UNCHANGED STRUCTURE)
     permissions: {
       type: [permissionSchema],
       default: [
@@ -173,6 +174,9 @@ schoolSettingSchema.virtual("logo").set(function (value) {
   this.logoUrl = value;
 });
 
+// ==========================
+// 🚀 MODEL EXPORT
+// ==========================
 const SchoolSetting =
   mongoose.models.SchoolSetting ||
   mongoose.model("SchoolSetting", schoolSettingSchema);

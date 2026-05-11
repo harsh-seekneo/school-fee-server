@@ -26,123 +26,116 @@ export const getSchoolSettingHandler = asyncHandler(async (req, res) => {
 });
 
 
-// ==========================
-// ✅ CREATE / UPDATE SETTINGS
-// ==========================
-export const upsertSchoolSettingHandler = asyncHandler(async (req, res) => {
-  const {
-    schoolName,
-    schoolCode,
-    sessionTimeout,
-    autoLogout
-  } = req.body;
+// ======================================================
+// ✏️ UPDATE SETTINGS (JSON ONLY - NO FILES)
+// ======================================================
+export const updateSettingsHandler = asyncHandler(async (req, res) => {
+  console.log("🔥 JSON BODY:", req.body);
+  console.log("🔥 FINAL BODY RECEIVED:", req.body); // 👈 DEBUG ADDED
+  console.log("TYPE:", Array.isArray(req.body));
 
-  if (!schoolName?.trim()) {
-    throw new AppError('School name is required', StatusCodes.BAD_REQUEST);
-  }
-
-  if (!schoolCode?.trim()) {
-    throw new AppError('School code is required', StatusCodes.BAD_REQUEST);
-  }
-
-  if (
-    sessionTimeout !== undefined &&
-    (isNaN(sessionTimeout) || sessionTimeout <= 0)
-  ) {
-    throw new AppError(
-      'Session timeout must be a positive number',
-      StatusCodes.BAD_REQUEST
-    );
-  }
-
-  if (
-    autoLogout !== undefined &&
-    typeof autoLogout !== 'boolean'
-  ) {
-    throw new AppError(
-      'Auto logout must be boolean',
-      StatusCodes.BAD_REQUEST
-    );
-  }
-
-  const setting = await upsertSchoolSetting(req.body);
+  const updated = await upsertSchoolSetting(req.body);
 
   return sendSuccess(
     res,
-    setting,
-    'School setting saved successfully',
+    updated,
+    "Settings updated successfully",
+    StatusCodes.OK
+  );
+});
+
+
+// ======================================================
+// 🖼️ UPDATE LOGO ONLY (MULTER ONLY)
+// ======================================================
+export const updateLogoHandler = asyncHandler(async (req, res) => {
+  console.log("🔥 FILE:", req.file);
+
+  if (!req.file) {
+    throw new AppError("Logo file is required", StatusCodes.BAD_REQUEST);
+  }
+
+  const logoUrl = `/uploads/${req.file.filename}`;
+
+  const updated = await upsertSchoolSetting({
+    logoUrl,
+  });
+
+  return sendSuccess(
+    res,
+    updated,
+    "Logo updated successfully",
     StatusCodes.OK
   );
 });
 
 
 // ==========================
-// 🔐 GET PERMISSIONS (DB → UI)
+// 🔐 GET PERMISSIONS
 // ==========================
 export const getPermissionsHandler = asyncHandler(async (req, res) => {
-  const settings = await SchoolSetting.findOne().lean(); // 🔥 IMPORTANT
+  const settings = await SchoolSetting.findOne().lean();
 
   const permissionsArray = settings?.permissions || [];
 
   const formatted = {
-    admin: {},
-    accounts: {},
+    admin: permissionsArray.find((r) => r.role === "ADMIN")?.access || {},
+    accounts: permissionsArray.find((r) => r.role === "ACCOUNTS")?.access || {},
   };
-
-  permissionsArray.forEach((perm) => {
-    const roleKey =
-      perm.role?.toLowerCase() === "admin" ? "admin" : "accounts";
-
-    const access = perm.access || {};
-
-    Object.entries(access).forEach(([module, value]) => {
-      formatted[roleKey][module] = value;
-    });
-  });
-
-  console.log("📤 PERMISSIONS SENT TO UI:", formatted);
-
-  return sendSuccess(
-    res,
-    formatted,
-    "Permissions fetched successfully",
-    StatusCodes.OK
-  );
-});
-
-
-// ==========================
-// 🔐 UPDATE PERMISSIONS (UI → DB)
-// ==========================
-export const updatePermissionsHandler = asyncHandler(async (req, res) => {
-  console.log("🔥 INCOMING DATA (UI):", req.body);
-
-  if (!req.body || typeof req.body !== "object") {
-    throw new AppError("Invalid permissions format", StatusCodes.BAD_REQUEST);
-  }
-
-  const roles = ["admin", "accounts"];
-
-  const permissionsArray = roles.map((role) => ({
-    role,
-    access: req.body[role] || {},
-  }));
-
-  console.log("🧠 CONVERTED FOR DB:", permissionsArray);
 
   const updated = await SchoolSetting.findOneAndUpdate(
     {},
-    { permissions: permissionsArray },
-    { returnDocument: "after", upsert: true } // ✅ FIXED
+    { permissions: formatted },
+    { new: true, upsert: true }
   );
-  res.set("Cache-Control", "no-store");
 
-  console.log("✅ SAVED IN DB:", updated.permissions);
-
-  return sendSuccess(
-    res,
-    updated.permissions, // ✅ return actual DB data
-    'Permissions updated successfully',
-    StatusCodes.OK
-  );
+  return res.json({
+    success: true,
+    data: updated.permissions,
+  });
 });
+
+
+// ==========================
+// 🔐 UPDATE PERMISSIONS
+// ==========================
+export const updatePermissionsHandler = async (req, res) => {
+  try {
+    console.log("🔥 RECEIVED:", req.body);
+
+    const data = req.body;
+
+    if (!Array.isArray(data)) {
+      return res.status(400).json({
+        success: false,
+        message: "Expected array payload",
+      });
+    }
+
+    const admin = data.find(r => r.role === "ADMIN")?.access || {};
+    const accounts = data.find(r => r.role === "ACCOUNTS")?.access || {};
+
+    const updated = await SchoolSetting.findOneAndUpdate(
+      {},
+      {
+        permissions: {
+          admin,
+          accounts,
+        },
+      },
+      { new: true, upsert: true }
+    );
+
+    return res.json({
+      success: true,
+      data: updated.permissions,
+    });
+
+  } catch (err) {
+    console.error("❌ ERROR:", err);
+    return res.status(500).json({
+      success: false,
+      message: err.message,
+    });
+  }
+};
