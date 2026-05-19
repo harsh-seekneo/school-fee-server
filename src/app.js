@@ -25,6 +25,8 @@ app.use(
     credentials: true
   })
 );
+
+console.log('CORS allowed origins:', env.corsOrigin.split(',').map((item) => item.trim()));
 app.use(compression());
 app.use(morgan(env.nodeEnv === 'production' ? 'combined' : 'dev'));
 app.use(cookieParser());
