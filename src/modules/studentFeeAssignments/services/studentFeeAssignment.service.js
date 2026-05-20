@@ -632,210 +632,511 @@ export async function assignFeesToNewStudent({
   classItem,
   academicSession,
 }) {
-  // console.log('assignFeesToNewStudent called with:', { studentId: student._id, classId: classItem, academicSessionId: academicSession });
-
-  // ─── Step 1: CLASS structure + discounts — parallel ─────────────────
-  const [primaryStructure, activeDiscounts] = await Promise.all([
-    FeeStructure.findOne({
-      academicSessionId: academicSession._id,
-      applicabilityType: "CLASS",
-      classId: classItem._id,
-      status: "ACTIVE",
-    }).lean(),
-    getActiveDiscountsForStudent(
-      academicSession._id,
-      classItem._id,
-      student._id,
-    ),
-  ]);
-
-  // ─── Step 2: STUDENT-specific structures ────────────────────────────
-  const additionalStructures = await FeeStructure.find({
-    academicSessionId: academicSession._id,
-    applicabilityType: "STUDENT",
-    studentIds: student._id,
-    status: "ACTIVE",
-  }).lean();
-
-  // ─── Guard: Dono nahi hain toh skip ─────────────────────────────────
-  if (!primaryStructure && additionalStructures.length === 0) {
-    console.warn(
-      `[assignFees] No active fee structure for ${classItem.name} / ` +
-        `session ${academicSession.name}. Student ${student.studentId} skipped.`,
-    );
-    return null;
-  }
-
-  // ─── Step 3: Components fetch — null-safe ───────────────────────────
-  const [primaryComponents, additionalComponents] = await Promise.all([
-    primaryStructure // ✅ null check
-      ? FeeStructureComponent.find({ feeStructureId: primaryStructure._id })
-          .sort({ displayOrder: 1 })
-          .lean()
-      : Promise.resolve([]),
-    additionalStructures.length > 0
-      ? FeeStructureComponent.find({
-          feeStructureId: { $in: additionalStructures.map((s) => s._id) },
-        })
-          .sort({ displayOrder: 1 })
-          .lean()
-      : Promise.resolve([]),
-  ]);
-
-  // ─── Step 4: Merge ───────────────────────────────────────────────────
-  const seen = new Set();
-  const mergedComponents = [
-    ...primaryComponents,
-    ...additionalComponents,
-  ].filter((comp) => {
-    const key = String(comp.feeComponentId);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
+  console.log("\n==================== ASSIGN FEES FLOW START ====================");
+  console.log("[START] assignFeesToNewStudent called");
+  console.log("[INPUT] Student:", {
+    id: student?._id,
+    studentId: student?.studentId,
+    name: student?.name,
+    lastYearBalance: student?.lastYearBalance,
   });
 
-  if (mergedComponents.length === 0) {
-    console.warn(
-      `[assignFees] No components found. Student ${student.studentId} skipped.`,
-    );
-    return null;
-  }
+  console.log("[INPUT] Class:", {
+    id: classItem?._id,
+    name: classItem?.name,
+  });
 
-  // ─── Step 5-6: Amounts calculate ────────────────────────────────────
-  const lastYearBalance = Number(student.lastYearBalance || 0);
-  const baseAmount = mergedComponents.reduce(
-    (sum, c) => sum + Number(c.amount || 0),
-    0,
-  );
-  const grossAmount = baseAmount + lastYearBalance;
+  console.log("[INPUT] Academic Session:", {
+    id: academicSession?._id,
+    name: academicSession?.name,
+  });
 
-  let discountAmount = 0;
-  for (const discount of activeDiscounts) {
-    let computed =
-      discount.discountType === "PERCENTAGE"
-        ? Math.round((discount.value / 100) * grossAmount)
-        : discount.value;
-    if (discount.maxDiscountAmount && computed > discount.maxDiscountAmount) {
-      computed = discount.maxDiscountAmount;
-    }
-    discountAmount += computed;
-  }
-  discountAmount = Math.min(discountAmount, grossAmount);
+  try {
+    // ────────────────────────────────────────────────────────────────
+    // STEP 1: Fetch Primary Structure + Discounts
+    // ────────────────────────────────────────────────────────────────
+    console.log("\n[STEP 1] Fetching CLASS fee structure + active discounts");
 
-  const netAmount = grossAmount - discountAmount;
-  const amountDue = netAmount;
-
-  // ─── Step 7: Assignment upsert ───────────────────────────────────────
-  const primaryStr = primaryStructure ?? additionalStructures[0]; // ✅ fallback
-
-  const assignment = await StudentFeeAssignment.findOneAndUpdate(
-    {
-      studentId: student._id,
-      academicSessionId: academicSession._id,
-      feeStructureId: primaryStr._id,
-    },
-    {
-      $set: {
+    const [primaryStructure, activeDiscounts] = await Promise.all([
+      FeeStructure.findOne({
         academicSessionId: academicSession._id,
-        studentId: student._id,
+        applicabilityType: "CLASS",
         classId: classItem._id,
-        feeStructureId: primaryStr._id,
-        additionalFeeStructureIds: primaryStructure
-          ? additionalStructures.map((s) => s._id)
-          : additionalStructures.slice(1).map((s) => s._id),
-        assignmentSource: primaryStructure
-          ? "CLASS_STRUCTURE"
-          : "STUDENT_STRUCTURE", // ✅
-        assignedOn: new Date(),
-        dueDate: primaryStr.dueDate ?? daysFromNow(15),
-        lastYearBalance,
-        grossAmount,
-        discountAmount,
-        fineAmount: 0,
-        netAmount,
-        amountPaid: 0,
-        amountDue,
-        paymentProgressPercent: 0,
-        status: assignmentStatuses.PENDING,
-        lastPaymentDate: null,
-      },
-    },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
-  );
+        status: "ACTIVE",
+      }).lean(),
 
-  // ─── Step 8: Components recreate ────────────────────────────────────
-  await StudentFeeAssignmentComponent.deleteMany({
-    assignmentId: assignment._id,
-  });
+      getActiveDiscountsForStudent(
+        academicSession._id,
+        classItem._id,
+        student._id,
+      ),
+    ]);
 
-  const componentDocs = mergedComponents.map((comp, idx) => {
-    const compBase = Number(comp.amount || 0);
-    const compDiscount =
-      grossAmount > 0
-        ? Math.round((compBase / grossAmount) * discountAmount)
-        : 0;
-    const compNet = compBase - compDiscount;
-    return {
-      assignmentId: assignment._id,
-      feeComponentId: comp.feeComponentId,
-      componentName: comp.componentName,
-      baseAmount: compBase,
-      discountAmount: compDiscount,
-      fineAmount: 0,
-      netAmount: compNet,
-      amountPaid: 0,
-      amountDue: compNet,
-      status: assignmentStatuses.PENDING,
-      displayOrder: comp.displayOrder ?? idx + 1,
-    };
-  });
+    console.log("[STEP 1 RESULT] Primary Structure Found:", !!primaryStructure);
 
-  const components =
-    await StudentFeeAssignmentComponent.insertMany(componentDocs);
-
-  // ─── Step 9: Discount audit trail ───────────────────────────────────
-  if (activeDiscounts.length > 0) {
-    const discountApplications = [];
-    for (const discount of activeDiscounts) {
-      const alreadyApplied = await StudentDiscountApplication.findOne({
-        assignmentId: assignment._id,
-        discountId: discount._id,
-        feeComponentId: null,
+    if (primaryStructure) {
+      console.log("[PRIMARY STRUCTURE DATA]", {
+        id: primaryStructure?._id,
+        name: primaryStructure?.name,
+        applicabilityType: primaryStructure?.applicabilityType,
+        dueDate: primaryStructure?.dueDate,
+        status: primaryStructure?.status,
       });
-      if (alreadyApplied) continue;
+    }
 
-      let applied =
+    console.log(
+      `[STEP 1 RESULT] Active Discounts Count: ${activeDiscounts.length}`,
+    );
+
+    if (activeDiscounts.length > 0) {
+      console.log(
+        "[ACTIVE DISCOUNTS]",
+        activeDiscounts.map((d) => ({
+          id: d._id,
+          name: d.name,
+          type: d.discountType,
+          value: d.value,
+          maxDiscountAmount: d.maxDiscountAmount,
+        })),
+      );
+    }
+
+    // ────────────────────────────────────────────────────────────────
+    // STEP 2: Fetch Student Specific Structures
+    // ────────────────────────────────────────────────────────────────
+    console.log(
+      "\n[STEP 2] Fetching STUDENT specific fee structures",
+    );
+
+    const additionalStructures = await FeeStructure.find({
+      academicSessionId: academicSession._id,
+      applicabilityType: "STUDENT",
+      studentIds: student._id,
+      status: "ACTIVE",
+    }).lean();
+
+    console.log(
+      `[STEP 2 RESULT] Additional Structures Count: ${additionalStructures.length}`,
+    );
+
+    if (additionalStructures.length > 0) {
+      console.log(
+        "[ADDITIONAL STRUCTURES]",
+        additionalStructures.map((s) => ({
+          id: s._id,
+          name: s.name,
+          applicabilityType: s.applicabilityType,
+        })),
+      );
+    }
+
+    // ────────────────────────────────────────────────────────────────
+    // GUARD CHECK
+    // ────────────────────────────────────────────────────────────────
+    console.log("\n[GUARD CHECK] Validating fee structures");
+
+    if (!primaryStructure && additionalStructures.length === 0) {
+      console.warn(
+        `[assignFees] ❌ No active fee structure found for class "${classItem.name}" and session "${academicSession.name}". Student "${student.studentId}" skipped.`,
+      );
+
+      console.log("==================== ASSIGN FEES FLOW END ====================\n");
+
+      return null;
+    }
+
+    console.log("[GUARD CHECK PASSED] Fee structure exists");
+
+    // ────────────────────────────────────────────────────────────────
+    // STEP 3: Fetch Components
+    // ────────────────────────────────────────────────────────────────
+    console.log("\n[STEP 3] Fetching fee structure components");
+
+    const [primaryComponents, additionalComponents] = await Promise.all([
+      primaryStructure
+        ? FeeStructureComponent.find({
+            feeStructureId: primaryStructure?._id,
+          })
+            .sort({ displayOrder: 1 })
+            .lean()
+        : Promise.resolve([]),
+
+      additionalStructures.length > 0
+        ? FeeStructureComponent.find({
+            feeStructureId: { $in: additionalStructures.map((s) => s._id) },
+          })
+            .sort({ displayOrder: 1 })
+            .lean()
+        : Promise.resolve([]),
+    ]);
+
+    console.log(
+      `[STEP 3 RESULT] Primary Components Count: ${primaryComponents.length}`,
+    );
+
+    console.log(
+      `[STEP 3 RESULT] Additional Components Count: ${additionalComponents.length}`,
+    );
+
+    if (primaryComponents.length > 0) {
+      console.log(
+        "[PRIMARY COMPONENTS]",
+        primaryComponents.map((c) => ({
+          id: c._id,
+          componentName: c.componentName,
+          amount: c.amount,
+          displayOrder: c.displayOrder,
+        })),
+      );
+    }
+
+    if (additionalComponents.length > 0) {
+      console.log(
+        "[ADDITIONAL COMPONENTS]",
+        additionalComponents.map((c) => ({
+          id: c._id,
+          componentName: c.componentName,
+          amount: c.amount,
+          displayOrder: c.displayOrder,
+        })),
+      );
+    }
+
+    // ────────────────────────────────────────────────────────────────
+    // STEP 4: Merge Components
+    // ────────────────────────────────────────────────────────────────
+    console.log("\n[STEP 4] Merging fee components");
+
+    const seen = new Set();
+
+    const mergedComponents = [
+      ...primaryComponents,
+      ...additionalComponents,
+    ].filter((comp) => {
+      const key = String(comp.feeComponentId);
+
+      if (seen.has(key)) {
+        console.log(
+          `[DUPLICATE COMPONENT REMOVED] feeComponentId: ${key}`,
+        );
+        return false;
+      }
+
+      seen.add(key);
+      return true;
+    });
+
+    console.log(
+      `[STEP 4 RESULT] Final Merged Components Count: ${mergedComponents.length}`,
+    );
+
+    console.log(
+      "[MERGED COMPONENTS]",
+      mergedComponents.map((c) => ({
+        feeComponentId: c.feeComponentId,
+        componentName: c.componentName,
+        amount: c.amount,
+      })),
+    );
+
+    if (mergedComponents.length === 0) {
+      console.warn(
+        `[assignFees] ❌ No fee components found. Student ${student.studentId} skipped.`,
+      );
+
+      console.log("==================== ASSIGN FEES FLOW END ====================\n");
+
+      return null;
+    }
+
+    // ────────────────────────────────────────────────────────────────
+    // STEP 5-6: Calculate Amounts
+    // ────────────────────────────────────────────────────────────────
+    console.log("\n[STEP 5-6] Calculating fee amounts");
+
+    const lastYearBalance = Number(student.lastYearBalance || 0);
+
+    const baseAmount = mergedComponents.reduce(
+      (sum, c) => sum + Number(c.amount || 0),
+      0,
+    );
+
+    const grossAmount = baseAmount + lastYearBalance;
+
+    console.log("[AMOUNT BREAKDOWN]", {
+      baseAmount,
+      lastYearBalance,
+      grossAmount,
+    });
+
+    let discountAmount = 0;
+
+    for (const discount of activeDiscounts) {
+      console.log(
+        `\n[DISCOUNT CALCULATION] Processing discount: ${discount.name}`,
+      );
+
+      let computed =
         discount.discountType === "PERCENTAGE"
           ? Math.round((discount.value / 100) * grossAmount)
           : discount.value;
-      if (discount.maxDiscountAmount && applied > discount.maxDiscountAmount) {
-        applied = discount.maxDiscountAmount;
+
+      console.log("[DISCOUNT RAW VALUE]", computed);
+
+      if (
+        discount.maxDiscountAmount &&
+        computed > discount.maxDiscountAmount
+      ) {
+        console.log(
+          `[DISCOUNT CAPPED] ${computed} -> ${discount.maxDiscountAmount}`,
+        );
+
+        computed = discount.maxDiscountAmount;
       }
 
-      discountApplications.push({
-        academicSessionId: academicSession._id,
-        studentId: student._id,
-        assignmentId: assignment._id,
-        discountId: discount._id,
-        feeComponentId: null,
-        appliedScope: "ASSIGNMENT",
-        discountAmount: applied,
-        appliedOn: new Date(),
-        remarks: "Auto-applied on student creation",
-        createdBy: discount.createdBy,
+      discountAmount += computed;
+
+      console.log("[DISCOUNT APPLIED]", {
+        currentDiscount: computed,
+        totalDiscountAmount: discountAmount,
       });
     }
-    if (discountApplications.length > 0) {
-      await StudentDiscountApplication.insertMany(discountApplications);
+
+    discountAmount = Math.min(discountAmount, grossAmount);
+
+    const netAmount = grossAmount - discountAmount;
+    const amountDue = netAmount;
+
+    console.log("\n[FINAL AMOUNT SUMMARY]", {
+      grossAmount,
+      discountAmount,
+      netAmount,
+      amountDue,
+    });
+
+    // ────────────────────────────────────────────────────────────────
+    // STEP 7: Assignment Upsert
+    // ────────────────────────────────────────────────────────────────
+    console.log("\n[STEP 7] Creating/Updating Student Fee Assignment");
+
+    const primaryStr = primaryStructure;
+
+    console.log("[SELECTED PRIMARY STRUCTURE]", {
+      id: primaryStr?._id,
+      name: primaryStr?.name,
+      source: primaryStructure
+        ? "CLASS_STRUCTURE"
+        : "STUDENT_STRUCTURE",
+    });
+
+    const assignment = await StudentFeeAssignment.findOneAndUpdate(
+      {
+        studentId: student._id,
+        academicSessionId: academicSession._id,
+      },
+      {
+        $set: {
+          academicSessionId: academicSession._id,
+          studentId: student._id,
+          classId: classItem._id,
+          feeStructureId: primaryStr?._id,
+
+          additionalFeeStructureIds: primaryStructure
+            ? additionalStructures.map((s) => s._id)
+            : additionalStructures.slice(1).map((s) => s._id),
+
+          assignmentSource: primaryStructure
+            ? "CLASS_STRUCTURE"
+            : "STUDENT_STRUCTURE",
+
+          assignedOn: new Date(),
+
+          dueDate: primaryStr?.dueDate ?? daysFromNow(15),
+
+          lastYearBalance,
+          grossAmount,
+          discountAmount,
+          fineAmount: 0,
+          netAmount,
+          amountPaid: 0,
+          amountDue,
+          paymentProgressPercent: 0,
+          status: assignmentStatuses.PENDING,
+          lastPaymentDate: null,
+        },
+      },
+      {
+        upsert: true,
+        new: true,
+        setDefaultsOnInsert: true,
+      },
+    );
+
+    console.log("[STEP 7 RESULT] Assignment Saved", {
+      assignmentId: assignment._id,
+      status: assignment.status,
+      amountDue: assignment.amountDue,
+    });
+
+    // ────────────────────────────────────────────────────────────────
+    // STEP 8: Recreate Components
+    // ────────────────────────────────────────────────────────────────
+    console.log("\n[STEP 8] Recreating assignment components");
+
+    const deletedComponents =
+      await StudentFeeAssignmentComponent.deleteMany({
+        assignmentId: assignment._id,
+      });
+
+    console.log(
+      `[STEP 8] Old Components Deleted: ${deletedComponents.deletedCount}`,
+    );
+
+    const componentDocs = mergedComponents.map((comp, idx) => {
+      const compBase = Number(comp.amount || 0);
+
+      const compDiscount =
+        grossAmount > 0
+          ? Math.round((compBase / grossAmount) * discountAmount)
+          : 0;
+
+      const compNet = compBase - compDiscount;
+
+      console.log("[COMPONENT CALCULATION]", {
+        componentName: comp.componentName,
+        baseAmount: compBase,
+        discountAmount: compDiscount,
+        netAmount: compNet,
+      });
+
+      return {
+        assignmentId: assignment._id,
+        feeComponentId: comp.feeComponentId,
+        componentName: comp.componentName,
+        baseAmount: compBase,
+        discountAmount: compDiscount,
+        fineAmount: 0,
+        netAmount: compNet,
+        amountPaid: 0,
+        amountDue: compNet,
+        status: assignmentStatuses.PENDING,
+        displayOrder: comp.displayOrder ?? idx + 1,
+      };
+    });
+
+    console.log(
+      `[STEP 8] Inserting ${componentDocs.length} assignment components`,
+    );
+
+    const components =
+      await StudentFeeAssignmentComponent.insertMany(componentDocs);
+
+    console.log(
+      `[STEP 8 RESULT] Components Inserted Successfully: ${components.length}`,
+    );
+
+    // ────────────────────────────────────────────────────────────────
+    // STEP 9: Discount Audit Trail
+    // ────────────────────────────────────────────────────────────────
+    console.log("\n[STEP 9] Creating discount audit trail");
+
+    if (activeDiscounts.length > 0) {
+      const discountApplications = [];
+
+      for (const discount of activeDiscounts) {
+        console.log(
+          `[AUDIT CHECK] Checking existing application for discount: ${discount.name}`,
+        );
+
+        const alreadyApplied =
+          await StudentDiscountApplication.findOne({
+            assignmentId: assignment._id,
+            discountId: discount._id,
+            feeComponentId: null,
+          });
+
+        if (alreadyApplied) {
+          console.log(
+            `[AUDIT SKIPPED] Discount already applied: ${discount.name}`,
+          );
+          continue;
+        }
+
+        let applied =
+          discount.discountType === "PERCENTAGE"
+            ? Math.round((discount.value / 100) * grossAmount)
+            : discount.value;
+
+        if (
+          discount.maxDiscountAmount &&
+          applied > discount.maxDiscountAmount
+        ) {
+          applied = discount.maxDiscountAmount;
+        }
+
+        console.log("[AUDIT ENTRY CREATED]", {
+          discountName: discount.name,
+          appliedAmount: applied,
+        });
+
+        discountApplications.push({
+          academicSessionId: academicSession._id,
+          studentId: student._id,
+          assignmentId: assignment._id,
+          discountId: discount._id,
+          feeComponentId: null,
+          appliedScope: "ASSIGNMENT",
+          discountAmount: applied,
+          appliedOn: new Date(),
+          remarks: "Auto-applied on student creation",
+          createdBy: discount.createdBy,
+        });
+      }
+
+      if (discountApplications.length > 0) {
+        console.log(
+          `[STEP 9] Inserting ${discountApplications.length} discount audit records`,
+        );
+
+        await StudentDiscountApplication.insertMany(
+          discountApplications,
+        );
+
+        console.log(
+          "[STEP 9 RESULT] Discount audit trail inserted successfully",
+        );
+      } else {
+        console.log(
+          "[STEP 9 RESULT] No new discount audit records needed",
+        );
+      }
+    } else {
+      console.log("[STEP 9] No active discounts found");
     }
+
+    // ────────────────────────────────────────────────────────────────
+    // FINAL SUCCESS LOG
+    // ────────────────────────────────────────────────────────────────
+    console.info(
+      `\n[assignFees] ✅ SUCCESS | Student: ${student.studentId} | Components: ${components.length} | Gross: ₹${grossAmount} | Net: ₹${netAmount}`,
+    );
+
+    console.log("==================== ASSIGN FEES FLOW END ====================\n");
+
+    return { assignment, components };
+  } catch (error) {
+    console.error(
+      "\n[assignFees] ❌ ERROR OCCURRED IN assignFeesToNewStudent",
+    );
+
+    console.error("[ERROR MESSAGE]", error.message);
+
+    console.error("[ERROR STACK]", error.stack);
+
+    console.log("==================== ASSIGN FEES FLOW FAILED ====================\n");
+
+    throw error;
   }
-
-  console.info(
-    `[assignFees] ✅ ${student.studentId} | components: ${components.length} | ` +
-      `gross ₹${grossAmount} | net ₹${netAmount}`,
-  );
-
-  return { assignment, components };
 }
 
 

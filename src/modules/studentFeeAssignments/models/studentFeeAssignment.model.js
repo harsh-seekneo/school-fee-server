@@ -29,7 +29,6 @@ const studentFeeAssignmentSchema = new Schema(
     feeStructureId: {
       type: Schema.Types.ObjectId,
       ref: 'FeeStructure',
-      required: true,
       index: true
     },
     additionalFeeStructureIds: [{ type: mongoose.Schema.Types.ObjectId, ref: 'FeeStructure' }],
