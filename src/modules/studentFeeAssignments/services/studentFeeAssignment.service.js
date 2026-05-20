@@ -547,19 +547,22 @@ export async function getStudentFeeAssignmentList(query) {
   const filter = {};
 
   if (query.academicSessionId) {
-    filter.academicSessionId = query.academicSessionId;
+    filter.academicSessionId = new mongoose.Types.ObjectId(query.academicSessionId);
   }
 
   if (query.studentId) {
-    filter.studentId = query.studentId;
+    filter.studentId = new mongoose.Types.ObjectId(query.studentId);
   }
 
   if (query.classId) {
-    filter.classId = query.classId;
+    filter.classId = new mongoose.Types.ObjectId(query.classId);
   }
 
+
+
+
   if (query.feeStructureId) {
-    filter.feeStructureId = query.feeStructureId;
+    filter.feeStructureId = new mongoose.Types.ObjectId(query.feeStructureId);
   }
 
   if (query.status) {
@@ -570,10 +573,11 @@ export async function getStudentFeeAssignmentList(query) {
     filter.assignmentSource = query.assignmentSource;
   }
 
-  if (query.search) {
-    const searchRegex = new RegExp(escapeRegex(query.search), "i");
-    filter.$or = [{ status: searchRegex }];
-  }
+  let transportOpted = undefined
+  if (query.transport === 'Yes') transportOpted = true
+  if (query.transport === 'No')  transportOpted = false
+
+  
 
   const sort = buildSort(query.sortBy, query.sortOrder, [
     "assignedOn",
@@ -592,6 +596,8 @@ export async function getStudentFeeAssignmentList(query) {
     sort,
     skip,
     limit,
+    transportOpted,
+     search: query.search || null
   });
 
   return {

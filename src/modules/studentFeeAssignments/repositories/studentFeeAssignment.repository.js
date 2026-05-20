@@ -38,102 +38,114 @@ export async function getStudentFeeAssignmentByUniqueKey({
   });
 }
 
-export async function getStudentFeeAssignments({ filter, sort, skip, limit }) {
-  const pipeline = [
+function escapeRegex(value = "") {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+export async function getStudentFeeAssignments({
+  filter,
+  sort,
+  skip,
+  limit,
+  transportOpted,
+  search,           // ✅ new param
+}) {
+  // search regex ek baar banao
+  const searchRegex = search
+    ? new RegExp(escapeRegex(search), "i")
+    : null
+
+  // ── Main pipeline ──
+  const mainPipeline = [
     { $match: filter },
 
-    // Populate academicSessionId
-    {
-      $lookup: {
-        from: "academicsessions",
-        localField: "academicSessionId",
-        foreignField: "_id",
-        as: "academicSessionId",
-      },
-    },
+    { $lookup: { from: "academicsessions", localField: "academicSessionId", foreignField: "_id", as: "academicSessionId" } },
     { $unwind: { path: "$academicSessionId", preserveNullAndEmptyArrays: true } },
 
-    // Populate studentId
-    {
-      $lookup: {
-        from: "students",
-        localField: "studentId",
-        foreignField: "_id",
-        as: "studentId",
-      },
-    },
+    { $lookup: { from: "students", localField: "studentId", foreignField: "_id", as: "studentId" } },
     { $unwind: { path: "$studentId", preserveNullAndEmptyArrays: true } },
 
-    // Populate classId
-    {
-      $lookup: {
-        from: "classes",
-        localField: "classId",
-        foreignField: "_id",
-        as: "classId",
-      },
-    },
+    { $lookup: { from: "classes", localField: "classId", foreignField: "_id", as: "classId" } },
     { $unwind: { path: "$classId", preserveNullAndEmptyArrays: true } },
 
-    // Populate feeStructureId
-    {
-      $lookup: {
-        from: "feestructures",
-        localField: "feeStructureId",
-        foreignField: "_id",
-        as: "feeStructureId",
-      },
-    },
+    { $lookup: { from: "feestructures", localField: "feeStructureId", foreignField: "_id", as: "feeStructureId" } },
     { $unwind: { path: "$feeStructureId", preserveNullAndEmptyArrays: true } },
 
-    // Populate createdBy
-    {
-      $lookup: {
-        from: "users",
-        localField: "createdBy",
-        foreignField: "_id",
-        as: "createdBy",
-      },
-    },
+    { $lookup: { from: "users", localField: "createdBy", foreignField: "_id", as: "createdBy" } },
     { $unwind: { path: "$createdBy", preserveNullAndEmptyArrays: true } },
 
-    // Now split into 3 parallel pipelines using $facet
+    // ✅ transport filter — lookup ke baad
+    ...(transportOpted !== undefined
+      ? [{ $match: { "studentId.transportOpted": transportOpted } }]
+      : []),
+
+    // ✅ search filter — student populate ke baad
+    // fullName aur studentId (display ID e.g. STU002) dono pe search
+    ...(searchRegex
+      ? [{
+          $match: {
+            $or: [
+              { "studentId.fullName":  searchRegex },
+              { "studentId.studentId": searchRegex },
+            ],
+          },
+        }]
+      : []),
+
     {
       $facet: {
-        // Paginated items — same format as before
-        items: [
-          { $sort: sort },
-          { $skip: skip },
-          { $limit: limit },
-        ],
-
-        // Total count for pagination
-        total: [
-          { $count: "count" },
-        ],
-
-        // ALL distinct classes from the FILTERED dataset (not just current page)
-        availableClasses: [
-          {
-            $group: {
-              _id: "$classId._id",
-              classId: { $first: "$classId" },
-            },
-          },
-          { $replaceRoot: { newRoot: "$classId" } },
-          { $sort: { name: 1 } }, // ya jo bhi class ka sort field ho
-        ],
+        items: [{ $sort: sort }, { $skip: skip }, { $limit: limit }],
+        total: [{ $count: "count" }],
       },
     },
-  ];
+  ]
 
-  const [result] = await StudentFeeAssignment.aggregate(pipeline);
+  // ── Classes pipeline — classId filter ignore, search + transport apply ──
+  const classesFilter = { ...filter }
+  delete classesFilter.classId
+
+  const classesPipeline = [
+    { $match: classesFilter },
+
+    ...(transportOpted !== undefined || searchRegex
+      ? [
+          { $lookup: { from: "students", localField: "studentId", foreignField: "_id", as: "studentId" } },
+          { $unwind: { path: "$studentId", preserveNullAndEmptyArrays: true } },
+          // transport
+          ...(transportOpted !== undefined
+            ? [{ $match: { "studentId.transportOpted": transportOpted } }]
+            : []),
+          // search
+          ...(searchRegex
+            ? [{
+                $match: {
+                  $or: [
+                    { "studentId.fullName":  searchRegex },
+                    { "studentId.studentId": searchRegex },
+                  ],
+                },
+              }]
+            : []),
+        ]
+      : []),
+
+    { $lookup: { from: "classes", localField: "classId", foreignField: "_id", as: "classId" } },
+    { $unwind: { path: "$classId", preserveNullAndEmptyArrays: true } },
+    { $group: { _id: "$classId._id", classId: { $first: "$classId" } } },
+    { $replaceRoot: { newRoot: "$classId" } },
+    { $sort: { name: 1 } },
+  ]
+
+  const [[mainResult], availableClasses] = await Promise.all([
+    StudentFeeAssignment.aggregate(mainPipeline),
+    StudentFeeAssignment.aggregate(classesPipeline),
+  ])
 
   return {
-    items: result.items,
-    total: result.total[0]?.count ?? 0,
-    availableClasses: result.availableClasses,
-  };
+    items: mainResult.items,
+    total: mainResult.total[0]?.count ?? 0,
+    availableClasses,
+  }
 }
 
 export async function updateStudentFeeAssignmentById(
