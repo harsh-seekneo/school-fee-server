@@ -39,20 +39,101 @@ export async function getStudentFeeAssignmentByUniqueKey({
 }
 
 export async function getStudentFeeAssignments({ filter, sort, skip, limit }) {
-  const [items, total] = await Promise.all([
-    StudentFeeAssignment.find(filter)
-      .populate("academicSessionId")
-      .populate("studentId")
-      .populate("classId")
-      .populate("feeStructureId")
-      .populate("createdBy")
-      .sort(sort)
-      .skip(skip)
-      .limit(limit),
-    StudentFeeAssignment.countDocuments(filter),
-  ]);
+  const pipeline = [
+    { $match: filter },
 
-  return { items, total };
+    // Populate academicSessionId
+    {
+      $lookup: {
+        from: "academicsessions",
+        localField: "academicSessionId",
+        foreignField: "_id",
+        as: "academicSessionId",
+      },
+    },
+    { $unwind: { path: "$academicSessionId", preserveNullAndEmptyArrays: true } },
+
+    // Populate studentId
+    {
+      $lookup: {
+        from: "students",
+        localField: "studentId",
+        foreignField: "_id",
+        as: "studentId",
+      },
+    },
+    { $unwind: { path: "$studentId", preserveNullAndEmptyArrays: true } },
+
+    // Populate classId
+    {
+      $lookup: {
+        from: "classes",
+        localField: "classId",
+        foreignField: "_id",
+        as: "classId",
+      },
+    },
+    { $unwind: { path: "$classId", preserveNullAndEmptyArrays: true } },
+
+    // Populate feeStructureId
+    {
+      $lookup: {
+        from: "feestructures",
+        localField: "feeStructureId",
+        foreignField: "_id",
+        as: "feeStructureId",
+      },
+    },
+    { $unwind: { path: "$feeStructureId", preserveNullAndEmptyArrays: true } },
+
+    // Populate createdBy
+    {
+      $lookup: {
+        from: "users",
+        localField: "createdBy",
+        foreignField: "_id",
+        as: "createdBy",
+      },
+    },
+    { $unwind: { path: "$createdBy", preserveNullAndEmptyArrays: true } },
+
+    // Now split into 3 parallel pipelines using $facet
+    {
+      $facet: {
+        // Paginated items — same format as before
+        items: [
+          { $sort: sort },
+          { $skip: skip },
+          { $limit: limit },
+        ],
+
+        // Total count for pagination
+        total: [
+          { $count: "count" },
+        ],
+
+        // ALL distinct classes from the FILTERED dataset (not just current page)
+        availableClasses: [
+          {
+            $group: {
+              _id: "$classId._id",
+              classId: { $first: "$classId" },
+            },
+          },
+          { $replaceRoot: { newRoot: "$classId" } },
+          { $sort: { name: 1 } }, // ya jo bhi class ka sort field ho
+        ],
+      },
+    },
+  ];
+
+  const [result] = await StudentFeeAssignment.aggregate(pipeline);
+
+  return {
+    items: result.items,
+    total: result.total[0]?.count ?? 0,
+    availableClasses: result.availableClasses,
+  };
 }
 
 export async function updateStudentFeeAssignmentById(

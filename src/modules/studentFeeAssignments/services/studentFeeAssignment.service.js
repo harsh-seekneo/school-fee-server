@@ -587,7 +587,7 @@ export async function getStudentFeeAssignmentList(query) {
     "updatedAt",
   ]);
 
-  const { items, total } = await getStudentFeeAssignments({
+  const { items, total, availableClasses } = await getStudentFeeAssignments({
     filter,
     sort,
     skip,
@@ -597,6 +597,7 @@ export async function getStudentFeeAssignmentList(query) {
   return {
     items,
     meta: buildPaginationMeta({ page, limit, total }),
+    availableClasses,
   };
 }
 

@@ -43,9 +43,12 @@ export const getStudentFeeAssignmentsHandler = asyncHandler(async (req, res) => 
 
   return sendSuccess(
     res,
-    result.items,
-    'Student fee assignments fetched successfully',
-    StatusCodes.OK,
-    result.meta
+    result.items,           // data
+    'Student fee assignments fetched successfully',  // message
+    StatusCodes.OK,         // statusCode
+    {
+      ...result.meta,
+      availableClasses: result.availableClasses,  // ✅ meta ke andar bhejo
+    }
   );
 });
