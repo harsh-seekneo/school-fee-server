@@ -111,7 +111,7 @@ export const studentIdParamValidator = [
 
 export const listStudentsValidator = [
   query('page').optional().isInt({ min: 1 }).withMessage('page must be >= 1'),
-  query('limit').optional().isInt({ min: 1, max: 100 }).withMessage('limit must be 1 to 100'),
+  query('limit').optional().isInt({ min: 1, max: 500 }).withMessage('limit must be 1 to 500'),
   query('academicSessionId').optional().isMongoId().withMessage('invalid academicSessionId'),
   query('classId').optional().isMongoId().withMessage('invalid classId'),
   query('feeComponentId')

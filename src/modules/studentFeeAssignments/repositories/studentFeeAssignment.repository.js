@@ -256,3 +256,17 @@ export async function cancelAssignmentsByIds(assignmentIds) {
     { $set: { status: "CANCELLED" } },
   );
 }
+
+
+export const fetchOnlyRemainingAmount = async (studentId) => {
+  try{
+    const {amountDue} = await   StudentFeeAssignment.findOne(
+      { studentId },
+      { amountDue: 1 }
+    );
+    return amountDue || 0;
+  } catch (error) {
+    console.error("Error fetching remaining amount:", error);
+    return 0;
+  }
+}

@@ -8,10 +8,20 @@ import {
   getDefaulters,
   getPartialPaymentReminders
 } from '../services/report.service.js';
+import { getPaymentTransactionDetail } from '../../payments/services/payment.service.js';
+import mongoose from 'mongoose';
+import { fetchOnlyRemainingAmount } from '../../studentFeeAssignments/repositories/studentFeeAssignment.repository.js';
 
 export const getDashboardSummaryHandler = asyncHandler(async (req, res) => {
   const result = await getDashboardSummary(req.query);
   return sendSuccess(res, result, 'Dashboard summary fetched successfully');
+});
+
+export const getTransactionDataHandler = asyncHandler(async (req, res) => {
+  const result = await getPaymentTransactionDetail(new mongoose.Types.ObjectId(req.params.id));
+  const remainingAmount = await fetchOnlyRemainingAmount(result.studentId._id);
+
+  return sendSuccess(res, { ...result, remainingAmount }, 'Transaction data fetched successfully');
 });
 
 export const getClassWiseCollectionHandler = asyncHandler(async (req, res) => {

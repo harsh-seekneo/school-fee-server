@@ -632,30 +632,14 @@ export async function assignFeesToNewStudent({
   classItem,
   academicSession,
 }) {
-  console.log("\n==================== ASSIGN FEES FLOW START ====================");
-  console.log("[START] assignFeesToNewStudent called");
-  console.log("[INPUT] Student:", {
-    id: student?._id,
-    studentId: student?.studentId,
-    name: student?.name,
-    lastYearBalance: student?.lastYearBalance,
-  });
+  
 
-  console.log("[INPUT] Class:", {
-    id: classItem?._id,
-    name: classItem?.name,
-  });
-
-  console.log("[INPUT] Academic Session:", {
-    id: academicSession?._id,
-    name: academicSession?.name,
-  });
+  
 
   try {
     // ────────────────────────────────────────────────────────────────
     // STEP 1: Fetch Primary Structure + Discounts
     // ────────────────────────────────────────────────────────────────
-    console.log("\n[STEP 1] Fetching CLASS fee structure + active discounts");
 
     const [primaryStructure, activeDiscounts] = await Promise.all([
       FeeStructure.findOne({
@@ -672,41 +656,14 @@ export async function assignFeesToNewStudent({
       ),
     ]);
 
-    console.log("[STEP 1 RESULT] Primary Structure Found:", !!primaryStructure);
+    
 
-    if (primaryStructure) {
-      console.log("[PRIMARY STRUCTURE DATA]", {
-        id: primaryStructure?._id,
-        name: primaryStructure?.name,
-        applicabilityType: primaryStructure?.applicabilityType,
-        dueDate: primaryStructure?.dueDate,
-        status: primaryStructure?.status,
-      });
-    }
-
-    console.log(
-      `[STEP 1 RESULT] Active Discounts Count: ${activeDiscounts.length}`,
-    );
-
-    if (activeDiscounts.length > 0) {
-      console.log(
-        "[ACTIVE DISCOUNTS]",
-        activeDiscounts.map((d) => ({
-          id: d._id,
-          name: d.name,
-          type: d.discountType,
-          value: d.value,
-          maxDiscountAmount: d.maxDiscountAmount,
-        })),
-      );
-    }
+    
 
     // ────────────────────────────────────────────────────────────────
     // STEP 2: Fetch Student Specific Structures
     // ────────────────────────────────────────────────────────────────
-    console.log(
-      "\n[STEP 2] Fetching STUDENT specific fee structures",
-    );
+    
 
     const additionalStructures = await FeeStructure.find({
       academicSessionId: academicSession._id,
@@ -715,42 +672,25 @@ export async function assignFeesToNewStudent({
       status: "ACTIVE",
     }).lean();
 
-    console.log(
-      `[STEP 2 RESULT] Additional Structures Count: ${additionalStructures.length}`,
-    );
+    
 
-    if (additionalStructures.length > 0) {
-      console.log(
-        "[ADDITIONAL STRUCTURES]",
-        additionalStructures.map((s) => ({
-          id: s._id,
-          name: s.name,
-          applicabilityType: s.applicabilityType,
-        })),
-      );
-    }
+    
 
     // ────────────────────────────────────────────────────────────────
     // GUARD CHECK
     // ────────────────────────────────────────────────────────────────
-    console.log("\n[GUARD CHECK] Validating fee structures");
 
     if (!primaryStructure && additionalStructures.length === 0) {
       console.warn(
         `[assignFees] ❌ No active fee structure found for class "${classItem.name}" and session "${academicSession.name}". Student "${student.studentId}" skipped.`,
       );
 
-      console.log("==================== ASSIGN FEES FLOW END ====================\n");
-
       return null;
     }
-
-    console.log("[GUARD CHECK PASSED] Fee structure exists");
 
     // ────────────────────────────────────────────────────────────────
     // STEP 3: Fetch Components
     // ────────────────────────────────────────────────────────────────
-    console.log("\n[STEP 3] Fetching fee structure components");
 
     const [primaryComponents, additionalComponents] = await Promise.all([
       primaryStructure
@@ -770,42 +710,13 @@ export async function assignFeesToNewStudent({
         : Promise.resolve([]),
     ]);
 
-    console.log(
-      `[STEP 3 RESULT] Primary Components Count: ${primaryComponents.length}`,
-    );
+    
 
-    console.log(
-      `[STEP 3 RESULT] Additional Components Count: ${additionalComponents.length}`,
-    );
-
-    if (primaryComponents.length > 0) {
-      console.log(
-        "[PRIMARY COMPONENTS]",
-        primaryComponents.map((c) => ({
-          id: c._id,
-          componentName: c.componentName,
-          amount: c.amount,
-          displayOrder: c.displayOrder,
-        })),
-      );
-    }
-
-    if (additionalComponents.length > 0) {
-      console.log(
-        "[ADDITIONAL COMPONENTS]",
-        additionalComponents.map((c) => ({
-          id: c._id,
-          componentName: c.componentName,
-          amount: c.amount,
-          displayOrder: c.displayOrder,
-        })),
-      );
-    }
+    
 
     // ────────────────────────────────────────────────────────────────
     // STEP 4: Merge Components
     // ────────────────────────────────────────────────────────────────
-    console.log("\n[STEP 4] Merging fee components");
 
     const seen = new Set();
 
@@ -816,9 +727,7 @@ export async function assignFeesToNewStudent({
       const key = String(comp.feeComponentId);
 
       if (seen.has(key)) {
-        console.log(
-          `[DUPLICATE COMPONENT REMOVED] feeComponentId: ${key}`,
-        );
+       
         return false;
       }
 
@@ -826,25 +735,13 @@ export async function assignFeesToNewStudent({
       return true;
     });
 
-    console.log(
-      `[STEP 4 RESULT] Final Merged Components Count: ${mergedComponents.length}`,
-    );
-
-    console.log(
-      "[MERGED COMPONENTS]",
-      mergedComponents.map((c) => ({
-        feeComponentId: c.feeComponentId,
-        componentName: c.componentName,
-        amount: c.amount,
-      })),
-    );
+    
 
     if (mergedComponents.length === 0) {
       console.warn(
         `[assignFees] ❌ No fee components found. Student ${student.studentId} skipped.`,
       );
 
-      console.log("==================== ASSIGN FEES FLOW END ====================\n");
 
       return null;
     }
@@ -852,7 +749,6 @@ export async function assignFeesToNewStudent({
     // ────────────────────────────────────────────────────────────────
     // STEP 5-6: Calculate Amounts
     // ────────────────────────────────────────────────────────────────
-    console.log("\n[STEP 5-6] Calculating fee amounts");
 
     const lastYearBalance = Number(student.lastYearBalance || 0);
 
@@ -863,43 +759,31 @@ export async function assignFeesToNewStudent({
 
     const grossAmount = baseAmount + lastYearBalance;
 
-    console.log("[AMOUNT BREAKDOWN]", {
-      baseAmount,
-      lastYearBalance,
-      grossAmount,
-    });
+    
 
     let discountAmount = 0;
 
     for (const discount of activeDiscounts) {
-      console.log(
-        `\n[DISCOUNT CALCULATION] Processing discount: ${discount.name}`,
-      );
+     
 
       let computed =
         discount.discountType === "PERCENTAGE"
           ? Math.round((discount.value / 100) * grossAmount)
           : discount.value;
 
-      console.log("[DISCOUNT RAW VALUE]", computed);
 
       if (
         discount.maxDiscountAmount &&
         computed > discount.maxDiscountAmount
       ) {
-        console.log(
-          `[DISCOUNT CAPPED] ${computed} -> ${discount.maxDiscountAmount}`,
-        );
+       
 
         computed = discount.maxDiscountAmount;
       }
 
       discountAmount += computed;
 
-      console.log("[DISCOUNT APPLIED]", {
-        currentDiscount: computed,
-        totalDiscountAmount: discountAmount,
-      });
+    
     }
 
     discountAmount = Math.min(discountAmount, grossAmount);
@@ -907,27 +791,15 @@ export async function assignFeesToNewStudent({
     const netAmount = grossAmount - discountAmount;
     const amountDue = netAmount;
 
-    console.log("\n[FINAL AMOUNT SUMMARY]", {
-      grossAmount,
-      discountAmount,
-      netAmount,
-      amountDue,
-    });
+   
 
     // ────────────────────────────────────────────────────────────────
     // STEP 7: Assignment Upsert
     // ────────────────────────────────────────────────────────────────
-    console.log("\n[STEP 7] Creating/Updating Student Fee Assignment");
 
     const primaryStr = primaryStructure;
 
-    console.log("[SELECTED PRIMARY STRUCTURE]", {
-      id: primaryStr?._id,
-      name: primaryStr?.name,
-      source: primaryStructure
-        ? "CLASS_STRUCTURE"
-        : "STUDENT_STRUCTURE",
-    });
+    
 
     const assignment = await StudentFeeAssignment.findOneAndUpdate(
       {
@@ -972,25 +844,18 @@ export async function assignFeesToNewStudent({
       },
     );
 
-    console.log("[STEP 7 RESULT] Assignment Saved", {
-      assignmentId: assignment._id,
-      status: assignment.status,
-      amountDue: assignment.amountDue,
-    });
 
     // ────────────────────────────────────────────────────────────────
     // STEP 8: Recreate Components
     // ────────────────────────────────────────────────────────────────
-    console.log("\n[STEP 8] Recreating assignment components");
+    
 
     const deletedComponents =
       await StudentFeeAssignmentComponent.deleteMany({
         assignmentId: assignment._id,
       });
 
-    console.log(
-      `[STEP 8] Old Components Deleted: ${deletedComponents.deletedCount}`,
-    );
+    
 
     const componentDocs = mergedComponents.map((comp, idx) => {
       const compBase = Number(comp.amount || 0);
@@ -1002,12 +867,7 @@ export async function assignFeesToNewStudent({
 
       const compNet = compBase - compDiscount;
 
-      console.log("[COMPONENT CALCULATION]", {
-        componentName: comp.componentName,
-        baseAmount: compBase,
-        discountAmount: compDiscount,
-        netAmount: compNet,
-      });
+    
 
       return {
         assignmentId: assignment._id,
@@ -1024,29 +884,22 @@ export async function assignFeesToNewStudent({
       };
     });
 
-    console.log(
-      `[STEP 8] Inserting ${componentDocs.length} assignment components`,
-    );
+   
 
     const components =
       await StudentFeeAssignmentComponent.insertMany(componentDocs);
 
-    console.log(
-      `[STEP 8 RESULT] Components Inserted Successfully: ${components.length}`,
-    );
+    
 
     // ────────────────────────────────────────────────────────────────
     // STEP 9: Discount Audit Trail
     // ────────────────────────────────────────────────────────────────
-    console.log("\n[STEP 9] Creating discount audit trail");
 
     if (activeDiscounts.length > 0) {
       const discountApplications = [];
 
       for (const discount of activeDiscounts) {
-        console.log(
-          `[AUDIT CHECK] Checking existing application for discount: ${discount.name}`,
-        );
+        
 
         const alreadyApplied =
           await StudentDiscountApplication.findOne({
@@ -1056,9 +909,7 @@ export async function assignFeesToNewStudent({
           });
 
         if (alreadyApplied) {
-          console.log(
-            `[AUDIT SKIPPED] Discount already applied: ${discount.name}`,
-          );
+         
           continue;
         }
 
@@ -1074,10 +925,7 @@ export async function assignFeesToNewStudent({
           applied = discount.maxDiscountAmount;
         }
 
-        console.log("[AUDIT ENTRY CREATED]", {
-          discountName: discount.name,
-          appliedAmount: applied,
-        });
+      
 
         discountApplications.push({
           academicSessionId: academicSession._id,
@@ -1094,25 +942,17 @@ export async function assignFeesToNewStudent({
       }
 
       if (discountApplications.length > 0) {
-        console.log(
-          `[STEP 9] Inserting ${discountApplications.length} discount audit records`,
-        );
+        
 
         await StudentDiscountApplication.insertMany(
           discountApplications,
         );
 
-        console.log(
-          "[STEP 9 RESULT] Discount audit trail inserted successfully",
-        );
+        
       } else {
-        console.log(
-          "[STEP 9 RESULT] No new discount audit records needed",
-        );
+        
       }
-    } else {
-      console.log("[STEP 9] No active discounts found");
-    }
+    } 
 
     // ────────────────────────────────────────────────────────────────
     // FINAL SUCCESS LOG
@@ -1121,7 +961,6 @@ export async function assignFeesToNewStudent({
       `\n[assignFees] ✅ SUCCESS | Student: ${student.studentId} | Components: ${components.length} | Gross: ₹${grossAmount} | Net: ₹${netAmount}`,
     );
 
-    console.log("==================== ASSIGN FEES FLOW END ====================\n");
 
     return { assignment, components };
   } catch (error) {
@@ -1133,7 +972,6 @@ export async function assignFeesToNewStudent({
 
     console.error("[ERROR STACK]", error.stack);
 
-    console.log("==================== ASSIGN FEES FLOW FAILED ====================\n");
 
     throw error;
   }

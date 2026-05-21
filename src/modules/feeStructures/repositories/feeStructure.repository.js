@@ -193,3 +193,4 @@ export const getFeeStructureComponents = async (feeStructureId) => {
     ? feeStructure.sections.flatMap((section) => section.components)
     : [];
 };
+

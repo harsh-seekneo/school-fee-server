@@ -196,18 +196,11 @@ async function buildAutoAllocations(
   amountReceived,
   assignmentId = null
 ) {
-  console.log('\n================= BUILD AUTO ALLOCATIONS START =================');
-
-  console.log('Incoming Params:', {
-    studentId: new mongoose.Types.ObjectId(studentId),
-    amountReceived,
-    assignmentId
-  });
+ 
 
   // ─────────────────────────────────────────────────────────────
   // STEP 1: Prepare Assignment Filter
-  // ─────────────────────────────────────────────────────────────
-  console.log('\n[STEP 1] Preparing Assignment Filter');
+  // ─────────────────────────────────────────────────────────────]
 
   const filter = assignmentId
     ? {
@@ -232,12 +225,10 @@ async function buildAutoAllocations(
         }
       };
 
-  console.log('Generated Filter:', JSON.stringify(filter, null, 2));
 
   // ─────────────────────────────────────────────────────────────
   // STEP 2: Fetch Assignments
   // ─────────────────────────────────────────────────────────────
-  console.log('\n[STEP 2] Fetching Student Fee Assignments');
 
   const { items: assignments } = await getStudentFeeAssignments({
     filter,
@@ -246,45 +237,30 @@ async function buildAutoAllocations(
     limit: 5000
   });
 
-  console.log('Assignments Count:', assignments.length);
-
-  console.log(
-    'Assignments:',
-    JSON.stringify(assignments, null, 2)
-  );
+  
 
   // ─────────────────────────────────────────────────────────────
   // STEP 3: Initialize Variables
   // ─────────────────────────────────────────────────────────────
-  console.log('\n[STEP 3] Initializing Allocation Variables');
+  
 
   let remainingAmount = normalizeMoney(amountReceived);
 
-  console.log('Initial Remaining Amount:', remainingAmount);
 
   const allocations = [];
 
   // ─────────────────────────────────────────────────────────────
   // STEP 4: Start Assignment Loop
   // ─────────────────────────────────────────────────────────────
-  console.log('\n[STEP 4] Starting Assignment Allocation Loop');
 
   for (const assignment of assignments) {
-    console.log('\n--------------------------------------------------');
-    console.log('Processing Assignment:', assignment._id);
-
-    console.log('Assignment Status:', assignment.status);
-    console.log('Assignment Due Date:', assignment.dueDate);
-
-    console.log('Remaining Amount Before Assignment:', remainingAmount);
+    
 
     // ─────────────────────────────────────────────────────────────
     // STOP if amount exhausted
     // ─────────────────────────────────────────────────────────────
     if (remainingAmount <= 0) {
-      console.log(
-        '⚠ Remaining amount is 0. Stopping assignment processing.'
-      );
+      
 
       break;
     }
@@ -292,39 +268,23 @@ async function buildAutoAllocations(
     // ─────────────────────────────────────────────────────────────
     // STEP 5: Fetch Components
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 5] Fetching Assignment Components');
 
     const components = await getAssignmentComponents(assignment._id);
 
-    console.log(
-      'Fetched Components:',
-      JSON.stringify(components, null, 2)
-    );
-
-    console.log('Components Count:', components.length);
+    
 
     // ─────────────────────────────────────────────────────────────
     // STEP 6: Process Components
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 6] Processing Components');
 
     for (const component of components) {
-      console.log('\n..................................................');
-
-      console.log('Processing Component:', component._id);
-
-      console.log(
-        'Remaining Amount Before Component:',
-        remainingAmount
-      );
+    
 
       // ─────────────────────────────────────────────────────────────
       // STOP if amount exhausted
       // ─────────────────────────────────────────────────────────────
       if (remainingAmount <= 0) {
-        console.log(
-          '⚠ Remaining amount exhausted while processing components'
-        );
+       
 
         break;
       }
@@ -332,19 +292,15 @@ async function buildAutoAllocations(
       // ─────────────────────────────────────────────────────────────
       // STEP 7: Calculate Due Amount
       // ─────────────────────────────────────────────────────────────
-      console.log('\n[STEP 7] Calculating Due Amount');
 
       const amountDue = normalizeMoney(component.amountDue || 0);
 
-      console.log('Component Amount Due:', amountDue);
 
       // ─────────────────────────────────────────────────────────────
       // Skip if no due
       // ─────────────────────────────────────────────────────────────
       if (amountDue <= 0) {
-        console.log(
-          '⚠ Component skipped because amountDue <= 0'
-        );
+       
 
         continue;
       }
@@ -352,18 +308,15 @@ async function buildAutoAllocations(
       // ─────────────────────────────────────────────────────────────
       // STEP 8: Calculate Allocation
       // ─────────────────────────────────────────────────────────────
-      console.log('\n[STEP 8] Calculating Allocation');
 
       const allocatedAmount = normalizeMoney(
         Math.min(remainingAmount, amountDue)
       );
 
-      console.log('Allocated Amount:', allocatedAmount);
 
       // ─────────────────────────────────────────────────────────────
       // STEP 9: Push Allocation
       // ─────────────────────────────────────────────────────────────
-      console.log('\n[STEP 9] Adding Allocation Entry');
 
       const allocationEntry = {
         assignmentId: assignment._id.toString(),
@@ -373,48 +326,23 @@ async function buildAutoAllocations(
 
       allocations.push(allocationEntry);
 
-      console.log(
-        'Allocation Added:',
-        JSON.stringify(allocationEntry, null, 2)
-      );
+     
 
       // ─────────────────────────────────────────────────────────────
       // STEP 10: Reduce Remaining Amount
       // ─────────────────────────────────────────────────────────────
-      console.log('\n[STEP 10] Updating Remaining Amount');
-
-      console.log('Remaining Before Deduction:', remainingAmount);
 
       remainingAmount = normalizeMoney(
         remainingAmount - allocatedAmount
       );
 
-      console.log('Remaining After Deduction:', remainingAmount);
     }
 
-    console.log(
-      '\n✅ Finished Processing Assignment:',
-      assignment._id
-    );
   }
 
   // ─────────────────────────────────────────────────────────────
   // FINAL RESULT
   // ─────────────────────────────────────────────────────────────
-  console.log('\n================= AUTO ALLOCATION RESULT =================');
-
-  console.log(
-    'Final Allocations:',
-    JSON.stringify(allocations, null, 2)
-  );
-
-  console.log('Total Allocations Count:', allocations.length);
-
-  console.log('Final Remaining Amount:', remainingAmount);
-
-  console.log(
-    '\n================= BUILD AUTO ALLOCATIONS END =================\n'
-  );
 
   return allocations;
 }
@@ -607,9 +535,6 @@ async function applyAllocationsToComponents(paymentTransactionId, allocations, a
 }
 
 export async function createPayment(payload, authUser) {
-  console.log('\n================= CREATE PAYMENT START =================');
-  console.log('Incoming Payload:', JSON.stringify(payload, null, 2));
-  console.log('Auth User:', JSON.stringify(authUser, null, 2));
 
   // ─────────────────────────────────────────────────────────────
   // STEP 1: Normalize amounts
@@ -618,32 +543,21 @@ export async function createPayment(payload, authUser) {
   const discountAmount = normalizeMoney(payload.discountAmount || 0);
   const manualAllocations = payload.allocations || [];
 
-  console.log('\n[STEP 1] Amount Normalization');
-  console.log('Raw amountReceived:', payload.amountReceived);
-  console.log('Normalized amountReceived:', amountReceived);
 
-  console.log('Raw discountAmount:', payload.discountAmount);
-  console.log('Normalized discountAmount:', discountAmount);
-
-  console.log('Manual Allocations Count:', manualAllocations.length);
-  console.log('Manual Allocations:', JSON.stringify(manualAllocations, null, 2));
 
   // ─────────────────────────────────────────────────────────────
   // STEP 2: Validate student & assignments
   // ─────────────────────────────────────────────────────────────
-  console.log('\n[STEP 2] Validating Student & Assignment');
 
   const student = await validateStudentAndAssignments(
     payload.studentId,
     manualAllocations
   );
 
-  console.log('Validated Student:', JSON.stringify(student, null, 2));
 
   // ─────────────────────────────────────────────────────────────
   // STEP 3: Check payment validity
   // ─────────────────────────────────────────────────────────────
-  console.log('\n[STEP 3] Validating Amount Conditions');
 
   if (amountReceived <= 0 && discountAmount <= 0) {
     console.error(
@@ -656,46 +570,31 @@ export async function createPayment(payload, authUser) {
     );
   }
 
-  console.log('✅ Payment validation passed');
 
   // ─────────────────────────────────────────────────────────────
   // STEP 4: Generate receipt number
   // ─────────────────────────────────────────────────────────────
-  console.log('\n[STEP 4] Generating Receipt Number');
 
   const receiptNumber = await generateReceiptNumber();
-
-  console.log('Generated Receipt Number:', receiptNumber);
 
   // ─────────────────────────────────────────────────────────────
   // STEP 5: Create Mongo Session
   // ─────────────────────────────────────────────────────────────
-  console.log('\n[STEP 5] Creating MongoDB Session');
 
   const session = await mongoose.startSession();
 
-  console.log('Mongo Session Created');
 
   try {
     // ─────────────────────────────────────────────────────────────
     // STEP 6: Start Transaction
-    // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 6] Starting Transaction');
+    // ─────────────────────────────────────────────────────────────\
 
     session.startTransaction();
 
-    console.log('✅ Transaction Started');
 
     // ─────────────────────────────────────────────────────────────
     // STEP 7: Apply Discount
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 7] Applying Discount');
-
-    console.log('Discount Input:', {
-      studentId: payload.studentId,
-      assignmentId: payload.assignmentId || null,
-      discountAmount
-    });
 
     const {
       touchedAssignmentIds: discountTouchedAssignmentIds,
@@ -707,27 +606,14 @@ export async function createPayment(payload, authUser) {
       session
     );
 
-    console.log('Discount Applied Successfully');
-
-    console.log(
-      'Discount Touched Assignment IDs:',
-      discountTouchedAssignmentIds
-    );
-
-    console.log(
-      'Discount Allocations:',
-      JSON.stringify(discountAllocations, null, 2)
-    );
 
     // ─────────────────────────────────────────────────────────────
     // STEP 8: Build Allocations
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 8] Building Allocations');
 
     let allocations = [];
 
     if (manualAllocations?.length) {
-      console.log('➡ Using Manual Allocation Flow');
 
       allocations = await buildManualAllocations(
         payload.studentId,
@@ -735,7 +621,6 @@ export async function createPayment(payload, authUser) {
         amountReceived
       );
     } else {
-      console.log('➡ Using Auto Allocation Flow');
 
       allocations = await buildAutoAllocations(
         payload.studentId,
@@ -744,15 +629,11 @@ export async function createPayment(payload, authUser) {
       );
     }
 
-    console.log(
-      'Final Allocations:',
-      JSON.stringify(allocations, null, 2)
-    );
+    
 
     // ─────────────────────────────────────────────────────────────
     // STEP 9: Calculate allocation summary
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 9] Calculating Allocation Summary');
 
     const amountAllocated = normalizeMoney(
       allocations.reduce(
@@ -765,34 +646,27 @@ export async function createPayment(payload, authUser) {
       amountReceived - amountAllocated
     );
 
-    console.log('Amount Allocated:', amountAllocated);
-    console.log('Amount Unallocated:', amountUnallocated);
+
 
     // ─────────────────────────────────────────────────────────────
     // STEP 10: Determine payment status
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 10] Determining Payment Status');
 
     let paymentStatus = paymentStatuses.SUCCESS;
 
     if (amountAllocated === 0 && amountReceived > 0) {
       paymentStatus = paymentStatuses.UNALLOCATED;
 
-      console.log('⚠ Payment marked as UNALLOCATED');
     } else if (amountUnallocated > 0) {
       paymentStatus = paymentStatuses.PARTIAL_ALLOCATED;
 
-      console.log('⚠ Payment marked as PARTIAL_ALLOCATED');
     } else {
-      console.log('✅ Payment marked as SUCCESS');
     }
 
-    console.log('Final Payment Status:', paymentStatus);
 
     // ─────────────────────────────────────────────────────────────
     // STEP 11: Create Payment Transaction
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 11] Creating Payment Transaction');
 
     const paymentPayload = {
       receiptNumber,
@@ -818,30 +692,23 @@ export async function createPayment(payload, authUser) {
       notes: payload.notes?.trim() || ''
     };
 
-    console.log(
-      'Payment Transaction Payload:',
-      JSON.stringify(paymentPayload, null, 2)
-    );
+    
 
     const paymentTransaction = await createPaymentTransaction(
       paymentPayload,
       { session }
     );
 
-    console.log(
-      '✅ Payment Transaction Created:',
-      JSON.stringify(paymentTransaction, null, 2)
-    );
+    
+   
 
     // ─────────────────────────────────────────────────────────────
     // STEP 12: Apply Payment Allocations
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 12] Applying Payment Allocations');
 
     let affectedAssignmentIds = [];
 
     if (allocations.length) {
-      console.log('Allocations Found:', allocations.length);
 
       affectedAssignmentIds = await applyAllocationsToComponents(
         paymentTransaction._id,
@@ -850,18 +717,12 @@ export async function createPayment(payload, authUser) {
         session
       );
 
-      console.log(
-        'Affected Assignment IDs after payment allocation:',
-        affectedAssignmentIds
-      );
-    } else {
-      console.log('⚠ No allocations found');
-    }
+     
+    } 
 
     // ─────────────────────────────────────────────────────────────
     // STEP 13: Create Discount Allocation Records
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 13] Creating Discount Allocation Records');
 
     if (discountAllocations.length) {
       const discountAllocationPayload = discountAllocations.map((item) => ({
@@ -875,24 +736,17 @@ export async function createPayment(payload, authUser) {
         createdBy: authUser.userId
       }));
 
-      console.log(
-        'Discount Allocation Payload:',
-        JSON.stringify(discountAllocationPayload, null, 2)
-      );
+     
 
       await createPaymentAllocations(discountAllocationPayload, {
         session
       });
-
-      console.log('✅ Discount Allocation Records Created');
     } else {
-      console.log('⚠ No Discount Allocations Found');
     }
 
     // ─────────────────────────────────────────────────────────────
     // STEP 14: Merge affected assignment IDs
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 14] Merging Assignment IDs');
 
     affectedAssignmentIds = [
       ...new Set([
@@ -901,52 +755,33 @@ export async function createPayment(payload, authUser) {
       ])
     ];
 
-    console.log(
-      'Final Unique Affected Assignment IDs:',
-      affectedAssignmentIds
-    );
-
     // ─────────────────────────────────────────────────────────────
     // STEP 15: Recalculate Assignment Summary
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 15] Recalculating Assignment Summary');
 
     for (const assignmentId of affectedAssignmentIds) {
-      console.log(
-        `➡ Recalculating summary for Assignment ID: ${assignmentId}`
-      );
+     
 
       await recalculateAssignmentSummary(assignmentId, session);
 
-      console.log(
-        `✅ Summary recalculated for Assignment ID: ${assignmentId}`
-      );
+    
     }
 
     // ─────────────────────────────────────────────────────────────
     // STEP 16: Commit Transaction
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 16] Committing Transaction');
 
     await session.commitTransaction();
-
-    console.log('✅ Transaction Committed Successfully');
 
     // ─────────────────────────────────────────────────────────────
     // STEP 17: Fetch Final Payment Detail
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[STEP 17] Fetching Final Payment Details');
 
     const finalPayment = await getPaymentTransactionDetail(
       paymentTransaction._id
     );
 
-    console.log(
-      'Final Payment Detail:',
-      JSON.stringify(finalPayment, null, 2)
-    );
-
-    console.log('\n================= CREATE PAYMENT SUCCESS =================\n');
+   
 
     return {
       payment: finalPayment,
@@ -962,24 +797,18 @@ export async function createPayment(payload, authUser) {
     console.error('❌ Error Message:', error.message);
     console.error('❌ Error Stack:', error.stack);
 
-    console.log('\nRolling back transaction...');
 
     await session.abortTransaction();
 
-    console.log('✅ Transaction Rolled Back');
 
     throw error;
   } finally {
     // ─────────────────────────────────────────────────────────────
     // SESSION CLEANUP
     // ─────────────────────────────────────────────────────────────
-    console.log('\n[FINAL] Ending MongoDB Session');
 
     await session.endSession();
 
-    console.log('✅ MongoDB Session Ended');
-
-    console.log('================= CREATE PAYMENT END =================\n');
   }
 }
 

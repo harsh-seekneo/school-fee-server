@@ -10,7 +10,8 @@ import {
   getClassWiseCollectionHandler,
   getSessionWiseCollectionHandler,
   getDefaultersHandler,
-  getPartialPaymentRemindersHandler
+  getPartialPaymentRemindersHandler,
+  getTransactionDataHandler
 } from '../controllers/report.controller.js';
 
 import {
@@ -27,6 +28,13 @@ router.get(
   reportFilterValidator,
   validateMiddleware,
   getDashboardSummaryHandler
+);
+
+router.get(
+  '/fetchTransactionData/:id',
+  authorizeMiddleware([permissions.reports.read]),
+  validateMiddleware,
+  getTransactionDataHandler
 );
 
 router.get(

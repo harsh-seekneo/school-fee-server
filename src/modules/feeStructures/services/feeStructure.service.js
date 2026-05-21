@@ -31,7 +31,7 @@ import FeeComponent from '../../feeComponents/models/feeComponent.model.js';
 import StudentFeeAssignment from '../../studentFeeAssignments/models/studentFeeAssignment.model.js';
 import StudentFeeAssignmentComponent from '../../studentFeeAssignments/models/studentFeeAssignmentComponent.model.js';
 import StudentDiscountApplication from '../../discounts/models/studentDiscountApplication.model.js';
-import { getStudentDiscountApplications } from '../../discounts/repositories/discount.repository.js';
+import { getActiveDiscountsForStudent, getStudentDiscountApplications } from '../../discounts/repositories/discount.repository.js';
 import FeeStructure from '../models/feeStructure.model.js';
 import FeeStructureComponent from '../models/feeStructureComponent.model.js';
 import PaymentAllocation from '../../payments/models/paymentAllocation.model.js';
@@ -442,7 +442,7 @@ async function recalculateAssignmentFromStructure({
     }
   );
 
-  // console.log(`[recalc] ✅ Done — assignment ${assignment._id}`);
+  
 }
 
 export async function createFeeStructure(payload, authUser) {
@@ -755,80 +755,477 @@ export async function updateFeeStructure(feeStructureId, payload, authUser) {
 }
 
 export async function deleteFeeStructure(feeStructureId, authUser) {
-  const existingFeeStructure = await getFeeStructureByIdRecord(feeStructureId);
+
+  const existingFeeStructure =
+    await getFeeStructureByIdRecord(feeStructureId);
 
   if (!existingFeeStructure) {
-    throw new AppError('Fee structure not found', StatusCodes.NOT_FOUND);
+    throw new AppError(
+      'Fee structure not found',
+      StatusCodes.NOT_FOUND
+    );
   }
 
   const session = await mongoose.startSession();
 
   try {
     await session.withTransaction(async () => {
-      const components = await FeeStructureComponent.find({ feeStructureId }).lean().session(session);
-      const assignments = await StudentFeeAssignment.find({ feeStructureId }).lean().session(session);
-      const additionalAssignments = await StudentFeeAssignment.find({ additionalFeeStructureIds: feeStructureId }).lean().session(session);
 
-      const assignmentIds = assignments.map((item) => item._id);
-      const assignmentComponents = assignmentIds.length
-        ? await StudentFeeAssignmentComponent.find({ assignmentId: { $in: assignmentIds } }).lean().session(session)
-        : [];
-      const assignmentComponentIds = assignmentComponents.map((item) => item._id);
-      const discountApplications = assignmentIds.length
-        ? await StudentDiscountApplication.find({ assignmentId: { $in: assignmentIds } }).lean().session(session)
-        : [];
-      const paymentAllocations = assignmentIds.length
-        ? await PaymentAllocation.find({ assignmentId: { $in: assignmentIds } }).lean().session(session)
-        : [];
+      // =========================================================
+      // STEP 1: FETCH STRUCTURE COMPONENTS
+      // =========================================================
+
+      const feeStructureComponents =
+        await FeeStructureComponent.find({
+          feeStructureId
+        })
+          .lean()
+          .session(session);
+
+      const deletedComponentIds = feeStructureComponents.map(
+        (c) => String(c.feeComponentId)
+      );
+
+      // =========================================================
+      // STEP 2: FIND IMPACTED ASSIGNMENTS
+      // =========================================================
+
+      const impactedAssignments =
+        await StudentFeeAssignment.find({
+          $or: [
+            { feeStructureId },
+            { additionalFeeStructureIds: feeStructureId }
+          ]
+        }).session(session);
+
+      // =========================================================
+      // STEP 3: ARCHIVE
+      // =========================================================
 
       await archiveTrashRecord(
         {
           entityType: 'FEE_STRUCTURE',
           entity: existingFeeStructure,
           displayName: existingFeeStructure.name,
-          academicSessionId: existingFeeStructure.academicSessionId?._id ?? existingFeeStructure.academicSessionId,
-          classId: existingFeeStructure.classId?._id ?? existingFeeStructure.classId ?? null,
-          deletedBy: authUser?.userId ?? null,
+          academicSessionId:
+            existingFeeStructure.academicSessionId,
+          classId:
+            existingFeeStructure.classId || null,
+          deletedBy: authUser?.userId || null,
           relatedSnapshots: {
-            components,
-            assignments,
-            assignmentComponents,
-            discountApplications,
-            paymentAllocations,
-            additionalAssignments
+            feeStructureComponents,
+            impactedAssignments
           }
         },
         { session }
       );
 
-      if (assignmentComponentIds.length) {
-        await PaymentAllocation.deleteMany(
-          { assignmentComponentId: { $in: assignmentComponentIds } },
+      // =========================================================
+      // STEP 4: PROCESS EACH ASSIGNMENT
+      // =========================================================
+
+      for (const assignment of impactedAssignments) {
+
+        // -------------------------------------------------------
+        // STORE OLD PAYMENT STATE
+        // -------------------------------------------------------
+
+        const oldAmountPaid = Number(
+          assignment.amountPaid || 0
+        );
+
+        const oldLastPaymentDate =
+          assignment.lastPaymentDate || null;
+
+        // -------------------------------------------------------
+        // REMOVE STRUCTURE REFERENCES
+        // -------------------------------------------------------
+
+        let newPrimaryStructureId =
+          assignment.feeStructureId
+            ? String(assignment.feeStructureId)
+            : null;
+
+        let newAdditionalStructureIds =
+          (assignment.additionalFeeStructureIds || []).map(
+            (id) => String(id)
+          );
+
+        // CLASS STRUCTURE DELETE
+        if (
+          newPrimaryStructureId === String(feeStructureId)
+        ) {
+          newPrimaryStructureId = null;
+        }
+
+        // STUDENT STRUCTURE DELETE
+        newAdditionalStructureIds =
+          newAdditionalStructureIds.filter(
+            (id) => id !== String(feeStructureId)
+          );
+
+        // -------------------------------------------------------
+        // FETCH REMAINING STRUCTURES
+        // -------------------------------------------------------
+
+        let primaryStructure = null;
+
+        if (newPrimaryStructureId) {
+          primaryStructure = await FeeStructure.findOne({
+            _id: newPrimaryStructureId,
+            status: 'ACTIVE'
+          })
+            .lean()
+            .session(session);
+        }
+
+        const additionalStructures =
+          newAdditionalStructureIds.length
+            ? await FeeStructure.find({
+                _id: {
+                  $in: newAdditionalStructureIds
+                },
+                status: 'ACTIVE'
+              })
+                .lean()
+                .session(session)
+            : [];
+
+        // -------------------------------------------------------
+        // NO STRUCTURES LEFT
+        // -------------------------------------------------------
+
+        if (
+          !primaryStructure &&
+          additionalStructures.length === 0
+        ) {
+
+          
+
+          await StudentFeeAssignmentComponent.deleteMany(
+            {
+              assignmentId: assignment._id
+            },
+            { session }
+          );
+
+          await StudentFeeAssignment.deleteOne(
+            {
+              _id: assignment._id
+            },
+            { session }
+          );
+
+          continue;
+        }
+
+        // -------------------------------------------------------
+        // FETCH COMPONENTS
+        // -------------------------------------------------------
+
+        const primaryComponents =
+          primaryStructure
+            ? await FeeStructureComponent.find({
+                feeStructureId:
+                  primaryStructure._id
+              })
+                .lean()
+                .session(session)
+            : [];
+
+        const additionalComponents =
+          additionalStructures.length
+            ? await FeeStructureComponent.find({
+                feeStructureId: {
+                  $in: additionalStructures.map(
+                    (s) => s._id
+                  )
+                }
+              })
+                .lean()
+                .session(session)
+            : [];
+
+        // -------------------------------------------------------
+        // MERGE COMPONENTS
+        // -------------------------------------------------------
+
+        const mergedMap = new Map();
+
+        for (const comp of [
+          ...primaryComponents,
+          ...additionalComponents
+        ]) {
+
+          const key = String(comp.feeComponentId);
+
+          if (!mergedMap.has(key)) {
+            mergedMap.set(key, comp);
+          }
+        }
+
+        const mergedComponents = [
+          ...mergedMap.values()
+        ];
+
+        // -------------------------------------------------------
+        // CALCULATE AMOUNTS
+        // -------------------------------------------------------
+
+        const lastYearBalance = Number(
+          assignment.lastYearBalance || 0
+        );
+
+        const baseAmount =
+          mergedComponents.reduce(
+            (sum, item) =>
+              sum + Number(item.amount || 0),
+            0
+          );
+
+        const grossAmount =
+          baseAmount + lastYearBalance;
+
+        // -------------------------------------------------------
+        // FETCH ACTIVE DISCOUNTS
+        // -------------------------------------------------------
+
+        const activeDiscounts =
+          await getActiveDiscountsForStudent(
+            assignment.academicSessionId,
+            assignment.classId,
+            assignment.studentId
+          );
+
+        let discountAmount = 0;
+
+        for (const discount of activeDiscounts) {
+
+          let computed =
+            discount.discountType === 'PERCENTAGE'
+              ? Math.round(
+                  (discount.value / 100) *
+                    grossAmount
+                )
+              : Number(discount.value);
+
+          if (
+            discount.maxDiscountAmount &&
+            computed >
+              discount.maxDiscountAmount
+          ) {
+            computed =
+              discount.maxDiscountAmount;
+          }
+
+          discountAmount += computed;
+        }
+
+        discountAmount = Math.min(
+          discountAmount,
+          grossAmount
+        );
+
+        const netAmount =
+          grossAmount - discountAmount;
+
+        const amountDue = Math.max(
+          netAmount - oldAmountPaid,
+          0
+        );
+
+        // -------------------------------------------------------
+        // STATUS
+        // -------------------------------------------------------
+
+        let status = assignmentStatuses.PENDING;
+
+        if (oldAmountPaid >= netAmount) {
+          status = assignmentStatuses.PAID;
+        } else if (oldAmountPaid > 0) {
+          status = assignmentStatuses.PARTIAL;
+        }
+
+        const paymentProgressPercent =
+          netAmount > 0
+            ? Math.min(
+                Math.round(
+                  (oldAmountPaid / netAmount) *
+                    100
+                ),
+                100
+              )
+            : 100;
+
+        // -------------------------------------------------------
+        // UPDATE ASSIGNMENT
+        // -------------------------------------------------------
+
+        await StudentFeeAssignment.updateOne(
+          {
+            _id: assignment._id
+          },
+          {
+            $set: {
+
+              feeStructureId:
+                primaryStructure?._id || null,
+
+              additionalFeeStructureIds:
+                additionalStructures.map(
+                  (s) => s._id
+                ),
+
+              assignmentSource:
+                primaryStructure
+                  ? 'CLASS_STRUCTURE'
+                  : 'STUDENT_STRUCTURE',
+
+              dueDate:
+                primaryStructure?.dueDate ||
+                assignment.dueDate,
+
+              grossAmount,
+              discountAmount,
+              netAmount,
+
+              amountPaid: oldAmountPaid,
+
+              amountDue,
+
+              status,
+
+              paymentProgressPercent,
+
+              lastPaymentDate:
+                oldLastPaymentDate
+            }
+          },
           { session }
         );
+
+        // -------------------------------------------------------
+        // DELETE OLD COMPONENTS
+        // -------------------------------------------------------
+
+        await StudentFeeAssignmentComponent.deleteMany(
+          {
+            assignmentId: assignment._id
+          },
+          { session }
+        );
+
+        // -------------------------------------------------------
+        // CREATE NEW COMPONENTS
+        // -------------------------------------------------------
+
+        const componentDocs =
+          mergedComponents.map(
+            (comp, index) => {
+
+              const compBase = Number(
+                comp.amount || 0
+              );
+
+              const compDiscount =
+                grossAmount > 0
+                  ? Math.round(
+                      (compBase /
+                        grossAmount) *
+                        discountAmount
+                    )
+                  : 0;
+
+              const compNet =
+                compBase - compDiscount;
+
+              return {
+                assignmentId:
+                  assignment._id,
+
+                feeComponentId:
+                  comp.feeComponentId,
+
+                componentName:
+                  comp.componentName,
+
+                baseAmount: compBase,
+
+                discountAmount:
+                  compDiscount,
+
+                fineAmount: 0,
+
+                netAmount: compNet,
+
+                amountPaid: 0,
+
+                amountDue: compNet,
+
+                status:
+                  assignmentStatuses.PENDING,
+
+                displayOrder:
+                  comp.displayOrder ||
+                  index + 1
+              };
+            }
+          );
+
+        if (componentDocs.length) {
+
+          await StudentFeeAssignmentComponent.insertMany(
+            componentDocs,
+            { session }
+          );
+        }
+
+       
       }
 
-      if (assignmentIds.length) {
-        await PaymentAllocation.deleteMany({ assignmentId: { $in: assignmentIds } }, { session });
-        await StudentDiscountApplication.deleteMany({ assignmentId: { $in: assignmentIds } }, { session });
-        await StudentFeeAssignmentComponent.deleteMany({ assignmentId: { $in: assignmentIds } }, { session });
-        await StudentFeeAssignment.deleteMany({ _id: { $in: assignmentIds } }, { session });
-      }
+      // =========================================================
+      // STEP 5: DELETE STRUCTURE COMPONENTS
+      // =========================================================
 
-      await StudentFeeAssignment.updateMany(
-        { additionalFeeStructureIds: feeStructureId },
-        { $pull: { additionalFeeStructureIds: feeStructureId } },
+      await FeeStructureComponent.deleteMany(
+        {
+          feeStructureId
+        },
         { session }
       );
-      await FeeStructureComponent.deleteMany({ feeStructureId }, { session });
-      await FeeStructure.findByIdAndDelete(feeStructureId, { session });
+
+      // =========================================================
+      // STEP 6: DELETE STRUCTURE
+      // =========================================================
+
+      await FeeStructure.deleteOne(
+        {
+          _id: feeStructureId
+        },
+        { session }
+      );
+
+      
     });
+
+  } catch (error) {
+
+    
+
+    console.error(error);
+
+    throw error;
+
   } finally {
+
     await session.endSession();
+
+  
   }
 
   return existingFeeStructure;
 }
+
 
 
 export async function removeStudentFromFeeStructures(studentId, session) {
