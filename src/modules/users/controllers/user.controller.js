@@ -30,7 +30,7 @@ const updateUser = asyncHandler(async (req, res) => {
 
 // ✅ NEW: delete handler (route already missing — add to router too)
 const deleteUser = asyncHandler(async (req, res) => {
-  const user = await userService.deleteUser(req.params.userId, req.auth);
+  const user = await userService.deleteUser(req.params.userId, req.auth, req.body?.deletionRemark);
   if (!user) throw new AppError('User not found', StatusCodes.NOT_FOUND);
   return sendSuccess(res, null, 'User deleted successfully');
 });

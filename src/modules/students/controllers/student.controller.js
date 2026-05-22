@@ -102,7 +102,7 @@ export const getNextStudentIdHandler = asyncHandler(async (req, res) => {
 
 
 export const deleteStudentHandler = asyncHandler(async (req, res) => {
-  const student = await deleteStudent(req.params.studentId, req.auth);
+  const student = await deleteStudent(req.params.studentId, req.auth, req.body?.deletionRemark);
 
   return sendSuccess(res, student, 'Student deleted successfully');
 });

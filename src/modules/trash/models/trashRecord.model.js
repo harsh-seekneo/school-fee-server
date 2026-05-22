@@ -49,9 +49,26 @@ const trashRecordSchema = new Schema(
       default: null,
       index: true
     },
+    deletionRemark: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 500
+    },
     deletedAt: {
       type: Date,
       default: Date.now,
+      index: true
+    },
+    restoredBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+      index: true
+    },
+    restoredAt: {
+      type: Date,
+      default: null,
       index: true
     },
     snapshot: {

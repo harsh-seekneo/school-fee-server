@@ -395,7 +395,7 @@ export async function updateStudent(studentId, payload) {
   return updatedStudent;
 }
 
-export async function deleteStudent(studentId, authUser) {
+export async function deleteStudent(studentId, authUser, deletionRemark) {
   const existingStudent = await Student.findById(studentId).lean();
 
   if (!existingStudent) {
@@ -442,6 +442,7 @@ export async function deleteStudent(studentId, authUser) {
           className: existingStudent.className,
           section: existingStudent.section,
           deletedBy: authUser?.userId ?? null,
+          deletionRemark,
           relatedSnapshots: {
             assignments,
             assignmentComponents,

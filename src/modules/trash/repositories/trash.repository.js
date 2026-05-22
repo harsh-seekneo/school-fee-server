@@ -18,3 +18,15 @@ export async function getTrashRecords({ filter = {}, sort = { deletedAt: -1 }, s
 
   return { items, total };
 }
+
+export async function getTrashRecordById(trashRecordId, options = {}) {
+  return TrashRecord.findById(trashRecordId).session(options.session ?? null);
+}
+
+export async function markTrashRecordRestored(trashRecordId, payload, options = {}) {
+  return TrashRecord.findByIdAndUpdate(
+    trashRecordId,
+    { $set: payload },
+    { new: true, session: options.session ?? null }
+  );
+}

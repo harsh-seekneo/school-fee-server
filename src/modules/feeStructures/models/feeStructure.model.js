@@ -47,6 +47,30 @@ const feeStructureSchema = new Schema(
       default: null,
       index: true
     },
+    studentSelection: {
+      mode: {
+        type: String,
+        enum: ['IDS', 'FILTER'],
+        default: null
+      },
+      filters: {
+        search: { type: String, default: '' },
+        classId: { type: String, default: '' },
+        transport: { type: String, default: '' },
+        gender: { type: String, default: '' },
+        batch: { type: String, default: '' },
+        admissionYear: { type: String, default: '' }
+      },
+      excludedStudentIds: {
+        type: [Schema.Types.ObjectId],
+        ref: 'Student',
+        default: []
+      },
+      selectedCount: {
+        type: Number,
+        default: 0
+      }
+    },
     frequency: {
       type: String,
       enum: Object.values(feeStructureFrequencies),

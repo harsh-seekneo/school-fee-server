@@ -48,7 +48,7 @@ export const updateDiscountHandler = asyncHandler(async (req, res) => {
 });
 
 export const deleteDiscountHandler = asyncHandler(async (req, res) => {
-  const discount = await deleteDiscountRule(req.params.discountId, req.auth);
+  const discount = await deleteDiscountRule(req.params.discountId, req.auth, req.body?.deletionRemark);
 
   return sendSuccess(res, discount, 'Discount deleted successfully');
 });

@@ -76,7 +76,7 @@ async function updateUser(userId, payload) {
 }
 
 // ✅ DELETE USER
-async function deleteUser(userId, authUser) {
+async function deleteUser(userId, authUser, deletionRemark) {
   const existingUser = await userRepository.getUserById(userId);
 
   if (!existingUser) {
@@ -93,6 +93,7 @@ async function deleteUser(userId, authUser) {
           entity: existingUser,
           displayName: existingUser.fullName,
           deletedBy: authUser?.userId ?? null,
+          deletionRemark,
           relatedSnapshots: {
             role: existingUser.roleId ?? null
           }

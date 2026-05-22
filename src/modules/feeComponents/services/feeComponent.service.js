@@ -155,7 +155,7 @@ export async function updateFeeComponent(feeComponentId, payload) {
 }
 
 
-export async function deleteFeeComponent(feeComponentId, authUser) {
+export async function deleteFeeComponent(feeComponentId, authUser, deletionRemark) {
   const existingFeeComponent = await getFeeComponentByIdRecord(feeComponentId);
 
   if (!existingFeeComponent) {
@@ -192,6 +192,7 @@ export async function deleteFeeComponent(feeComponentId, authUser) {
           entity: existingFeeComponent,
           displayName: existingFeeComponent.name,
           deletedBy: authUser?.userId ?? null,
+          deletionRemark,
           relatedSnapshots: {
             feeStructureComponents,
             assignmentComponents,

@@ -47,7 +47,7 @@ export const updateFeeStructureHandler = asyncHandler(async (req, res) => {
 });
 
 export const deleteFeeStructureHandler = asyncHandler(async (req, res) => {
-  const feeStructure = await deleteFeeStructure(req.params.feeStructureId, req.auth);
+  const feeStructure = await deleteFeeStructure(req.params.feeStructureId, req.auth, req.body?.deletionRemark);
 
   return sendSuccess(res, feeStructure, 'Fee structure deleted successfully');
 });

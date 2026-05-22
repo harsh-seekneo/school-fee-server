@@ -83,6 +83,10 @@ export const createFeeStructureValidator = [
     .optional({ nullable: true })
     .isString().withMessage('filters.batch must be a string'),
 
+  body('studentSelection.filters.admissionYear')
+    .optional({ nullable: true })
+    .isString().withMessage('filters.admissionYear must be a string'),
+
   // excludedStudentIds — optional array of MongoIds
   body('studentSelection.excludedStudentIds')
     .optional({ nullable: true })
@@ -180,6 +184,64 @@ export const updateFeeStructureValidator = [
   body('studentIds')
     .optional({ nullable: true })
     .isArray().withMessage('studentIds must be array'),
+
+  body('studentSelection')
+    .optional({ nullable: true })
+    .isObject().withMessage('studentSelection must be an object'),
+
+  body('studentSelection.mode')
+    .optional()
+    .isIn(['IDS', 'FILTER']).withMessage('studentSelection.mode must be IDS or FILTER'),
+
+  body('studentSelection.studentIds')
+    .if((value, { req }) => req.body.studentSelection?.mode === 'IDS')
+    .notEmpty().withMessage('studentSelection.studentIds is required for IDS mode')
+    .isArray({ min: 1 }).withMessage('studentSelection.studentIds must be a non-empty array'),
+
+  body('studentSelection.studentIds.*')
+    .if((value, { req }) => req.body.studentSelection?.mode === 'IDS')
+    .isMongoId().withMessage('invalid studentId in studentSelection.studentIds'),
+
+  body('studentSelection.filters')
+    .if((value, { req }) => req.body.studentSelection?.mode === 'FILTER')
+    .notEmpty().withMessage('studentSelection.filters is required for FILTER mode')
+    .isObject().withMessage('studentSelection.filters must be an object'),
+
+  body('studentSelection.filters.search')
+    .optional({ nullable: true })
+    .isString().withMessage('filters.search must be a string'),
+
+  body('studentSelection.filters.classId')
+    .optional({ nullable: true })
+    .isString().withMessage('filters.classId must be a string'),
+
+  body('studentSelection.filters.transport')
+    .optional({ nullable: true })
+    .isString().withMessage('filters.transport must be a string'),
+
+  body('studentSelection.filters.gender')
+    .optional({ nullable: true })
+    .isString().withMessage('filters.gender must be a string'),
+
+  body('studentSelection.filters.batch')
+    .optional({ nullable: true })
+    .isString().withMessage('filters.batch must be a string'),
+
+  body('studentSelection.filters.admissionYear')
+    .optional({ nullable: true })
+    .isString().withMessage('filters.admissionYear must be a string'),
+
+  body('studentSelection.excludedStudentIds')
+    .optional({ nullable: true })
+    .isArray().withMessage('studentSelection.excludedStudentIds must be an array'),
+
+  body('studentSelection.excludedStudentIds.*')
+    .optional()
+    .isMongoId().withMessage('invalid id in studentSelection.excludedStudentIds'),
+
+  body('studentSelection.selectedCount')
+    .optional({ nullable: true })
+    .isInt({ min: 1 }).withMessage('studentSelection.selectedCount must be >= 1'),
 
   body('frequency')
     .optional()

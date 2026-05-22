@@ -76,7 +76,7 @@ export const updateSectionHandler = asyncHandler(async (req, res) => {
 export const deleteSectionHandler = asyncHandler(async (req, res) => {
   const { classId, sectionId } = req.params;
 
-  const result = await deleteSection(classId, sectionId, req.auth);
+  const result = await deleteSection(classId, sectionId, req.auth, req.body?.deletionRemark);
 
   return sendSuccess(
     res,

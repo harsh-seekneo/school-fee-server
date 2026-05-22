@@ -172,7 +172,7 @@ export async function editSection(classId, sectionId, payload) {
 
 
 
-export async function deleteSection(classId, sectionId, authUser) {
+export async function deleteSection(classId, sectionId, authUser, deletionRemark) {
   const existingClass = await getClassByIdRecord(classId);
 
   if (!existingClass) {
@@ -210,6 +210,7 @@ export async function deleteSection(classId, sectionId, authUser) {
           className: existingClass.name,
           section: sectionExists.name,
           deletedBy: authUser?.userId ?? null,
+          deletionRemark,
           relatedSnapshots: {
             affectedStudents
           }

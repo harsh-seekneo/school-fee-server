@@ -387,7 +387,7 @@ export async function updateDiscountRule(discountId, payload) {
 }
 
 // ─── DELETE ───────────────────────────────────────────────────────────────────
-export async function deleteDiscountRule(discountId, authUser) {
+export async function deleteDiscountRule(discountId, authUser, deletionRemark) {
   const existingDiscount = await getDiscountById(discountId);
 
   if (!existingDiscount) {
@@ -408,6 +408,7 @@ export async function deleteDiscountRule(discountId, authUser) {
           academicSessionId: existingDiscount.academicSessionId?._id ?? existingDiscount.academicSessionId,
           classId: existingDiscount.classId?._id ?? existingDiscount.classId ?? null,
           deletedBy: authUser?.userId ?? null,
+          deletionRemark,
           relatedSnapshots: {
             applications,
           },

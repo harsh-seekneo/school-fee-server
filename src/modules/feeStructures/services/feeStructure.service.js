@@ -105,6 +105,45 @@ async function resolveStudentIds(payload, currentSession) {
   return [];
 }
 
+function normalizeStudentSelection(selection, resolvedStudentIds = []) {
+  if (!selection) return null;
+
+  if (selection.mode === 'FILTER') {
+    const filters = selection.filters ?? {};
+    const excludedStudentIds = Array.isArray(selection.excludedStudentIds)
+      ? selection.excludedStudentIds
+      : [];
+
+    return {
+      mode: 'FILTER',
+      filters: {
+        search: filters.search ?? '',
+        classId: filters.classId ?? '',
+        transport: filters.transport ?? '',
+        gender: filters.gender ?? '',
+        batch: filters.batch ?? '',
+        admissionYear: filters.admissionYear ?? '',
+      },
+      excludedStudentIds,
+      selectedCount: resolvedStudentIds.length,
+    };
+  }
+
+  return {
+    mode: 'IDS',
+    filters: {
+      search: '',
+      classId: '',
+      transport: '',
+      gender: '',
+      batch: '',
+      admissionYear: '',
+    },
+    excludedStudentIds: [],
+    selectedCount: resolvedStudentIds.length,
+  };
+}
+
 async function validateRelations(payload) {
   const academicSession = await getAcademicSessionById(payload.academicSessionId);
 
@@ -567,6 +606,9 @@ export async function createFeeStructure(payload, authUser) {
     applicabilityType:  payload.applicabilityType,
     classId:            payload.classId    || null,
     studentIds:         resolvedStudentIds,
+    studentSelection:   payload.applicabilityType === feeStructureApplicabilityTypes.STUDENT
+      ? normalizeStudentSelection(payload.studentSelection, resolvedStudentIds)
+      : null,
     frequency:          payload.frequency,
     installmentAllowed: payload.installmentAllowed ?? false,
     installmentCount:   payload.installmentAllowed ? payload.installmentCount || 1 : 1,
@@ -680,10 +722,24 @@ export async function updateFeeStructure(feeStructureId, payload, authUser) {
     throw new AppError('Fee structure not found', StatusCodes.NOT_FOUND);
   }
 
+  const existingAcademicSessionId = existingFeeStructure.academicSessionId?._id?.toString()
+    ?? existingFeeStructure.academicSessionId?.toString();
+  const nextApplicabilityType = payload.applicabilityType ?? existingFeeStructure.applicabilityType;
+
+  if (nextApplicabilityType === feeStructureApplicabilityTypes.STUDENT && payload.studentSelection) {
+    const currentSession = await getAcademicSessionById(existingAcademicSessionId);
+    payload.studentIds = await resolveStudentIds(
+      {
+        ...payload,
+        applicabilityType: nextApplicabilityType,
+      },
+      currentSession,
+    );
+  }
+
   // ── 2. Validate relations ─────────────────────────────────────
   const mergedPayload = {
-    academicSessionId: existingFeeStructure.academicSessionId?._id?.toString()
-      ?? existingFeeStructure.academicSessionId,
+    academicSessionId: existingAcademicSessionId,
     applicabilityType: payload.applicabilityType
       ?? existingFeeStructure.applicabilityType,
     classId: payload.classId !== undefined
@@ -701,6 +757,11 @@ export async function updateFeeStructure(feeStructureId, payload, authUser) {
     ...(payload.applicabilityType  !== undefined && { applicabilityType: payload.applicabilityType }),
     ...(payload.classId            !== undefined && { classId: payload.classId ?? null }),
     ...(payload.studentIds         !== undefined && { studentIds: payload.studentIds ?? null }),
+    ...(payload.studentIds         !== undefined && {
+      studentSelection: nextApplicabilityType === feeStructureApplicabilityTypes.STUDENT
+        ? normalizeStudentSelection(payload.studentSelection, payload.studentIds)
+        : null,
+    }),
     ...(payload.frequency          !== undefined && { frequency: payload.frequency }),
     ...(payload.installmentAllowed !== undefined && { installmentAllowed: payload.installmentAllowed }),
     ...(payload.installmentCount   !== undefined && { installmentCount: payload.installmentCount }),
@@ -817,7 +878,7 @@ export async function updateFeeStructure(feeStructureId, payload, authUser) {
   return updatedFeeStructure;
 }
 
-export async function deleteFeeStructure(feeStructureId, authUser) {
+export async function deleteFeeStructure(feeStructureId, authUser, deletionRemark) {
 
   const existingFeeStructure =
     await getFeeStructureByIdRecord(feeStructureId);
@@ -875,6 +936,7 @@ export async function deleteFeeStructure(feeStructureId, authUser) {
           classId:
             existingFeeStructure.classId || null,
           deletedBy: authUser?.userId || null,
+          deletionRemark,
           relatedSnapshots: {
             feeStructureComponents,
             impactedAssignments
