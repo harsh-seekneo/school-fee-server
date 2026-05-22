@@ -44,6 +44,11 @@ import StudentFeeAssignmentComponent from "../models/studentFeeAssignmentCompone
 import { getActiveDiscountsForStudent } from "../../discounts/repositories/discount.repository.js";
 import StudentDiscountApplication from "../../discounts/models/studentDiscountApplication.model.js";
 import { getFeeStructureComponentsByStructureId } from "../../feeStructures/repositories/feeStructureComponent.repository.js";
+import PaymentAllocation from "../../payments/models/paymentAllocation.model.js";
+
+function normalizeMoney(value) {
+  return Number(Number(value || 0).toFixed(2));
+}
 
 function calculateAssignmentStatus({ amountDue, amountPaid, dueDate }) {
   if (amountDue <= 0) {
@@ -110,6 +115,182 @@ function calculateInstallmentStatus({ amountDue, amountPaid, dueDate }) {
   }
 
   return installmentStatuses.PENDING;
+}
+
+export async function syncAssignmentComponentsWithStructure({
+  assignment,
+  structureComponents,
+  discountAmount = null,
+  dueDate = undefined,
+  session = null,
+}) {
+  const existingComponents = await StudentFeeAssignmentComponent.find({
+    assignmentId: assignment._id,
+  }).session(session);
+
+  const existingByFeeComponentId = new Map(
+    existingComponents.map((component) => [
+      String(component.feeComponentId?._id ?? component.feeComponentId),
+      component,
+    ]),
+  );
+
+  const targetByFeeComponentId = new Map();
+  for (const component of structureComponents) {
+    const feeComponentId = String(
+      component.feeComponentId?._id ?? component.feeComponentId,
+    );
+    if (!targetByFeeComponentId.has(feeComponentId)) {
+      targetByFeeComponentId.set(feeComponentId, component);
+    }
+  }
+
+  const lastYearBalance = normalizeMoney(assignment.lastYearBalance || 0);
+  const baseAmount = normalizeMoney(
+    [...targetByFeeComponentId.values()].reduce(
+      (sum, component) => sum + Number(component.amount ?? component.baseAmount ?? 0),
+      0,
+    ),
+  );
+  const grossAmount = normalizeMoney(baseAmount + lastYearBalance);
+
+  const resolvedDiscountAmount =
+    discountAmount === null
+      ? normalizeMoney(assignment.discountAmount || 0)
+      : normalizeMoney(discountAmount);
+  const safeDiscountAmount = normalizeMoney(
+    Math.min(resolvedDiscountAmount, grossAmount),
+  );
+
+  let distributedDiscount = 0;
+  const targetComponents = [...targetByFeeComponentId.values()];
+
+  for (let index = 0; index < targetComponents.length; index += 1) {
+    const component = targetComponents[index];
+    const feeComponentId = String(
+      component.feeComponentId?._id ?? component.feeComponentId,
+    );
+    const existing = existingByFeeComponentId.get(feeComponentId);
+    const componentBase = normalizeMoney(component.amount ?? component.baseAmount ?? 0);
+    const isLast = index === targetComponents.length - 1;
+    const componentDiscount = isLast
+      ? normalizeMoney(safeDiscountAmount - distributedDiscount)
+      : normalizeMoney(
+          grossAmount > 0 ? (componentBase / grossAmount) * safeDiscountAmount : 0,
+        );
+
+    distributedDiscount = normalizeMoney(distributedDiscount + componentDiscount);
+
+    const componentNet = normalizeMoney(
+      Math.max(0, componentBase - componentDiscount + Number(component.fineAmount || 0)),
+    );
+    const amountPaid = normalizeMoney(existing?.amountPaid || 0);
+
+    if (amountPaid > componentNet) {
+      throw new AppError(
+        `Cannot reduce ${component.componentName || "fee component"} below already paid amount`,
+        StatusCodes.CONFLICT,
+      );
+    }
+
+    const amountDue = normalizeMoney(Math.max(0, componentNet - amountPaid));
+    const payload = {
+      assignmentId: assignment._id,
+      feeComponentId: component.feeComponentId?._id ?? component.feeComponentId,
+      componentName: component.componentName,
+      baseAmount: componentBase,
+      discountAmount: componentDiscount,
+      fineAmount: normalizeMoney(component.fineAmount || 0),
+      netAmount: componentNet,
+      amountPaid,
+      amountDue,
+      status: calculateComponentStatus({ amountDue, amountPaid }),
+    };
+
+    if (existing) {
+      await StudentFeeAssignmentComponent.findByIdAndUpdate(existing._id, payload, {
+        new: true,
+        runValidators: true,
+        session,
+      });
+    } else {
+      await StudentFeeAssignmentComponent.create([payload], { session });
+    }
+  }
+
+  const removedComponents = existingComponents.filter(
+    (component) =>
+      !targetByFeeComponentId.has(
+        String(component.feeComponentId?._id ?? component.feeComponentId),
+      ),
+  );
+
+  for (const component of removedComponents) {
+    const hasPayment =
+      normalizeMoney(component.amountPaid || 0) > 0 ||
+      (await PaymentAllocation.exists({
+        assignmentComponentId: component._id,
+      }).session(session));
+
+    if (hasPayment) {
+      throw new AppError(
+        `Cannot remove paid fee component "${component.componentName}". Reverse the payment or create an adjustment first.`,
+        StatusCodes.CONFLICT,
+      );
+    }
+
+    await StudentFeeAssignmentComponent.deleteOne(
+      { _id: component._id },
+      { session },
+    );
+  }
+
+  const syncedComponents = await StudentFeeAssignmentComponent.find({
+    assignmentId: assignment._id,
+  }).session(session);
+
+  const componentNetTotal = normalizeMoney(
+    syncedComponents.reduce((sum, item) => sum + Number(item.netAmount || 0), 0),
+  );
+  const componentPaidTotal = normalizeMoney(
+    syncedComponents.reduce((sum, item) => sum + Number(item.amountPaid || 0), 0),
+  );
+  const componentDueTotal = normalizeMoney(
+    syncedComponents.reduce((sum, item) => sum + Number(item.amountDue || 0), 0),
+  );
+  const fineAmount = normalizeMoney(
+    syncedComponents.reduce((sum, item) => sum + Number(item.fineAmount || 0), 0),
+  );
+  const netAmount = normalizeMoney(componentNetTotal + lastYearBalance);
+  const amountDue = normalizeMoney(Math.max(0, netAmount - componentPaidTotal));
+  const paymentProgressPercent =
+    netAmount > 0
+      ? normalizeMoney(Math.min(100, (componentPaidTotal / netAmount) * 100))
+      : 100;
+
+  return StudentFeeAssignment.findByIdAndUpdate(
+    assignment._id,
+    {
+      $set: {
+        grossAmount,
+        discountAmount: safeDiscountAmount,
+        fineAmount,
+        netAmount,
+        amountPaid: componentPaidTotal,
+        amountDue: Math.max(amountDue, componentDueTotal),
+        paymentProgressPercent,
+        ...(dueDate !== undefined && { dueDate }),
+        status: calculateHeaderStatus(
+          Math.max(amountDue, componentDueTotal),
+          componentPaidTotal,
+          dueDate !== undefined ? dueDate : assignment.dueDate,
+        ),
+        lastPaymentDate:
+          componentPaidTotal > 0 ? assignment.lastPaymentDate || new Date() : null,
+      },
+    },
+    { new: true, runValidators: true, session },
+  );
 }
 
 function splitAmountIntoInstallments(totalAmount, installmentCount) {
@@ -789,7 +970,7 @@ export async function assignFeesToNewStudent({
     discountAmount = Math.min(discountAmount, grossAmount);
 
     const netAmount = grossAmount - discountAmount;
-    const amountDue = netAmount;
+    const dueDate = primaryStructure?.dueDate ?? daysFromNow(15);
 
    
 
@@ -797,52 +978,48 @@ export async function assignFeesToNewStudent({
     // STEP 7: Assignment Upsert
     // ────────────────────────────────────────────────────────────────
 
-    const primaryStr = primaryStructure;
+    let assignment = await StudentFeeAssignment.findOne({
+      studentId: student._id,
+      academicSessionId: academicSession._id,
+    });
 
-    
+    const assignmentFields = {
+      classId: classItem._id,
+      feeStructureId: primaryStructure?._id,
+      additionalFeeStructureIds: primaryStructure
+        ? additionalStructures.map((s) => s._id)
+        : additionalStructures.slice(1).map((s) => s._id),
+      assignmentSource: primaryStructure
+        ? "CLASS_STRUCTURE"
+        : "STUDENT_STRUCTURE",
+      dueDate,
+      lastYearBalance,
+    };
 
-    const assignment = await StudentFeeAssignment.findOneAndUpdate(
-      {
-        studentId: student._id,
+    if (assignment) {
+      assignment = await StudentFeeAssignment.findByIdAndUpdate(
+        assignment._id,
+        { $set: assignmentFields },
+        { new: true, runValidators: true },
+      );
+    } else {
+      assignment = await StudentFeeAssignment.create({
         academicSessionId: academicSession._id,
-      },
-      {
-        $set: {
-          academicSessionId: academicSession._id,
-          studentId: student._id,
-          classId: classItem._id,
-          feeStructureId: primaryStr?._id,
-
-          additionalFeeStructureIds: primaryStructure
-            ? additionalStructures.map((s) => s._id)
-            : additionalStructures.slice(1).map((s) => s._id),
-
-          assignmentSource: primaryStructure
-            ? "CLASS_STRUCTURE"
-            : "STUDENT_STRUCTURE",
-
-          assignedOn: new Date(),
-
-          dueDate: primaryStr?.dueDate ?? daysFromNow(15),
-
-          lastYearBalance,
-          grossAmount,
-          discountAmount,
-          fineAmount: 0,
-          netAmount,
-          amountPaid: 0,
-          amountDue,
-          paymentProgressPercent: 0,
-          status: assignmentStatuses.PENDING,
-          lastPaymentDate: null,
-        },
-      },
-      {
-        upsert: true,
-        new: true,
-        setDefaultsOnInsert: true,
-      },
-    );
+        studentId: student._id,
+        ...assignmentFields,
+        assignedOn: new Date(),
+        grossAmount,
+        discountAmount,
+        fineAmount: 0,
+        netAmount,
+        amountPaid: 0,
+        amountDue: netAmount,
+        paymentProgressPercent: netAmount > 0 ? 0 : 100,
+        status: calculateHeaderStatus(netAmount, 0, dueDate),
+        lastPaymentDate: null,
+        createdBy: primaryStructure?.createdBy ?? additionalStructures[0]?.createdBy,
+      });
+    }
 
 
     // ────────────────────────────────────────────────────────────────
@@ -850,44 +1027,16 @@ export async function assignFeesToNewStudent({
     // ────────────────────────────────────────────────────────────────
     
 
-    const deletedComponents =
-      await StudentFeeAssignmentComponent.deleteMany({
-        assignmentId: assignment._id,
-      });
-
-    
-
-    const componentDocs = mergedComponents.map((comp, idx) => {
-      const compBase = Number(comp.amount || 0);
-
-      const compDiscount =
-        grossAmount > 0
-          ? Math.round((compBase / grossAmount) * discountAmount)
-          : 0;
-
-      const compNet = compBase - compDiscount;
-
-    
-
-      return {
-        assignmentId: assignment._id,
-        feeComponentId: comp.feeComponentId,
-        componentName: comp.componentName,
-        baseAmount: compBase,
-        discountAmount: compDiscount,
-        fineAmount: 0,
-        netAmount: compNet,
-        amountPaid: 0,
-        amountDue: compNet,
-        status: assignmentStatuses.PENDING,
-        displayOrder: comp.displayOrder ?? idx + 1,
-      };
+    await syncAssignmentComponentsWithStructure({
+      assignment,
+      structureComponents: mergedComponents,
+      discountAmount,
+      dueDate,
     });
 
-   
-
-    const components =
-      await StudentFeeAssignmentComponent.insertMany(componentDocs);
+    const components = await StudentFeeAssignmentComponent.find({
+      assignmentId: assignment._id,
+    });
 
     
 

@@ -170,6 +170,21 @@ export async function deleteFeeComponent(feeComponentId, authUser) {
       const assignmentComponents = await StudentFeeAssignmentComponent.find({ feeComponentId }).lean().session(session);
       const discounts = await Discount.find({ feeComponentId }).lean().session(session);
       const discountApplications = await StudentDiscountApplication.find({ feeComponentId }).lean().session(session);
+      const paidAssignmentComponentIds = assignmentComponents
+        .filter((item) => Number(item.amountPaid || 0) > 0)
+        .map((item) => item._id);
+      const allocatedPaymentCount = assignmentComponents.length
+        ? await PaymentAllocation.countDocuments({
+            assignmentComponentId: { $in: assignmentComponents.map((item) => item._id) },
+          }).session(session)
+        : 0;
+
+      if (paidAssignmentComponentIds.length || allocatedPaymentCount > 0) {
+        throw new AppError(
+          'Cannot delete this fee component because payments are already recorded against it. Reverse the related payments or use an adjustment flow first.',
+          StatusCodes.CONFLICT
+        );
+      }
 
       await archiveTrashRecord(
         {
@@ -190,13 +205,6 @@ export async function deleteFeeComponent(feeComponentId, authUser) {
       const feeStructureIds = feeStructureComponents.map((item) => item.feeStructureId).filter(Boolean);
       const assignmentComponentIds = assignmentComponents.map((item) => item._id);
       const assignmentIds = [...new Set(assignmentComponents.map((item) => item.assignmentId?.toString()).filter(Boolean))];
-
-      if (assignmentComponentIds.length) {
-        await PaymentAllocation.deleteMany(
-          { assignmentComponentId: { $in: assignmentComponentIds } },
-          { session }
-        );
-      }
 
       await StudentDiscountApplication.deleteMany({ feeComponentId }, { session });
       await Discount.updateMany({ feeComponentId }, { $unset: { feeComponentId: '' } }, { session });

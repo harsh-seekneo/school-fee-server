@@ -40,7 +40,11 @@ export const getPaymentByIdHandler = asyncHandler(async (req, res) => {
 });
 
 export const reversePaymentHandler = asyncHandler(async (req, res) => {
-  const result = await reversePayment(req.params.paymentTransactionId);
+  const result = await reversePayment(
+    req.params.paymentTransactionId,
+    req.body,
+    req.auth
+  );
 
   return sendSuccess(res, result, 'Payment reversed successfully');
 });

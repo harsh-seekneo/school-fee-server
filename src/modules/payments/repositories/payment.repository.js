@@ -18,7 +18,8 @@ export async function getPaymentTransactionById(paymentTransactionId) {
     .populate('academicSessionId')
     .populate('studentId')
     .populate('classId')
-    .populate('collectedBy');
+    .populate('collectedBy')
+    .populate('reversedBy');
 }
 
 export async function getPayments({ filter, sort, skip, limit }) {
@@ -28,6 +29,7 @@ export async function getPayments({ filter, sort, skip, limit }) {
       .populate('studentId')
       .populate('classId')
       .populate('collectedBy')
+      .populate('reversedBy')
       .sort(sort)
       .skip(skip)
       .limit(limit),
@@ -46,7 +48,8 @@ export async function updatePaymentTransactionById(paymentTransactionId, payload
     .populate('academicSessionId')
     .populate('studentId')
     .populate('classId')
-    .populate('collectedBy');
+    .populate('collectedBy')
+    .populate('reversedBy');
 }
 
 export async function getPaymentAllocations(filter) {

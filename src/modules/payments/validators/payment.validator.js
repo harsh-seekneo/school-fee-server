@@ -74,6 +74,11 @@ export const paymentIdParamValidator = [
 export const reversePaymentValidator = [
   param('paymentTransactionId')
     .isMongoId().withMessage('invalid paymentTransactionId'),
+
+  body('reason')
+    .trim()
+    .notEmpty().withMessage('reason is required to reverse a payment')
+    .isLength({ min: 5, max: 500 }).withMessage('reason must be 5 to 500 characters'),
 ];
 
 export const listPaymentsValidator = [

@@ -100,6 +100,20 @@ const paymentTransactionSchema = new Schema(
       type: String,
       trim: true,
       default: ''
+    },
+    reversedAt: {
+      type: Date,
+      default: null
+    },
+    reversedBy: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      default: null
+    },
+    reversalReason: {
+      type: String,
+      trim: true,
+      default: ''
     }
   },
   {

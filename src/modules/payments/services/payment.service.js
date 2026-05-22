@@ -105,6 +105,7 @@ function normalizeMoney(value) {
 }
 
 async function recalculateAssignmentSummary(assignmentId, session) {
+
   const assignment = await getStudentFeeAssignmentById(assignmentId);
   const components = await StudentFeeAssignmentComponent.find({ assignmentId }).session(session);
 
@@ -830,7 +831,9 @@ export async function getPaymentTransactionDetail(paymentTransactionId) {
 export async function getPaymentList(query) {
   const { page, limit, skip } = getPagination(query);
 
-  const filter = {};
+  const filter = {
+    paymentStatus: { $ne: paymentStatuses.REVERSED }
+  };
 
   if (query.studentId) {
     filter.studentId = query.studentId;
@@ -874,7 +877,13 @@ export async function getPaymentList(query) {
   };
 }
 
-export async function reversePayment(paymentTransactionId) {
+export async function reversePayment(paymentTransactionId, payload = {}, authUser = {}) {
+  const reversalReason = payload.reason?.trim();
+
+  if (!reversalReason) {
+    throw new AppError('Reversal reason is required', StatusCodes.BAD_REQUEST);
+  }
+
   const payment = await getPaymentTransactionById(paymentTransactionId);
 
   if (!payment) {
@@ -934,12 +943,20 @@ export async function reversePayment(paymentTransactionId) {
         }
       );
 
-      touchedAssignmentIds.add(allocation.assignmentId.toString());
+      touchedAssignmentIds.add(allocation.assignmentId);
     }
 
-    for (const assignmentId of touchedAssignmentIds) {
-      await recalculateAssignmentSummary(assignmentId, session);
-    }
+    for (const assignment of touchedAssignmentIds) {
+  console.log('assignment:', assignment);
+
+  const assignmentId =
+    assignment._id?.toString() ||
+    String(assignment._id);
+
+  console.log('Final assignmentId:', assignmentId);
+
+  await recalculateAssignmentSummary(assignmentId, session);
+}
 
     await deletePaymentAllocations({ paymentTransactionId }, { session });
 
@@ -948,7 +965,10 @@ export async function reversePayment(paymentTransactionId) {
       {
         paymentStatus: paymentStatuses.REVERSED,
         amountAllocated: 0,
-        amountUnallocated: payment.amountReceived
+        amountUnallocated: payment.amountReceived,
+        reversedAt: new Date(),
+        reversedBy: authUser?.userId || null,
+        reversalReason
       },
       { session }
     );

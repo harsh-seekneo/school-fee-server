@@ -25,7 +25,10 @@ import {
   deleteFeeStructureById
 } from '../repositories/feeStructure.repository.js';
 import { createFeeStructureComponents, deleteFeeStructureComponentsByStructureId } from '../repositories/feeStructureComponent.repository.js';
-import { assignFeesToNewStudent } from '../../studentFeeAssignments/services/studentFeeAssignment.service.js';
+import {
+  assignFeesToNewStudent,
+  syncAssignmentComponentsWithStructure
+} from '../../studentFeeAssignments/services/studentFeeAssignment.service.js';
 import Student from '../../students/models/student.model.js';
 import FeeComponent from '../../feeComponents/models/feeComponent.model.js';
 import StudentFeeAssignment from '../../studentFeeAssignments/models/studentFeeAssignment.model.js';
@@ -375,6 +378,21 @@ async function recalculateAssignmentFromStructure({
   structureComponents,
   updatedFeeStructure,
 }) {
+  const safeApplications = await StudentDiscountApplication.find({
+    assignmentId: assignment._id,
+  }).lean();
+
+  const safeDiscountAmount = safeApplications.reduce(
+    (sum, application) => sum + Number(application.discountAmount || 0),
+    0
+  );
+
+  return syncAssignmentComponentsWithStructure({
+    assignment,
+    structureComponents,
+    discountAmount: safeDiscountAmount,
+    dueDate: updatedFeeStructure.dueDate ?? assignment.dueDate,
+  });
 
   // ← Direct query — function pe depend mat karo
   const existingApplications = await StudentDiscountApplication.find({
@@ -730,6 +748,51 @@ export async function updateFeeStructure(feeStructureId, payload, authUser) {
 
     const totalAmount = builtComponents.reduce((sum, c) => sum + c.amount, 0);
     updatePayload.totalAmount = totalAmount;
+
+    const existingComponents = await FeeStructureComponent.find({
+      feeStructureId,
+    }).lean();
+    const nextComponentIds = new Set(
+      builtComponents.map((component) => String(component.feeComponentId)),
+    );
+    const removedComponentIds = existingComponents
+      .filter((component) => !nextComponentIds.has(String(component.feeComponentId)))
+      .map((component) => component.feeComponentId);
+
+    if (removedComponentIds.length) {
+      const removedAssignmentComponents = await StudentFeeAssignmentComponent.find({
+        feeComponentId: { $in: removedComponentIds },
+      }).lean();
+      const paidAssignmentComponents = removedAssignmentComponents.filter(
+        (component) => Number(component.amountPaid || 0) > 0,
+      );
+      const allocatedPaymentCount = await PaymentAllocation.countDocuments({
+        assignmentComponentId: {
+          $in: removedAssignmentComponents.map((component) => component._id),
+        },
+      });
+
+      if (paidAssignmentComponents.length || allocatedPaymentCount > 0) {
+        throw new AppError(
+          'Cannot remove a fee component that already has payments. Reverse the related payments or create an adjustment first.',
+          StatusCodes.CONFLICT
+        );
+      }
+    }
+
+    for (const component of builtComponents) {
+      const overpaidComponent = await StudentFeeAssignmentComponent.findOne({
+        feeComponentId: component.feeComponentId,
+        amountPaid: { $gt: Number(component.amount) },
+      }).lean();
+
+      if (overpaidComponent) {
+        throw new AppError(
+          `Cannot reduce "${component.componentName}" below an amount already paid by a student.`,
+          StatusCodes.CONFLICT
+        );
+      }
+    }
 
     await deleteFeeStructureComponentsByStructureId(feeStructureId);
     await createFeeStructureComponents(
@@ -1103,6 +1166,22 @@ export async function deleteFeeStructure(feeStructureId, authUser) {
           },
           { session }
         );
+
+        const refreshedAssignment = await StudentFeeAssignment.findById(
+          assignment._id
+        ).session(session);
+
+        await syncAssignmentComponentsWithStructure({
+          assignment: refreshedAssignment,
+          structureComponents: mergedComponents,
+          discountAmount,
+          dueDate:
+            primaryStructure?.dueDate ||
+            assignment.dueDate,
+          session
+        });
+
+        continue;
 
         // -------------------------------------------------------
         // DELETE OLD COMPONENTS

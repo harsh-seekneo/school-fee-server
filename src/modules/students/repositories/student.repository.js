@@ -373,9 +373,9 @@ export async function getStudentPaymentHistory(studentId) {
 
   const payments = await PaymentTransaction.find({
     studentId: new mongoose.Types.ObjectId(studentId),
-    paymentStatus: { $in: ['SUCCESS', 'PARTIAL_ALLOCATED', 'UNALLOCATED'] },
+    paymentStatus: { $in: ['SUCCESS', 'PARTIAL_ALLOCATED', 'UNALLOCATED', 'REVERSED'] },
   })
-    .select('paymentDate amountReceived paymentMode receiptNumber _id')
+    .select('paymentDate amountReceived paymentMode receiptNumber paymentStatus reversalReason reversedAt _id')
     .sort({ paymentDate: -1 })
     .lean()
 
@@ -384,6 +384,9 @@ export async function getStudentPaymentHistory(studentId) {
     amount: Number(item.amountReceived || 0),
     mode: item.paymentMode || '',
     receiptNumber: item.receiptNumber || '',
+    paymentStatus: item.paymentStatus || '',
+    reversalReason: item.reversalReason || '',
+    reversedAt: item.reversedAt || null,
     id: item._id,
   }))
 }

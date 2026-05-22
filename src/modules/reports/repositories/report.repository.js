@@ -1,6 +1,7 @@
 import StudentFeeAssignment from '../../studentFeeAssignments/models/studentFeeAssignment.model.js';
 import PaymentTransaction from '../../payments/models/paymentTransaction.model.js';
 import Student from '../../students/models/student.model.js';
+import { paymentStatuses } from '../../../common/constants/enum.constants.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // buildDateMatch (utility — same as before)
@@ -165,7 +166,7 @@ export async function getCollectionOverviewReport({
 
 export async function getRecentTransactionsReport(matchFilter = {}, limit = 5) {
   return PaymentTransaction.aggregate([
-    { $match: matchFilter },
+    { $match: {...matchFilter, paymentStatus: { $ne: paymentStatuses.REVERSED } } },
     { $sort: { paymentDate: -1, createdAt: -1 } },
     { $limit: limit },
     {
