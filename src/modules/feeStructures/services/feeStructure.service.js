@@ -108,36 +108,17 @@ async function resolveStudentIds(payload, currentSession) {
 function normalizeStudentSelection(selection, resolvedStudentIds = []) {
   if (!selection) return null;
 
-  if (selection.mode === 'FILTER') {
-    const filters = selection.filters ?? {};
-    const excludedStudentIds = Array.isArray(selection.excludedStudentIds)
-      ? selection.excludedStudentIds
-      : [];
-
-    return {
-      mode: 'FILTER',
-      filters: {
-        search: filters.search ?? '',
-        classId: filters.classId ?? '',
-        transport: filters.transport ?? '',
-        gender: filters.gender ?? '',
-        batch: filters.batch ?? '',
-        admissionYear: filters.admissionYear ?? '',
-      },
-      excludedStudentIds,
-      selectedCount: resolvedStudentIds.length,
-    };
-  }
+  const filters = selection.filters ?? {};
 
   return {
     mode: 'IDS',
     filters: {
-      search: '',
-      classId: '',
-      transport: '',
-      gender: '',
-      batch: '',
-      admissionYear: '',
+      search: filters.search ?? '',
+      classId: filters.classId ?? '',
+      transport: filters.transport ?? '',
+      gender: filters.gender ?? '',
+      batch: filters.batch ?? '',
+      admissionYear: filters.admissionYear ?? '',
     },
     excludedStudentIds: [],
     selectedCount: resolvedStudentIds.length,
@@ -410,6 +391,114 @@ function calculateHeaderStatus(amountDue, amountPaid, dueDate) {
   }
   if (dueDate && new Date(dueDate) < new Date()) return assignmentStatuses.OVERDUE;
   return assignmentStatuses.PENDING;
+}
+
+function mergeStructureComponents(...componentGroups) {
+  const mergedMap = new Map();
+
+  for (const comp of componentGroups.flat()) {
+    const key = String(comp.feeComponentId?._id ?? comp.feeComponentId);
+    if (!mergedMap.has(key)) {
+      mergedMap.set(key, comp);
+    }
+  }
+
+  return [...mergedMap.values()];
+}
+
+async function getRemainingStructuresForAssignment({
+  assignment,
+  deletedFeeStructureId,
+  session,
+}) {
+  const deletedId = String(deletedFeeStructureId);
+  const academicSessionId =
+    assignment.academicSessionId?._id?.toString()
+    ?? assignment.academicSessionId?.toString();
+  const classId =
+    assignment.classId?._id?.toString()
+    ?? assignment.classId?.toString();
+  const studentId =
+    assignment.studentId?._id?.toString()
+    ?? assignment.studentId?.toString();
+
+  const primaryStructure = classId
+    ? await FeeStructure.findOne({
+        _id: { $ne: deletedFeeStructureId },
+        academicSessionId,
+        classId,
+        applicabilityType: feeStructureApplicabilityTypes.CLASS,
+        status: feeStructureStatuses.ACTIVE,
+      })
+        .lean()
+        .session(session)
+    : null;
+
+  const additionalStructures = studentId
+    ? await FeeStructure.find({
+        _id: { $ne: deletedFeeStructureId },
+        academicSessionId,
+        applicabilityType: feeStructureApplicabilityTypes.STUDENT,
+        studentIds: studentId,
+        status: feeStructureStatuses.ACTIVE,
+      })
+        .sort({ createdAt: 1 })
+        .lean()
+        .session(session)
+    : [];
+
+  return {
+    primaryStructure:
+      primaryStructure && String(primaryStructure._id) !== deletedId
+        ? primaryStructure
+        : null,
+    additionalStructures: additionalStructures.filter(
+      (structure) => String(structure._id) !== deletedId,
+    ),
+  };
+}
+
+async function getImpactedAssignmentsForFeeStructure(feeStructure, session) {
+  const feeStructureId = feeStructure._id;
+  const directConditions = [
+    { feeStructureId },
+    { additionalFeeStructureIds: feeStructureId },
+  ];
+
+  const fallbackConditions = [];
+  if (feeStructure.applicabilityType === feeStructureApplicabilityTypes.STUDENT) {
+    const studentIds = (feeStructure.studentIds ?? []).map(
+      (student) => student?._id ?? student,
+    );
+
+    if (studentIds.length) {
+      fallbackConditions.push({
+        academicSessionId: feeStructure.academicSessionId?._id ?? feeStructure.academicSessionId,
+        studentId: { $in: studentIds },
+      });
+    }
+  }
+
+  if (
+    feeStructure.applicabilityType === feeStructureApplicabilityTypes.CLASS &&
+    feeStructure.classId
+  ) {
+    fallbackConditions.push({
+      academicSessionId: feeStructure.academicSessionId?._id ?? feeStructure.academicSessionId,
+      classId: feeStructure.classId?._id ?? feeStructure.classId,
+    });
+  }
+
+  const assignments = await StudentFeeAssignment.find({
+    $or: [...directConditions, ...fallbackConditions],
+  }).session(session);
+
+  const uniqueById = new Map();
+  for (const assignment of assignments) {
+    uniqueById.set(String(assignment._id), assignment);
+  }
+
+  return [...uniqueById.values()];
 }
 
 async function recalculateAssignmentFromStructure({
@@ -906,21 +995,12 @@ export async function deleteFeeStructure(feeStructureId, authUser, deletionRemar
           .lean()
           .session(session);
 
-      const deletedComponentIds = feeStructureComponents.map(
-        (c) => String(c.feeComponentId)
-      );
-
       // =========================================================
       // STEP 2: FIND IMPACTED ASSIGNMENTS
       // =========================================================
 
       const impactedAssignments =
-        await StudentFeeAssignment.find({
-          $or: [
-            { feeStructureId },
-            { additionalFeeStructureIds: feeStructureId }
-          ]
-        }).session(session);
+        await getImpactedAssignmentsForFeeStructure(existingFeeStructure, session);
 
       // =========================================================
       // STEP 3: ARCHIVE
@@ -950,71 +1030,14 @@ export async function deleteFeeStructure(feeStructureId, authUser, deletionRemar
       // =========================================================
 
       for (const assignment of impactedAssignments) {
-
-        // -------------------------------------------------------
-        // STORE OLD PAYMENT STATE
-        // -------------------------------------------------------
-
-        const oldAmountPaid = Number(
-          assignment.amountPaid || 0
-        );
-
-        const oldLastPaymentDate =
-          assignment.lastPaymentDate || null;
-
-        // -------------------------------------------------------
-        // REMOVE STRUCTURE REFERENCES
-        // -------------------------------------------------------
-
-        let newPrimaryStructureId =
-          assignment.feeStructureId
-            ? String(assignment.feeStructureId)
-            : null;
-
-        let newAdditionalStructureIds =
-          (assignment.additionalFeeStructureIds || []).map(
-            (id) => String(id)
-          );
-
-        // CLASS STRUCTURE DELETE
-        if (
-          newPrimaryStructureId === String(feeStructureId)
-        ) {
-          newPrimaryStructureId = null;
-        }
-
-        // STUDENT STRUCTURE DELETE
-        newAdditionalStructureIds =
-          newAdditionalStructureIds.filter(
-            (id) => id !== String(feeStructureId)
-          );
-
-        // -------------------------------------------------------
-        // FETCH REMAINING STRUCTURES
-        // -------------------------------------------------------
-
-        let primaryStructure = null;
-
-        if (newPrimaryStructureId) {
-          primaryStructure = await FeeStructure.findOne({
-            _id: newPrimaryStructureId,
-            status: 'ACTIVE'
-          })
-            .lean()
-            .session(session);
-        }
-
-        const additionalStructures =
-          newAdditionalStructureIds.length
-            ? await FeeStructure.find({
-                _id: {
-                  $in: newAdditionalStructureIds
-                },
-                status: 'ACTIVE'
-              })
-                .lean()
-                .session(session)
-            : [];
+        const {
+          primaryStructure,
+          additionalStructures,
+        } = await getRemainingStructuresForAssignment({
+          assignment,
+          deletedFeeStructureId: feeStructureId,
+          session,
+        });
 
         // -------------------------------------------------------
         // NO STRUCTURES LEFT
@@ -1024,8 +1047,117 @@ export async function deleteFeeStructure(feeStructureId, authUser, deletionRemar
           !primaryStructure &&
           additionalStructures.length === 0
         ) {
+          const allocationCount = await PaymentAllocation.countDocuments({
+            assignmentId: assignment._id,
+          }).session(session);
 
-          
+          if (Number(assignment.amountPaid || 0) > 0 || allocationCount > 0) {
+            const allocations = await PaymentAllocation.find({
+              assignmentId: assignment._id,
+            })
+              .lean()
+              .session(session);
+
+            const allocatedAmountByComponentId = new Map();
+            for (const allocation of allocations) {
+              const key = String(allocation.assignmentComponentId);
+              allocatedAmountByComponentId.set(
+                key,
+                Number(allocatedAmountByComponentId.get(key) || 0) +
+                  Number(allocation.allocatedAmount || 0),
+              );
+            }
+
+            const allocatedComponentIds = [...allocatedAmountByComponentId.keys()];
+
+            await StudentFeeAssignmentComponent.deleteMany(
+              {
+                assignmentId: assignment._id,
+                amountPaid: { $lte: 0 },
+                ...(allocatedComponentIds.length && {
+                  _id: { $nin: allocatedComponentIds },
+                }),
+              },
+              { session }
+            );
+
+            const paidOrAllocatedComponents =
+              await StudentFeeAssignmentComponent.find({
+                assignmentId: assignment._id,
+                $or: [
+                  { amountPaid: { $gt: 0 } },
+                  ...(allocatedComponentIds.length
+                    ? [{ _id: { $in: allocatedComponentIds } }]
+                    : []),
+                ],
+              }).session(session);
+
+            for (const component of paidOrAllocatedComponents) {
+              const allocatedAmount = Number(
+                allocatedAmountByComponentId.get(String(component._id)) || 0,
+              );
+              const paidAmount = Math.max(
+                Number(component.amountPaid || 0),
+                allocatedAmount,
+              );
+
+              await StudentFeeAssignmentComponent.findByIdAndUpdate(
+                component._id,
+                {
+                  $set: {
+                    baseAmount: paidAmount,
+                    discountAmount: 0,
+                    fineAmount: 0,
+                    netAmount: paidAmount,
+                    amountPaid: paidAmount,
+                    amountDue: 0,
+                    status: assignmentStatuses.PAID,
+                  },
+                },
+                { new: true, runValidators: true, session },
+              );
+            }
+
+            await StudentDiscountApplication.deleteMany(
+              { assignmentId: assignment._id },
+              { session }
+            );
+
+            const paidComponents = await StudentFeeAssignmentComponent.find({
+              assignmentId: assignment._id,
+            }).session(session);
+
+            const paidTotal = paidComponents.reduce(
+              (sum, component) => sum + Number(component.amountPaid || 0),
+              0
+            );
+
+            await StudentFeeAssignment.findByIdAndUpdate(
+              assignment._id,
+              {
+                $set: {
+                  feeStructureId: null,
+                  additionalFeeStructureIds: [],
+                  grossAmount: paidTotal,
+                  discountAmount: 0,
+                  fineAmount: 0,
+                  netAmount: paidTotal,
+                  amountPaid: paidTotal,
+                  amountDue: 0,
+                  paymentProgressPercent: paidTotal > 0 ? 100 : 0,
+                  status: paidTotal > 0 ? assignmentStatuses.PAID : assignmentStatuses.CANCELLED,
+                },
+              },
+              { new: true, runValidators: true, session }
+            );
+
+            continue;
+          }
+
+          await StudentDiscountApplication.deleteMany(
+            { assignmentId: assignment._id },
+            { session }
+          );
 
           await StudentFeeAssignmentComponent.deleteMany(
             {
@@ -1045,56 +1177,37 @@ export async function deleteFeeStructure(feeStructureId, authUser, deletionRemar
         }
 
         // -------------------------------------------------------
-        // FETCH COMPONENTS
+        // FETCH + MERGE REMAINING COMPONENTS
         // -------------------------------------------------------
 
-        const primaryComponents =
+        const [primaryComponents, additionalComponents] = await Promise.all([
           primaryStructure
-            ? await FeeStructureComponent.find({
-                feeStructureId:
-                  primaryStructure._id
+            ? FeeStructureComponent.find({
+                feeStructureId: primaryStructure._id
               })
+                .sort({ displayOrder: 1 })
                 .lean()
                 .session(session)
-            : [];
-
-        const additionalComponents =
+            : Promise.resolve([]),
           additionalStructures.length
-            ? await FeeStructureComponent.find({
+            ? FeeStructureComponent.find({
                 feeStructureId: {
-                  $in: additionalStructures.map(
-                    (s) => s._id
-                  )
+                  $in: additionalStructures.map((s) => s._id)
                 }
               })
+                .sort({ displayOrder: 1 })
                 .lean()
                 .session(session)
-            : [];
+            : Promise.resolve([]),
+        ]);
+
+        const mergedComponents = mergeStructureComponents(
+          primaryComponents,
+          additionalComponents,
+        );
 
         // -------------------------------------------------------
-        // MERGE COMPONENTS
-        // -------------------------------------------------------
-
-        const mergedMap = new Map();
-
-        for (const comp of [
-          ...primaryComponents,
-          ...additionalComponents
-        ]) {
-
-          const key = String(comp.feeComponentId);
-
-          if (!mergedMap.has(key)) {
-            mergedMap.set(key, comp);
-          }
-        }
-
-        const mergedComponents = [
-          ...mergedMap.values()
-        ];
-
-        // -------------------------------------------------------
-        // CALCULATE AMOUNTS
+        // RECALCULATE DISCOUNTS + REFERENCES
         // -------------------------------------------------------
 
         const lastYearBalance = Number(
@@ -1151,39 +1264,22 @@ export async function deleteFeeStructure(feeStructureId, authUser, deletionRemar
           grossAmount
         );
 
-        const netAmount =
-          grossAmount - discountAmount;
+        const primaryAssignmentStructure =
+          primaryStructure || additionalStructures[0] || null;
 
-        const amountDue = Math.max(
-          netAmount - oldAmountPaid,
-          0
-        );
+        const nextAdditionalStructures =
+          primaryStructure
+            ? additionalStructures
+            : additionalStructures.slice(1);
 
-        // -------------------------------------------------------
-        // STATUS
-        // -------------------------------------------------------
-
-        let status = assignmentStatuses.PENDING;
-
-        if (oldAmountPaid >= netAmount) {
-          status = assignmentStatuses.PAID;
-        } else if (oldAmountPaid > 0) {
-          status = assignmentStatuses.PARTIAL;
-        }
-
-        const paymentProgressPercent =
-          netAmount > 0
-            ? Math.min(
-                Math.round(
-                  (oldAmountPaid / netAmount) *
-                    100
-                ),
-                100
-              )
-            : 100;
+        const dueDate =
+          primaryStructure?.dueDate ||
+          additionalStructures[0]?.dueDate ||
+          assignment.dueDate ||
+          null;
 
         // -------------------------------------------------------
-        // UPDATE ASSIGNMENT
+        // UPDATE ASSIGNMENT REFERENCES, THEN SYNC COMPONENTS
         // -------------------------------------------------------
 
         await StudentFeeAssignment.updateOne(
@@ -1192,38 +1288,17 @@ export async function deleteFeeStructure(feeStructureId, authUser, deletionRemar
           },
           {
             $set: {
-
               feeStructureId:
-                primaryStructure?._id || null,
-
+                primaryAssignmentStructure?._id || null,
               additionalFeeStructureIds:
-                additionalStructures.map(
+                nextAdditionalStructures.map(
                   (s) => s._id
                 ),
-
               assignmentSource:
                 primaryStructure
                   ? 'CLASS_STRUCTURE'
                   : 'STUDENT_STRUCTURE',
-
-              dueDate:
-                primaryStructure?.dueDate ||
-                assignment.dueDate,
-
-              grossAmount,
-              discountAmount,
-              netAmount,
-
-              amountPaid: oldAmountPaid,
-
-              amountDue,
-
-              status,
-
-              paymentProgressPercent,
-
-              lastPaymentDate:
-                oldLastPaymentDate
+              dueDate
             }
           },
           { session }
@@ -1237,91 +1312,10 @@ export async function deleteFeeStructure(feeStructureId, authUser, deletionRemar
           assignment: refreshedAssignment,
           structureComponents: mergedComponents,
           discountAmount,
-          dueDate:
-            primaryStructure?.dueDate ||
-            assignment.dueDate,
-          session
+          dueDate,
+          session,
+          preservePaidRemovedComponents: true,
         });
-
-        continue;
-
-        // -------------------------------------------------------
-        // DELETE OLD COMPONENTS
-        // -------------------------------------------------------
-
-        await StudentFeeAssignmentComponent.deleteMany(
-          {
-            assignmentId: assignment._id
-          },
-          { session }
-        );
-
-        // -------------------------------------------------------
-        // CREATE NEW COMPONENTS
-        // -------------------------------------------------------
-
-        const componentDocs =
-          mergedComponents.map(
-            (comp, index) => {
-
-              const compBase = Number(
-                comp.amount || 0
-              );
-
-              const compDiscount =
-                grossAmount > 0
-                  ? Math.round(
-                      (compBase /
-                        grossAmount) *
-                        discountAmount
-                    )
-                  : 0;
-
-              const compNet =
-                compBase - compDiscount;
-
-              return {
-                assignmentId:
-                  assignment._id,
-
-                feeComponentId:
-                  comp.feeComponentId,
-
-                componentName:
-                  comp.componentName,
-
-                baseAmount: compBase,
-
-                discountAmount:
-                  compDiscount,
-
-                fineAmount: 0,
-
-                netAmount: compNet,
-
-                amountPaid: 0,
-
-                amountDue: compNet,
-
-                status:
-                  assignmentStatuses.PENDING,
-
-                displayOrder:
-                  comp.displayOrder ||
-                  index + 1
-              };
-            }
-          );
-
-        if (componentDocs.length) {
-
-          await StudentFeeAssignmentComponent.insertMany(
-            componentDocs,
-            { session }
-          );
-        }
-
-       
       }
 
       // =========================================================

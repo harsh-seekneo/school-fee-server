@@ -123,6 +123,7 @@ export async function syncAssignmentComponentsWithStructure({
   discountAmount = null,
   dueDate = undefined,
   session = null,
+  preservePaidRemovedComponents = false,
 }) {
   const existingComponents = await StudentFeeAssignmentComponent.find({
     assignmentId: assignment._id,
@@ -233,6 +234,38 @@ export async function syncAssignmentComponentsWithStructure({
       }).session(session));
 
     if (hasPayment) {
+      if (preservePaidRemovedComponents) {
+        const allocations = await PaymentAllocation.find({
+          assignmentComponentId: component._id,
+        })
+          .lean()
+          .session(session);
+        const allocatedAmount = normalizeMoney(
+          allocations.reduce(
+            (sum, allocation) => sum + Number(allocation.allocatedAmount || 0),
+            0,
+          ),
+        );
+        const paidAmount = normalizeMoney(
+          Math.max(Number(component.amountPaid || 0), allocatedAmount),
+        );
+        await StudentFeeAssignmentComponent.findByIdAndUpdate(
+          component._id,
+          {
+            $set: {
+              baseAmount: paidAmount,
+              discountAmount: 0,
+              fineAmount: 0,
+              netAmount: paidAmount,
+              amountDue: 0,
+              status: assignmentComponentStatuses.PAID,
+            },
+          },
+          { new: true, runValidators: true, session },
+        );
+        continue;
+      }
+
       throw new AppError(
         `Cannot remove paid fee component "${component.componentName}". Reverse the payment or create an adjustment first.`,
         StatusCodes.CONFLICT,
