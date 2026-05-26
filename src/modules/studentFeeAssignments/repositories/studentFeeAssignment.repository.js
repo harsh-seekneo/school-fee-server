@@ -17,13 +17,14 @@ export async function createStudentFeeAssignmentComponents(
   return StudentFeeAssignmentComponent.insertMany(payloads, options);
 }
 
-export async function getStudentFeeAssignmentById(assignmentId) {
+export async function getStudentFeeAssignmentById(assignmentId, options = {}) {
   return StudentFeeAssignment.findById(assignmentId)
     .populate("academicSessionId")
     .populate("studentId")
     .populate("classId")
     .populate("feeStructureId")
-    .populate("createdBy");
+    .populate("createdBy")
+    .session(options.session || null);
 }
 
 export async function getStudentFeeAssignmentByUniqueKey({
@@ -165,10 +166,11 @@ export async function updateStudentFeeAssignmentById(
     .populate("createdBy");
 }
 
-export async function getAssignmentComponents(assignmentId) {
+export async function getAssignmentComponents(assignmentId, options = {}) {
   return StudentFeeAssignmentComponent.find({ assignmentId })
     .populate("feeComponentId")
-    .sort({ createdAt: 1 });
+    .sort({ createdAt: 1 })
+    .session(options.session || null);
 }
 
 export async function deleteAssignmentComponents(assignmentId, options = {}) {

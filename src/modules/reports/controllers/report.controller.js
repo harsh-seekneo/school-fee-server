@@ -10,7 +10,6 @@ import {
 } from '../services/report.service.js';
 import { getPaymentTransactionDetail } from '../../payments/services/payment.service.js';
 import mongoose from 'mongoose';
-import { fetchOnlyRemainingAmount } from '../../studentFeeAssignments/repositories/studentFeeAssignment.repository.js';
 
 export const getDashboardSummaryHandler = asyncHandler(async (req, res) => {
   const result = await getDashboardSummary(req.query);
@@ -19,7 +18,7 @@ export const getDashboardSummaryHandler = asyncHandler(async (req, res) => {
 
 export const getTransactionDataHandler = asyncHandler(async (req, res) => {
   const result = await getPaymentTransactionDetail(new mongoose.Types.ObjectId(req.params.id));
-  const remainingAmount = await fetchOnlyRemainingAmount(result.studentId._id);
+  const remainingAmount = result.receiptSummary?.remainingAfterPayment ?? 0;
 
   return sendSuccess(res, { ...result, remainingAmount }, 'Transaction data fetched successfully');
 });

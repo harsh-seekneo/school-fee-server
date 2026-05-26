@@ -162,6 +162,62 @@ async function recalculateAssignmentSummary(assignmentId, session) {
   return updated;
 }
 
+async function buildReceiptSummary(payment, allocations = [], session = null) {
+  const assignmentIds = [
+    ...new Set(
+      allocations
+        .map((allocation) => {
+          const assignment = allocation.assignmentId;
+          return assignment?._id?.toString?.() || assignment?.toString?.();
+        })
+        .filter(Boolean)
+    )
+  ];
+
+  const assignments = [];
+
+  for (const assignmentId of assignmentIds) {
+    const assignment = await getStudentFeeAssignmentById(assignmentId, { session });
+    if (assignment) {
+      assignments.push(assignment);
+    }
+  }
+
+  const totalFee = normalizeMoney(
+    assignments.reduce((sum, item) => sum + Number(item.grossAmount || 0), 0)
+  );
+  const lastYearBalance = normalizeMoney(
+    assignments.reduce((sum, item) => sum + Number(item.lastYearBalance || 0), 0)
+  );
+  const totalDiscount = normalizeMoney(
+    assignments.reduce((sum, item) => sum + Number(item.discountAmount || 0), 0)
+  );
+  const netFee = normalizeMoney(
+    assignments.reduce((sum, item) => sum + Number(item.netAmount || 0), 0)
+  );
+  const remainingAfterPayment = normalizeMoney(
+    assignments.reduce((sum, item) => sum + Number(item.amountDue || 0), 0)
+  );
+  const discountApplied = normalizeMoney(payment.discountAmount || 0);
+  const amountReceived = normalizeMoney(payment.amountReceived || 0);
+  const amountSettled = normalizeMoney(amountReceived + discountApplied);
+  const remainingBeforePayment = normalizeMoney(
+    remainingAfterPayment + amountSettled
+  );
+
+  return {
+    totalFee,
+    lastYearBalance,
+    totalDiscount,
+    netFee,
+    remainingBeforePayment,
+    amountReceived,
+    discountApplied,
+    amountSettled,
+    remainingAfterPayment
+  };
+}
+
 
 
 async function validateStudentAndAssignments(studentId, manualAllocations = []) {
@@ -195,7 +251,8 @@ async function validateStudentAndAssignments(studentId, manualAllocations = []) 
 async function buildAutoAllocations(
   studentId,
   amountReceived,
-  assignmentId = null
+  assignmentId = null,
+  session = null
 ) {
  
 
@@ -270,7 +327,7 @@ async function buildAutoAllocations(
     // STEP 5: Fetch Components
     // ─────────────────────────────────────────────────────────────
 
-    const components = await getAssignmentComponents(assignment._id);
+    const components = await getAssignmentComponents(assignment._id, { session });
 
     
 
@@ -357,12 +414,12 @@ async function applyPaymentDiscount(studentId, assignmentId, discountAmount, ses
 
   const filter = assignmentId
     ? {
-        _id: assignmentId,
-        studentId,
+        _id: new mongoose.Types.ObjectId(assignmentId),
+        studentId: new mongoose.Types.ObjectId(studentId),
         status: { $in: [assignmentStatuses.PENDING, assignmentStatuses.PARTIAL, assignmentStatuses.OVERDUE] }
       }
     : {
-        studentId,
+        studentId: new mongoose.Types.ObjectId(studentId),
         status: { $in: [assignmentStatuses.PENDING, assignmentStatuses.PARTIAL, assignmentStatuses.OVERDUE] }
       };
 
@@ -434,7 +491,7 @@ async function applyPaymentDiscount(studentId, assignmentId, discountAmount, ses
   };
 }
 
-async function buildManualAllocations(studentId, manualAllocations, amountReceived) {
+async function buildManualAllocations(studentId, manualAllocations, amountReceived, session = null) {
   const totalRequested = normalizeMoney(
     manualAllocations.reduce((sum, item) => sum + Number(item.allocatedAmount || 0), 0)
   );
@@ -460,7 +517,7 @@ async function buildManualAllocations(studentId, manualAllocations, amountReceiv
       throw new AppError('Manual allocation contains assignment from another student', StatusCodes.BAD_REQUEST);
     }
 
-    const components = await getAssignmentComponents(item.assignmentId);
+    const components = await getAssignmentComponents(item.assignmentId, { session });
     const targetComponent = components.find(
       (component) => component._id.toString() === item.assignmentComponentId
     );
@@ -619,14 +676,16 @@ export async function createPayment(payload, authUser) {
       allocations = await buildManualAllocations(
         payload.studentId,
         manualAllocations,
-        amountReceived
+        amountReceived,
+        session
       );
     } else {
 
       allocations = await buildAutoAllocations(
         payload.studentId,
         amountReceived,
-        payload.assignmentId || null
+        payload.assignmentId || null,
+        session
       );
     }
 
@@ -768,6 +827,18 @@ export async function createPayment(payload, authUser) {
     
     }
 
+    const receiptSummary = await buildReceiptSummary(
+      paymentTransaction,
+      [...allocations, ...discountAllocations],
+      session
+    );
+
+    await updatePaymentTransactionById(
+      paymentTransaction._id,
+      { receiptSummary },
+      { session }
+    );
+
     // ─────────────────────────────────────────────────────────────
     // STEP 16: Commit Transaction
     // ─────────────────────────────────────────────────────────────
@@ -821,10 +892,16 @@ export async function getPaymentTransactionDetail(paymentTransactionId) {
   }
 
   const allocations = await getPaymentAllocations({ paymentTransactionId });
+  const storedReceiptSummary = payment.receiptSummary?.totalFee
+    ? payment.receiptSummary
+    : null;
+  const receiptSummary =
+    storedReceiptSummary || await buildReceiptSummary(payment, allocations);
 
   return {
     ...payment.toObject(),
-    allocations
+    allocations,
+    receiptSummary
   };
 }
 

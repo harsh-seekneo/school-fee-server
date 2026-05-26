@@ -84,6 +84,17 @@ const paymentTransactionSchema = new Schema(
       default: 0,
       min: 0
     },
+    receiptSummary: {
+      totalFee: { type: Number, default: 0, min: 0 },
+      lastYearBalance: { type: Number, default: 0, min: 0 },
+      totalDiscount: { type: Number, default: 0, min: 0 },
+      netFee: { type: Number, default: 0, min: 0 },
+      remainingBeforePayment: { type: Number, default: 0, min: 0 },
+      amountReceived: { type: Number, default: 0, min: 0 },
+      discountApplied: { type: Number, default: 0, min: 0 },
+      amountSettled: { type: Number, default: 0, min: 0 },
+      remainingAfterPayment: { type: Number, default: 0, min: 0 }
+    },
     paymentStatus: {
       type: String,
       enum: Object.values(paymentStatuses),
