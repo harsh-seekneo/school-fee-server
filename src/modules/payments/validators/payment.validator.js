@@ -1,6 +1,7 @@
 import { body, param, query } from 'express-validator';
 import {
   paymentModes,
+  paymentAllocationHeads,
   paymentStatuses
 } from '../../../common/constants/enum.constants.js';
 
@@ -60,6 +61,10 @@ export const createPaymentValidator = [
   body('allocations.*.assignmentComponentId')
     .optional()
     .isMongoId().withMessage('invalid assignmentComponentId'),
+
+  body('allocations.*.allocationHead')
+    .optional()
+    .isIn(Object.values(paymentAllocationHeads)).withMessage('invalid allocationHead'),
 
   body('allocations.*.allocatedAmount')
     .optional()

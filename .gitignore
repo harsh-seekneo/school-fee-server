@@ -21,6 +21,7 @@ pids
 *.seed
 *.pid.lock
 public/uploads/
+scripts/repair-backups/
 
 # ------------------------------
 # Dependency directories

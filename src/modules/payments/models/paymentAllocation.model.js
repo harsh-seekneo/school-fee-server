@@ -1,5 +1,8 @@
 import mongoose from 'mongoose';
-import { allocationTypes } from '../../../common/constants/enum.constants.js';
+import {
+  allocationTypes,
+  paymentAllocationHeads
+} from '../../../common/constants/enum.constants.js';
 
 const { Schema, model } = mongoose;
 
@@ -20,6 +23,12 @@ const paymentAllocationSchema = new Schema(
     assignmentComponentId: {
       type: Schema.Types.ObjectId,
       ref: 'StudentFeeAssignmentComponent',
+      index: true
+    },
+    allocationHead: {
+      type: String,
+      enum: Object.values(paymentAllocationHeads),
+      default: paymentAllocationHeads.COMPONENT,
       required: true,
       index: true
     },

@@ -7,6 +7,7 @@ import { buildSort } from '../../../common/utils/query.js';
 import {
   paymentStatuses,
   allocationTypes,
+  paymentAllocationHeads,
   assignmentStatuses,
   assignmentComponentStatuses,
   installmentStatuses
@@ -104,6 +105,24 @@ function normalizeMoney(value) {
   return Number(Number(value || 0).toFixed(2));
 }
 
+async function getLastYearBalancePaid(assignmentId, session = null) {
+  const rows = await PaymentAllocation.find({
+    assignmentId,
+    allocationHead: paymentAllocationHeads.LAST_YEAR_BALANCE
+  }).session(session);
+
+  return normalizeMoney(
+    rows.reduce((sum, item) => sum + Number(item.allocatedAmount || 0), 0)
+  );
+}
+
+async function getLastYearBalanceDue(assignment, session = null) {
+  const lastYearBalance = normalizeMoney(assignment.lastYearBalance || 0);
+  const lastYearBalancePaid = await getLastYearBalancePaid(assignment._id, session);
+
+  return normalizeMoney(Math.max(0, lastYearBalance - lastYearBalancePaid));
+}
+
 async function recalculateAssignmentSummary(assignmentId, session) {
 
   const assignment = await getStudentFeeAssignmentById(assignmentId);
@@ -130,8 +149,9 @@ async function recalculateAssignmentSummary(assignmentId, session) {
   );
 
   const lastYearBalance = normalizeMoney(assignment.lastYearBalance || 0);
+  const lastYearBalancePaid = await getLastYearBalancePaid(assignmentId, session);
   const netAmount = normalizeMoney(componentNetTotal + lastYearBalance);
-  const amountPaid = normalizeMoney(componentPaidTotal);
+  const amountPaid = normalizeMoney(componentPaidTotal + lastYearBalancePaid);
   const amountDue = normalizeMoney(Math.max(0, netAmount - amountPaid));
   const paymentProgressPercent = netAmount > 0
     ? normalizeMoney(Math.min(100, (amountPaid / netAmount) * 100))
@@ -396,6 +416,26 @@ async function buildAutoAllocations(
 
     }
 
+    if (remainingAmount <= 0) {
+      break;
+    }
+
+    const lastYearBalanceDue = await getLastYearBalanceDue(assignment, session);
+
+    if (lastYearBalanceDue > 0) {
+      const allocatedAmount = normalizeMoney(
+        Math.min(remainingAmount, lastYearBalanceDue)
+      );
+
+      allocations.push({
+        assignmentId: assignment._id.toString(),
+        allocationHead: paymentAllocationHeads.LAST_YEAR_BALANCE,
+        allocatedAmount
+      });
+
+      remainingAmount = normalizeMoney(remainingAmount - allocatedAmount);
+    }
+
   }
 
   // ─────────────────────────────────────────────────────────────
@@ -476,6 +516,7 @@ async function applyPaymentDiscount(studentId, assignmentId, discountAmount, ses
       discountAllocations.push({
         assignmentId: assignment._id.toString(),
         assignmentComponentId: component._id.toString(),
+        allocationHead: paymentAllocationHeads.COMPONENT,
         discountAmount: appliedDiscount
       });
     }
@@ -517,6 +558,24 @@ async function buildManualAllocations(studentId, manualAllocations, amountReceiv
       throw new AppError('Manual allocation contains assignment from another student', StatusCodes.BAD_REQUEST);
     }
 
+    const allocationHead = item.allocationHead || paymentAllocationHeads.COMPONENT;
+
+    if (allocationHead === paymentAllocationHeads.LAST_YEAR_BALANCE) {
+      const lastYearBalanceDue = await getLastYearBalanceDue(assignment, session);
+
+      if (Number(item.allocatedAmount) > lastYearBalanceDue) {
+        throw new AppError('allocatedAmount cannot exceed lastYearBalance due', StatusCodes.BAD_REQUEST);
+      }
+
+      normalized.push({
+        assignmentId: item.assignmentId,
+        allocationHead,
+        allocatedAmount: normalizeMoney(item.allocatedAmount)
+      });
+
+      continue;
+    }
+
     const components = await getAssignmentComponents(item.assignmentId, { session });
     const targetComponent = components.find(
       (component) => component._id.toString() === item.assignmentComponentId
@@ -533,6 +592,7 @@ async function buildManualAllocations(studentId, manualAllocations, amountReceiv
     normalized.push({
       assignmentId: item.assignmentId,
       assignmentComponentId: item.assignmentComponentId,
+      allocationHead,
       allocatedAmount: normalizeMoney(item.allocatedAmount)
     });
   }
@@ -545,6 +605,39 @@ async function applyAllocationsToComponents(paymentTransactionId, allocations, a
   const touchedAssignmentIds = new Set();
 
   for (const item of allocations) {
+    const allocationHead = item.allocationHead || paymentAllocationHeads.COMPONENT;
+
+    if (allocationHead === paymentAllocationHeads.LAST_YEAR_BALANCE) {
+      const assignment = await getStudentFeeAssignmentById(item.assignmentId, { session });
+
+      if (!assignment) {
+        throw new AppError('Assignment not found', StatusCodes.BAD_REQUEST);
+      }
+
+      const lastYearBalanceDue = await getLastYearBalanceDue(assignment, session);
+      const allocatedAmount = normalizeMoney(item.allocatedAmount);
+
+      if (allocatedAmount > lastYearBalanceDue) {
+        throw new AppError('allocatedAmount cannot exceed lastYearBalance due', StatusCodes.BAD_REQUEST);
+      }
+
+      allocationDocs.push({
+        paymentTransactionId,
+        assignmentId: item.assignmentId,
+        allocationHead,
+        allocatedAmount,
+        allocationType:
+          allocatedAmount >= lastYearBalanceDue
+            ? allocationTypes.FULL
+            : allocationTypes.PARTIAL,
+        allocatedOn: new Date(),
+        createdBy: authUser.userId
+      });
+
+      touchedAssignmentIds.add(item.assignmentId.toString());
+      continue;
+    }
+
     const component = await StudentFeeAssignmentComponent.findById(item.assignmentComponentId).session(session);
 
     if (!component) {
@@ -575,6 +668,7 @@ async function applyAllocationsToComponents(paymentTransactionId, allocations, a
       paymentTransactionId,
       assignmentId: item.assignmentId,
       assignmentComponentId: item.assignmentComponentId,
+      allocationHead,
       allocatedAmount: normalizeMoney(item.allocatedAmount),
       allocationType:
         normalizeMoney(item.allocatedAmount) >= normalizeMoney(component.amountDue)
@@ -789,6 +883,7 @@ export async function createPayment(payload, authUser) {
         paymentTransactionId: paymentTransaction._id,
         assignmentId: item.assignmentId,
         assignmentComponentId: item.assignmentComponentId,
+        allocationHead: item.allocationHead || paymentAllocationHeads.COMPONENT,
         allocatedAmount: 0,
         discountAmount: item.discountAmount,
         allocationType: allocationTypes.PARTIAL,
@@ -981,6 +1076,12 @@ export async function reversePayment(paymentTransactionId, payload = {}, authUse
     const touchedAssignmentIds = new Set();
 
     for (const allocation of allocations) {
+      touchedAssignmentIds.add(allocation.assignmentId);
+
+      if (allocation.allocationHead === paymentAllocationHeads.LAST_YEAR_BALANCE) {
+        continue;
+      }
+
       const component = await StudentFeeAssignmentComponent.findById(allocation.assignmentComponentId).session(session);
 
       if (!component) {
@@ -1020,22 +1121,17 @@ export async function reversePayment(paymentTransactionId, payload = {}, authUse
         }
       );
 
-      touchedAssignmentIds.add(allocation.assignmentId);
     }
 
-    for (const assignment of touchedAssignmentIds) {
-  console.log('assignment:', assignment);
-
-  const assignmentId =
-    assignment._id?.toString() ||
-    String(assignment._id);
-
-  console.log('Final assignmentId:', assignmentId);
-
-  await recalculateAssignmentSummary(assignmentId, session);
-}
-
     await deletePaymentAllocations({ paymentTransactionId }, { session });
+
+    for (const assignment of touchedAssignmentIds) {
+      const assignmentId =
+        assignment._id?.toString() ||
+        String(assignment._id);
+
+      await recalculateAssignmentSummary(assignmentId, session);
+    }
 
     await updatePaymentTransactionById(
       paymentTransactionId,

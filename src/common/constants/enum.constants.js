@@ -133,3 +133,8 @@ export const allocationTypes = {
   PARTIAL: 'PARTIAL'
 };
 
+export const paymentAllocationHeads = {
+  COMPONENT: 'COMPONENT',
+  LAST_YEAR_BALANCE: 'LAST_YEAR_BALANCE'
+};
+

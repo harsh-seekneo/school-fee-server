@@ -18,6 +18,7 @@ import {
   discountAppliedScopes,
   assignmentStatuses,
   assignmentComponentStatuses,
+  paymentAllocationHeads,
 } from "../../../common/constants/enum.constants.js";
 
 import { getAcademicSessionById } from "../../academicSessions/repositories/academicSession.repository.js";
@@ -45,6 +46,20 @@ import StudentDiscountApplication from "../models/studentDiscountApplication.mod
 import Discount from "../models/discount.model.js";
 import StudentFeeAssignment from "../../studentFeeAssignments/models/studentFeeAssignment.model.js";
 import { archiveTrashRecord } from "../../trash/services/trash.service.js";
+import PaymentAllocation from "../../payments/models/paymentAllocation.model.js";
+
+async function getLastYearBalancePaid(assignmentId, session = null) {
+  const rows = await PaymentAllocation.find({
+    assignmentId,
+    allocationHead: paymentAllocationHeads.LAST_YEAR_BALANCE,
+  }).session(session);
+
+  return Number(
+    rows
+      .reduce((sum, item) => sum + Number(item.allocatedAmount || 0), 0)
+      .toFixed(2),
+  );
+}
 
 // ─── Auto-generate unique code from name ───────────────────────────────────────
 async function generateUniqueCode(name) {
@@ -467,8 +482,9 @@ async function recalculateAssignmentHeader(assignmentId, session) {
   );
 
   const lastYearBalance = Number(assignment.lastYearBalance || 0);
+  const lastYearBalancePaid = await getLastYearBalancePaid(assignmentId, session);
   const netAmount = Number((componentNetTotal + lastYearBalance).toFixed(2));
-  const amountPaid = Number(componentPaidTotal.toFixed(2));
+  const amountPaid = Number((componentPaidTotal + lastYearBalancePaid).toFixed(2));
   const amountDue = Number(Math.max(0, netAmount - amountPaid).toFixed(2));
   const paymentProgressPercent =
     netAmount > 0
