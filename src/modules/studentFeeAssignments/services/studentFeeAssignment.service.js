@@ -13,6 +13,7 @@ import {
   installmentStatuses,
   studentFeeAssignmentSources,
   feeStructureApplicabilityTypes,
+  paymentAllocationHeads,
 } from "../../../common/constants/enum.constants.js";
 
 import {
@@ -1214,105 +1215,77 @@ export async function handleFeeReassignmentOnStudentUpdate(
     }
 
     for (const assignment of activeAssignments) {
-      const structureComponents = await getFeeStructureComponentsByStructureId(
-        assignment.feeStructureId,
-      );
-
-      if (!structureComponents?.length) continue;
-
-      // lastYearBalance updated student se lo
       const lastYearBalance = Number(updatedStudent.lastYearBalance || 0);
-      const baseAmount = structureComponents.reduce(
-        (sum, c) => sum + Number(c.amount ?? c.baseAmount ?? 0),
-        0,
-      );
-      const grossAmount = baseAmount + lastYearBalance;
-
-      const existingApplications = await StudentDiscountApplication.find({
+      const components = await StudentFeeAssignmentComponent.find({
         assignmentId: assignment._id,
       }).lean();
 
-      const discountAmount = Math.min(
-        existingApplications.reduce(
-          (sum, a) => sum + Number(a.discountAmount || 0),
+      const componentGrossTotal = normalizeMoney(
+        components.reduce((sum, c) => sum + Number(c.baseAmount || 0), 0),
+      );
+      const discountAmount = normalizeMoney(
+        components.reduce((sum, c) => sum + Number(c.discountAmount || 0), 0),
+      );
+      const fineAmount = normalizeMoney(
+        components.reduce((sum, c) => sum + Number(c.fineAmount || 0), 0),
+      );
+      const componentNetTotal = normalizeMoney(
+        components.reduce((sum, c) => sum + Number(c.netAmount || 0), 0),
+      );
+      const componentPaidTotal = normalizeMoney(
+        components.reduce((sum, c) => sum + Number(c.amountPaid || 0), 0),
+      );
+      const lastYearBalancePaidRows = await PaymentAllocation.find({
+        assignmentId: assignment._id,
+        allocationHead: paymentAllocationHeads.LAST_YEAR_BALANCE,
+      }).lean();
+      const lastYearBalancePaid = normalizeMoney(
+        lastYearBalancePaidRows.reduce(
+          (sum, item) => sum + Number(item.allocatedAmount || 0),
           0,
         ),
-        grossAmount,
       );
 
-      const netAmount = grossAmount - discountAmount;
-      const amountDue = Math.max(
-        0,
-        netAmount - Number(assignment.amountPaid || 0),
+      const grossAmount = normalizeMoney(componentGrossTotal + lastYearBalance);
+      const netAmount = normalizeMoney(componentNetTotal + lastYearBalance);
+      const amountPaid = normalizeMoney(componentPaidTotal + lastYearBalancePaid);
+      const amountDue = normalizeMoney(
+        Math.max(0, netAmount - amountPaid),
       );
-
-      // Components recreate
-      await StudentFeeAssignmentComponent.deleteMany({
-        assignmentId: assignment._id,
-      });
-
-      const componentDocs = structureComponents.map((comp, idx) => {
-        const compBase = Number(comp.amount ?? comp.baseAmount ?? 0);
-        const compDiscount =
-          grossAmount > 0
-            ? Math.round((compBase / grossAmount) * discountAmount)
-            : 0;
-        const compNet = compBase - compDiscount;
-        const compDue = Math.max(
-          0,
-          compNet - Number(assignment.amountPaid || 0),
-        );
-
-        return {
-          assignmentId: assignment._id,
-          feeComponentId: comp.feeComponentId?._id ?? comp.feeComponentId,
-          componentName: comp.componentName,
-          baseAmount: compBase,
-          discountAmount: compDiscount,
-          fineAmount: 0,
-          netAmount: compNet,
-          amountPaid: 0,
-          amountDue: compDue,
-          status: assignmentStatuses.PENDING,
-          displayOrder: comp.displayOrder ?? idx + 1,
-        };
-      });
-
-      await StudentFeeAssignmentComponent.insertMany(componentDocs);
+      const paymentProgressPercent =
+        netAmount > 0
+          ? normalizeMoney(Math.min(100, (amountPaid / netAmount) * 100))
+          : 100;
 
       await StudentFeeAssignment.findByIdAndUpdate(assignment._id, {
         $set: {
           grossAmount,
           discountAmount,
+          fineAmount,
           netAmount,
+          amountPaid,
           amountDue,
           lastYearBalance,
-          paymentProgressPercent:
-            netAmount > 0
-              ? Number(
-                  Math.min(
-                    100,
-                    (Number(assignment.amountPaid || 0) / netAmount) * 100,
-                  ).toFixed(2),
-                )
-              : 100,
+          paymentProgressPercent,
           status: calculateHeaderStatus(
             amountDue,
-            assignment.amountPaid,
+            amountPaid,
             assignment.dueDate,
           ),
+          lastPaymentDate:
+            amountPaid > 0 ? assignment.lastPaymentDate || new Date() : null,
         },
       });
 
       console.info(
-        `[feeReassign] ✅ Balance recalculated for assignment ${assignment._id} — gross: ${grossAmount}`,
+        `[feeReassign] Balance recalculated for assignment ${assignment._id} without recreating components - gross: ${grossAmount}`,
       );
     }
 
     return; // balance change handle ho gaya
   }
 
-  // ── Class/Session change — full cancel + reassign ─────────────
+  // Class/Session change - full cancel + reassign
   const allOldAssignments = await StudentFeeAssignment.find({
     studentId: new mongoose.Types.ObjectId(String(oldStudent._id)),
     academicSessionId: new mongoose.Types.ObjectId(
