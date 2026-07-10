@@ -356,26 +356,30 @@ async function handleFeeStructureUpdateImpact({
   const dueDateChanged    = payload.dueDate !== undefined;
 
   if (componentsChanged || dueDateChanged) {
-    const affectedAssignments = await StudentFeeAssignment.find({
-      feeStructureId: existingFeeStructure._id,
-      status:         { $nin: ['PAID', 'CANCELLED'] },
-    }).lean();
+    const impactedAssignments = await getImpactedAssignmentsForFeeStructure(
+      updatedFeeStructure,
+      null,
+    );
+    const affectedAssignments = impactedAssignments.filter(
+      (assignment) => !['PAID', 'CANCELLED'].includes(assignment.status),
+    );
 
     if (affectedAssignments.length === 0) return;
-
-    const currentComponents = newComponents
-      ?? await getFeeStructureComponentsByStructureId(existingFeeStructure._id);
 
     // Parallel recalculate — ek ek sequential nahi
     await Promise.all(
       affectedAssignments.map((assignment) =>
-        recalculateAssignmentFromStructure({
-          assignment,
-          structureComponents: currentComponents,
-          updatedFeeStructure,
-        }).catch((err) =>
-          console.error(`[feeStructureUpdate] Recalc failed for ${assignment._id}:`, err.message)
-        )
+        getMergedComponentsForAssignment(assignment)
+          .then((structureComponents) =>
+            recalculateAssignmentFromStructure({
+              assignment,
+              structureComponents,
+              updatedFeeStructure,
+            })
+          )
+          .catch((err) =>
+            console.error(`[feeStructureUpdate] Recalc failed for ${assignment._id}:`, err.message)
+          )
       )
     );
 
@@ -456,6 +460,34 @@ async function getRemainingStructuresForAssignment({
       (structure) => String(structure._id) !== deletedId,
     ),
   };
+}
+
+async function getMergedComponentsForAssignment(assignment, session = null) {
+  const { primaryStructure, additionalStructures } =
+    await getRemainingStructuresForAssignment({
+      assignment,
+      deletedFeeStructureId: null,
+      session,
+    });
+
+  const [primaryComponents, additionalComponents] = await Promise.all([
+    primaryStructure
+      ? FeeStructureComponent.find({ feeStructureId: primaryStructure._id })
+          .sort({ displayOrder: 1 })
+          .lean()
+          .session(session)
+      : Promise.resolve([]),
+    additionalStructures.length
+      ? FeeStructureComponent.find({
+          feeStructureId: { $in: additionalStructures.map((structure) => structure._id) },
+        })
+          .sort({ displayOrder: 1 })
+          .lean()
+          .session(session)
+      : Promise.resolve([]),
+  ]);
+
+  return mergeStructureComponents(primaryComponents, additionalComponents);
 }
 
 async function getImpactedAssignmentsForFeeStructure(feeStructure, session) {
@@ -953,16 +985,15 @@ export async function updateFeeStructure(feeStructureId, payload, authUser) {
   }
 
   // ── 5. FeeStructure save + impact handle — PARALLEL ──────────
-  const [updatedFeeStructure] = await Promise.all([
-    updateFeeStructureById(feeStructureId, updatePayload),
-    handleFeeStructureUpdateImpact({
-      existingFeeStructure,
-      updatedFeeStructure: { ...existingFeeStructure, ...updatePayload },
-      newComponents,
-      payload,
-      authUser,
-    }),
-  ]);
+  const updatedFeeStructure = await updateFeeStructureById(feeStructureId, updatePayload);
+
+  await handleFeeStructureUpdateImpact({
+    existingFeeStructure,
+    updatedFeeStructure,
+    newComponents,
+    payload,
+    authUser,
+  });
 
   return updatedFeeStructure;
 }

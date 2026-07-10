@@ -1017,12 +1017,16 @@ export async function assignFeesToNewStudent({
       academicSessionId: academicSession._id,
     });
 
+    const primaryAssignmentStructure =
+      primaryStructure || additionalStructures[0] || null;
+    const nextAdditionalStructures = primaryStructure
+      ? additionalStructures
+      : additionalStructures.slice(1);
+
     const assignmentFields = {
       classId: classItem._id,
-      feeStructureId: primaryStructure?._id,
-      additionalFeeStructureIds: primaryStructure
-        ? additionalStructures.map((s) => s._id)
-        : additionalStructures.slice(1).map((s) => s._id),
+      feeStructureId: primaryAssignmentStructure?._id || null,
+      additionalFeeStructureIds: nextAdditionalStructures.map((s) => s._id),
       assignmentSource: primaryStructure
         ? "CLASS_STRUCTURE"
         : "STUDENT_STRUCTURE",
