@@ -34,7 +34,12 @@ jobs:
               sudo dnf install -y docker
             fi
 
+            if ! command -v nginx >/dev/null 2>&1; then
+              sudo dnf install -y nginx
+            fi
+
             sudo systemctl enable --now docker
+            sudo systemctl enable --now nginx
 
             # Trust GitHub host for first-time private repo clone
             mkdir -p ~/.ssh
@@ -68,6 +73,12 @@ jobs:
               -p 5000:5000 \
               --env-file .env.production \
               school-fee-backend
+
+            # Nginx reverse proxy
+            sudo cp nginx/school-fee.conf /etc/nginx/conf.d/school-fee.conf
+            sudo sed -i 's/server_name .*/server_name backend.aksharapublicschool.net;/' /etc/nginx/conf.d/school-fee.conf
+            sudo nginx -t
+            sudo systemctl reload nginx
 
             # Verify
             sleep 5
