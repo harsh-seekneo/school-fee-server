@@ -20,7 +20,35 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           envs: ENV_FILE
           script: |
-            cd /home/ubuntu/school-fee-backend
+            set -e
+
+            APP_DIR="$HOME/school-fee-backend"
+            REPO_URL="git@github.com:${{ github.repository }}.git"
+
+            # Basic server dependencies for Amazon Linux
+            if ! command -v git >/dev/null 2>&1; then
+              sudo dnf install -y git
+            fi
+
+            if ! command -v docker >/dev/null 2>&1; then
+              sudo dnf install -y docker
+            fi
+
+            sudo systemctl enable --now docker
+
+            # Trust GitHub host for first-time private repo clone
+            mkdir -p ~/.ssh
+            chmod 700 ~/.ssh
+            ssh-keyscan github.com >> ~/.ssh/known_hosts
+            chmod 600 ~/.ssh/known_hosts
+
+            # Clone on first deploy, pull on next deploys
+            if [ ! -d "$APP_DIR/.git" ]; then
+              rm -rf "$APP_DIR"
+              git clone "$REPO_URL" "$APP_DIR"
+            fi
+
+            cd "$APP_DIR"
 
             # Latest code pull
             git pull origin main
@@ -29,12 +57,12 @@ jobs:
             echo "$ENV_FILE" > .env.production
 
             # Old container stop
-            docker stop school-fee-backend || true
-            docker rm school-fee-backend || true
+            sudo docker stop school-fee-backend || true
+            sudo docker rm school-fee-backend || true
 
             # Build & Run
-            docker build -t school-fee-backend .
-            docker run -d \
+            sudo docker build -t school-fee-backend .
+            sudo docker run -d \
               --name school-fee-backend \
               --restart unless-stopped \
               -p 5000:5000 \
@@ -43,5 +71,5 @@ jobs:
 
             # Verify
             sleep 5
-            docker ps | grep school-fee-backend
+            sudo docker ps | grep school-fee-backend
             echo "✅ Deployed!"
