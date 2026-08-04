@@ -75,8 +75,10 @@ jobs:
               school-fee-backend
 
             # Nginx reverse proxy
-            sudo cp nginx/school-fee.conf /etc/nginx/conf.d/school-fee.conf
-            sudo sed -i 's/server_name .*/server_name backend.aksharapublicschool.net;/' /etc/nginx/conf.d/school-fee.conf
+            if [ ! -f /etc/letsencrypt/live/backend.aksharapublicschool.net/fullchain.pem ]; then
+              sudo cp nginx/school-fee.conf /etc/nginx/conf.d/school-fee.conf
+              sudo sed -i 's/server_name .*/server_name backend.aksharapublicschool.net;/' /etc/nginx/conf.d/school-fee.conf
+            fi
             sudo nginx -t
             sudo systemctl reload nginx
 
