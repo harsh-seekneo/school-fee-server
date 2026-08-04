@@ -781,7 +781,14 @@ export async function getStudentFeeAssignmentList(query) {
   }
 
   if (query.status) {
-    filter.status = query.status;
+    const statuses = Array.isArray(query.status)
+      ? query.status
+      : String(query.status).split(',');
+    const cleanStatuses = statuses.map((status) => status.trim()).filter(Boolean);
+
+    filter.status = cleanStatuses.length > 1
+      ? { $in: cleanStatuses }
+      : cleanStatuses[0];
   }
 
   if (query.assignmentSource) {

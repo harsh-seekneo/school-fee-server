@@ -188,6 +188,8 @@ export async function getRecentTransactionsReport(matchFilter = {}, limit = 5) {
         _id: 0,
         id: '$_id',
         studentName: { $ifNull: ['$studentInfo.fullName', 'Unknown Student'] },
+        parentName: { $ifNull: ['$studentInfo.parentName', ''] },
+        parentContact: { $ifNull: ['$studentInfo.parentContact', ''] },
         // ✅ Student schema mein className aur section already store hain
         className: {
           $trim: {
@@ -515,6 +517,8 @@ export async function getDefaulterReport(matchFilter = {}, studentName = '') {
               assignmentId: '$_id',
               studentId: '$studentInfo._id',
               studentName: { $ifNull: ['$studentInfo.fullName', 'Unknown Student'] },
+              parentName: { $ifNull: ['$studentInfo.parentName', ''] },
+              parentContact: { $ifNull: ['$studentInfo.parentContact', ''] },
               className: { $ifNull: ['$classInfo.name', 'Unknown'] },
               section: { $ifNull: ['$classInfo.section', ''] },
               dueDate: '$dueDate',

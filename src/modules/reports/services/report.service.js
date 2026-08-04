@@ -218,6 +218,8 @@ export async function getDashboardSummary(query) {
   const recentTransactions = recentTransactionsRaw.map((item) => ({
     id: item.id,
     studentName: item.studentName || 'Unknown Student',
+    parentName: item.parentName || '',
+    parentContact: item.parentContact || '',
     amount: item.amount || 0,
     className: item.className || 'N/A',
     paymentMode: item.paymentMode || 'N/A',

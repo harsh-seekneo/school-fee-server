@@ -44,7 +44,16 @@ export const listStudentFeeAssignmentsValidator = [
   query('studentId').optional().isMongoId().withMessage('invalid studentId'),
   query('classId').optional().isMongoId().withMessage('invalid classId'),
   query('feeStructureId').optional().isMongoId().withMessage('invalid feeStructureId'),
-  query('status').optional().isIn(Object.values(assignmentStatuses)).withMessage('invalid status'),
+  query('status')
+    .optional()
+    .custom((value) => {
+      const statuses = Array.isArray(value) ? value : String(value).split(',');
+      return statuses
+        .map((status) => status.trim())
+        .filter(Boolean)
+        .every((status) => Object.values(assignmentStatuses).includes(status));
+    })
+    .withMessage('invalid status'),
   query('assignmentSource')
     .optional()
     .isIn(Object.values(studentFeeAssignmentSources)).withMessage('invalid assignmentSource')
