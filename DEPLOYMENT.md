@@ -79,8 +79,14 @@ Backend repo -> **Settings -> Secrets and variables -> Actions -> Repository sec
 Fingerprint **new instance par**:
 
 ```bash
-sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256
+sudo ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub -E sha256
 ```
+
+`appleboy/ssh-action@v1.0.3` ka SSH client standard Ubuntu host keys mein ECDSA ko ED25519 se pehle prefer karta hai.
+Isliye default Ubuntu setup mein **ECDSA** host-key fingerprint use karo; ED25519 fingerprint dene se mismatch aa sakta hai.
+Sirf `SHA256:...` field paste karo, `(ECDSA)`/key size/comment nahi.
+Custom SSH configuration mein ECDSA disabled ho to negotiated host-key type verify karke uska fingerprint use karo.
+Reference: [SSH client algorithm preference](https://github.com/golang/crypto/blob/v0.17.0/ssh/common.go#L65-L77).
 
 `.pem` file local text editor se open karke secret mein paste karo. File ko repository mein upload mat karo.
 Existing secrets ko new instance values se replace karna zaroori hai; old server otherwise deploy target reh sakta hai.
