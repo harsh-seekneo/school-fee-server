@@ -56,7 +56,7 @@ Laptop ke backend repository folder mein:
 
 ```powershell
 git status
-git add .github/workflows/deploy.yml .dockerignore .gitattributes .gitignore Dockerfile docker-compose.yml nginx/school-fee.conf .env.production.example scripts/setup-ubuntu.sh scripts/deploy.sh scripts/validateDeploymentEnv.js tests/deployment.test.js DEPLOYMENT.md
+git add .github/workflows/deploy.yml .dockerignore .gitattributes .gitignore Dockerfile docker-compose.yml nginx/school-fee.conf .env.production.example scripts/setup-ubuntu.sh scripts/deploy.sh scripts/deployRemote.js scripts/validateDeploymentEnv.js tests/deployment.test.js tests/deployRemote.test.js DEPLOYMENT.md
 git commit -m "Support fresh Ubuntu EC2 deployment"
 git push origin HEAD:main
 ```
@@ -79,14 +79,15 @@ Backend repo -> **Settings -> Secrets and variables -> Actions -> Repository sec
 Fingerprint **new instance par**:
 
 ```bash
-sudo ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub -E sha256
+sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256
 ```
 
-`appleboy/ssh-action@v1.0.3` ka SSH client standard Ubuntu host keys mein ECDSA ko ED25519 se pehle prefer karta hai.
-Isliye default Ubuntu setup mein **ECDSA** host-key fingerprint use karo; ED25519 fingerprint dene se mismatch aa sakta hai.
-Sirf `SHA256:...` field paste karo, `(ECDSA)`/key size/comment nahi.
-Custom SSH configuration mein ECDSA disabled ho to negotiated host-key type verify karke uska fingerprint use karo.
-Reference: [SSH client algorithm preference](https://github.com/golang/crypto/blob/v0.17.0/ssh/common.go#L65-L77).
+Workflow standard OpenSSH use karta hai. ED25519, ECDSA ya RSA mein se kisi available host key ka
+trusted fingerprint save kar sakte ho; script exact matching key type select karta hai.
+Sirf `SHA256:...` field paste karo, `(ED25519)`/key size/comment nahi.
+Scanned keys ko automatically trust nahi karta: saved fingerprint match hona required hai,
+aur connection mein `StrictHostKeyChecking=yes` rehta hai.
+Reference: [OpenSSH host-key configuration](https://man.openbsd.org/ssh_config#HostKeyAlgorithms).
 
 `.pem` file local text editor se open karke secret mein paste karo. File ko repository mein upload mat karo.
 Existing secrets ko new instance values se replace karna zaroori hai; old server otherwise deploy target reh sakta hai.
@@ -250,6 +251,12 @@ df -h
 - SSH timeout: EC2 IP, security group/runner access aur instance status check karo.
 - `Permission denied (publickey)` from GitHub Actions: `EC2_USER=ubuntu`, correct new `.pem`, authorized login key check karo.
 - Same error during `git fetch`: EC2-generated public key ko correct GitHub repo ka read-only deploy key add karo.
+- Fingerprint mismatch: `EC2_HOST` ka IP actual new instance se verify karo. New instance par
+  `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub -E sha256` ka SHA256 field secret mein save karo.
+  Updated workflow sab supported types mein saved fingerprint match karta hai; none match ho to observed public
+  fingerprints log mein dega. Unhe instance ke trusted output se compare karo; blindly copy mat karo.
+  SSH keys/host change hone par secret update karna padta hai. Secret kisi doosre scope mein override to nahi ho raha, woh bhi check karo.
+  Workflow fix push hone ke baad **new run** start karo; old failed run ko re-run karne se old workflow use hota hai.
 - Health timeout/502: MongoDB URI, Atlas allowlist, outbound network aur logs check karo. Env `PORT` 5000 hona chahiye.
 - Login browser mein fail: frontend origin, HTTPS, cookies aur frontend API URL check karo.
 - Upload 413: first deploy ka Nginx config 3 MB request limit rakhta hai; app logo limit 2 MB hai.
@@ -259,5 +266,5 @@ df -h
 
 Local verification limit: this workspace has no Docker daemon/Ubuntu EC2 connection, so the live image build,
 real MongoDB connectivity, certificate issuance and remote deployment must be verified on your new instance.
-Run `node --test tests/deployment.test.js` for deployment checks. Bash-dependent rollout/rollback tests skip when
+Run `node --test tests/deployment.test.js tests/deployRemote.test.js` for deployment checks. Bash-dependent rollout/rollback tests skip when
 Bash cannot run locally; the GitHub Actions validation job runs these on Ubuntu before deployment.

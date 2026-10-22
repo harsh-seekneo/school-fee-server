@@ -24,7 +24,7 @@ jobs:
       - run: |
           bash -n scripts/setup-ubuntu.sh
           bash -n scripts/deploy.sh
-          node --test tests/deployment.test.js
+          node --test tests/deployment.test.js tests/deployRemote.test.js
 
   deploy:
     needs: validate
@@ -32,34 +32,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Deploy via verified OpenSSH
         env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_HOST_FINGERPRINT: ${{ secrets.EC2_HOST_FINGERPRINT }}
           ENV_FILE: ${{ secrets.ENV_FILE }}
           BACKEND_DOMAIN: ${{ vars.BACKEND_DOMAIN || 'backend.aksharapublicschool.net' }}
           DEPLOY_REPOSITORY: ${{ github.repository }}
           DEPLOY_SHA: ${{ github.sha }}
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
-          command_timeout: 18m
-          envs: ENV_FILE,BACKEND_DOMAIN,DEPLOY_REPOSITORY,DEPLOY_SHA
-          script: |
-            set -eu
-            APP_DIR="$HOME/school-fee-backend"
-            test -n "$ENV_FILE" || { echo 'ENV_FILE secret is missing'; exit 1; }
-            command -v git >/dev/null || { echo 'Complete the Ubuntu setup guide first'; exit 1; }
-
-            # Configure the server's read-only GitHub deploy key once during setup.
-            if [ ! -d "$APP_DIR/.git" ]; then
-              git clone "git@github.com:${DEPLOY_REPOSITORY}.git" "$APP_DIR"
-            fi
-            cd "$APP_DIR"
-            git fetch origin main
-            git checkout --detach "$DEPLOY_SHA"
-
-            umask 077
-            printf '%s\n' "$ENV_FILE" | tr -d '\r' > .env.production
-            bash scripts/deploy.sh
+        run: node scripts/deployRemote.js
