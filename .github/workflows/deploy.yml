@@ -3,86 +3,63 @@ name: Deploy School Fee Backend
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: school-fee-production
+  cancel-in-progress: false
 
 jobs:
-  deploy:
-    name: Deploy to EC2
+  validate:
+    name: Validate deployment scripts
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          bash -n scripts/setup-ubuntu.sh
+          bash -n scripts/deploy.sh
+          node --test tests/deployment.test.js
 
+  deploy:
+    needs: validate
+    name: Deploy to Ubuntu EC2
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.0.3
         env:
           ENV_FILE: ${{ secrets.ENV_FILE }}
+          BACKEND_DOMAIN: ${{ vars.BACKEND_DOMAIN || 'backend.aksharapublicschool.net' }}
+          DEPLOY_REPOSITORY: ${{ github.repository }}
+          DEPLOY_SHA: ${{ github.sha }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          envs: ENV_FILE
+          fingerprint: ${{ secrets.EC2_HOST_FINGERPRINT }}
+          command_timeout: 18m
+          envs: ENV_FILE,BACKEND_DOMAIN,DEPLOY_REPOSITORY,DEPLOY_SHA
           script: |
-            set -e
-
+            set -eu
             APP_DIR="$HOME/school-fee-backend"
-            REPO_URL="git@github.com:${{ github.repository }}.git"
+            test -n "$ENV_FILE" || { echo 'ENV_FILE secret is missing'; exit 1; }
+            command -v git >/dev/null || { echo 'Complete the Ubuntu setup guide first'; exit 1; }
 
-            # Basic server dependencies for Amazon Linux
-            if ! command -v git >/dev/null 2>&1; then
-              sudo dnf install -y git
-            fi
-
-            if ! command -v docker >/dev/null 2>&1; then
-              sudo dnf install -y docker
-            fi
-
-            if ! command -v nginx >/dev/null 2>&1; then
-              sudo dnf install -y nginx
-            fi
-
-            sudo systemctl enable --now docker
-            sudo systemctl enable --now nginx
-
-            # Trust GitHub host for first-time private repo clone
-            mkdir -p ~/.ssh
-            chmod 700 ~/.ssh
-            ssh-keyscan github.com >> ~/.ssh/known_hosts
-            chmod 600 ~/.ssh/known_hosts
-
-            # Clone on first deploy, pull on next deploys
+            # Configure the server's read-only GitHub deploy key once during setup.
             if [ ! -d "$APP_DIR/.git" ]; then
-              rm -rf "$APP_DIR"
-              git clone "$REPO_URL" "$APP_DIR"
+              git clone "git@github.com:${DEPLOY_REPOSITORY}.git" "$APP_DIR"
             fi
-
             cd "$APP_DIR"
+            git fetch origin main
+            git checkout --detach "$DEPLOY_SHA"
 
-            # Latest code pull
-            git pull origin main
-
-            # .env update
-            echo "$ENV_FILE" > .env.production
-
-            # Old container stop
-            sudo docker stop school-fee-backend || true
-            sudo docker rm school-fee-backend || true
-
-            # Build & Run
-            sudo docker build -t school-fee-backend .
-            sudo docker run -d \
-              --name school-fee-backend \
-              --restart unless-stopped \
-              -p 5000:5000 \
-              --env-file .env.production \
-              school-fee-backend
-
-            # Nginx reverse proxy
-            if [ ! -f /etc/letsencrypt/live/backend.aksharapublicschool.net/fullchain.pem ]; then
-              sudo cp nginx/school-fee.conf /etc/nginx/conf.d/school-fee.conf
-              sudo sed -i 's/server_name .*/server_name backend.aksharapublicschool.net;/' /etc/nginx/conf.d/school-fee.conf
-            fi
-            sudo nginx -t
-            sudo systemctl reload nginx
-
-            # Verify
-            sleep 5
-            sudo docker ps | grep school-fee-backend
-            echo "✅ Deployed!"
+            umask 077
+            printf '%s\n' "$ENV_FILE" | tr -d '\r' > .env.production
+            bash scripts/deploy.sh

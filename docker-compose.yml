@@ -1,14 +1,26 @@
-version: '3.8'
-
 services:
   backend:
-    image: ${ECR_IMAGE}
+    build: .
+    image: school-fee-backend:latest
     container_name: school-fee-backend
     restart: unless-stopped
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"
     env_file:
       - .env.production
+    volumes:
+      - ./public/uploads:/app/public/uploads
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 6
     networks:
       - app-network
 
